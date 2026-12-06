@@ -33,6 +33,7 @@ describe('GET /api/me', () => {
       language: 'en',
       selectedYear: currentYear(),
       active: true,
+      role: 'PARTNER',
     });
   });
 });

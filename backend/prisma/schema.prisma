@@ -22,6 +22,13 @@ enum Language {
   en
 }
 
+/// Kind of sign-in user (api-contract "Accountant role", 2026-12-06). Only PARTNER counts as a
+/// partner in business logic; ACCOUNTANT may use invoicing and purchase orders only.
+enum PartnerRole {
+  PARTNER
+  ACCOUNTANT
+}
+
 enum EventStatus {
   SOLD
   CANCELLED
@@ -186,23 +193,25 @@ model Person {
 }
 
 model Partner {
-  id           String    @id @default(uuid()) @db.Uuid
-  personId     String    @unique @map("person_id") @db.Uuid
-  email        String    @unique
-  language     Language  @default(fi)
+  id           String      @id @default(uuid()) @db.Uuid
+  personId     String      @unique @map("person_id") @db.Uuid
+  email        String      @unique
+  language     Language    @default(fi)
   /// Selected year (BR-081). null = current year.
-  selectedYear Int?      @map("selected_year")
+  selectedYear Int?        @map("selected_year")
   /// Optional; shown on the public offer as the seller's contact (local seed).
   phone        String?
   /// UC-032 / BR-110..112: only active partners can sign in or be chosen for new records.
   /// Email is also unique case-insensitively (index "partner_email_lower_key", migration only).
-  active       Boolean   @default(true)
-  grantedById  String?   @map("granted_by") @db.Uuid
-  grantedAt    DateTime? @map("granted_at")
-  revokedById  String?   @map("revoked_by") @db.Uuid
-  revokedAt    DateTime? @map("revoked_at")
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
+  active       Boolean     @default(true)
+  /// TASK-064: PARTNER (default) or ACCOUNTANT (allowlisted endpoints only, never a partner in business logic).
+  role         PartnerRole @default(PARTNER)
+  grantedById  String?     @map("granted_by") @db.Uuid
+  grantedAt    DateTime?   @map("granted_at")
+  revokedById  String?     @map("revoked_by") @db.Uuid
+  revokedAt    DateTime?   @map("revoked_at")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
 
   person                  Person               @relation(fields: [personId], references: [id])
   grantedBy               Partner?             @relation("PartnerGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)

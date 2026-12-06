@@ -15,8 +15,9 @@
 import type { Db } from '../db.js';
 import { isoFromDate, todayIso } from '../domain/dates.js';
 import { isPayable } from '../domain/enums.js';
-import { Prisma, type PurchaseOrderStatus } from '../generated/prisma/client.js';
+import { Prisma, type PartnerRole, type PurchaseOrderStatus } from '../generated/prisma/client.js';
 import { AppError, notFound } from '../http/errors.js';
+import { isActivePartner } from '../partners/store.js';
 import { compareCostLines, costLinePurchaseOrderInclude } from '../events/serialize.js';
 import { logHistory } from '../events/store.js';
 import { loadPoAmountSettings, poCostLineAmount } from './amounts.js';
@@ -217,11 +218,19 @@ async function lockPerson(tx: Tx, personId: string): Promise<void> {
 }
 
 /** The person fields that decide whether their freelancer link works. */
-export type LinkPerson = { active: boolean; freelancerToken: string; partner: { active: boolean } | null };
+export type LinkPerson = { active: boolean; freelancerToken: string; partner: LinkPartner | null };
 
-/** BR-113: the link works for active people who are not active partners (a removed partner's works again). */
-export const isLinkUsable = (person: { active: boolean; partner: { active: boolean } | null }): boolean =>
-  person.active && !person.partner?.active;
+type LinkPartner = { active: boolean; role: PartnerRole };
+
+/** `select` of the person's partner that `isLinkUsable` needs. */
+export const linkPartnerSelect = { select: { active: true, role: true } } as const;
+
+/**
+ * BR-113: the link works for active people who are not active partners (a removed partner's works
+ * again). TASK-064: "partner" = role PARTNER, so an accountant's person has a working link.
+ */
+export const isLinkUsable = (person: { active: boolean; partner: LinkPartner | null }): boolean =>
+  person.active && !isActivePartner(person.partner);
 
 const uuidList = (ids: readonly string[]) => Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`));
 
@@ -296,7 +305,7 @@ export async function createPurchaseOrder(
     await lockPerson(tx, input.personId);
     const person = await tx.person.findUnique({
       where: { id: input.personId },
-      include: { partner: { select: { active: true } } },
+      include: { partner: linkPartnerSelect },
     });
     if (!person || !input.isCurrent(person)) throw notFound('Not found');
 

@@ -9,8 +9,8 @@ import { compareCostLines, costLinePurchaseOrderInclude, toCostLineDto } from '.
 import { isUuid, yearDateRange } from '../events/store.js';
 import { currentSessionTokenHash } from '../auth/session.js';
 import { isAllowedEmail } from '../auth/allowedEmail.js';
-import { grantPartner, normalizeEmail, revokePartner } from '../partners/store.js';
-import { PERSON_ROLES, isPersonRole, normalizeRoles, type PersonRole } from '../domain/enums.js';
+import { ACTIVE_PARTNER_WHERE, grantPartner, normalizeEmail, revokePartner } from '../partners/store.js';
+import { PARTNER_ROLES, PERSON_ROLES, isPersonRole, normalizeRoles, type PersonRole } from '../domain/enums.js';
 import { toPersonDtoWithCount, toPersonDtos } from '../people/store.js';
 import { personInclude } from '../serializers.js';
 
@@ -18,7 +18,10 @@ type IdParams = { Params: { id: string } };
 
 const listQuery = z.object({
   active: z.enum(['true', 'false', 'all'], { message: 'INVALID_VALUE' }).default('true'),
-  /** UC-032: true = has an active partner, false = doesn't (never a partner or removed). */
+  /**
+   * UC-032: true = has an active partner, false = doesn't (never a partner or removed). TASK-064:
+   * "partner" = role PARTNER, so an active accountant counts as `false`.
+   */
   partner: z.enum(['true', 'false'], { message: 'INVALID_VALUE' }).optional(),
   /** TASK-027: people whose roles include this role (person roles only: OTHER_ROLE → INVALID_VALUE). */
   role: z.enum(PERSON_ROLES, { message: 'INVALID_VALUE' }).optional(),
@@ -38,7 +41,11 @@ const updateBody = z.object({
   roles: rolesInput.optional(),
 });
 const costLinesQuery = z.object({ year: yearString.optional() });
-const partnerBody = z.object({ email: requiredText() });
+const partnerBody = z.object({
+  email: requiredText(),
+  /** TASK-064: default PARTNER; the same call changes an existing one's role. */
+  role: z.enum(PARTNER_ROLES, { message: 'INVALID_VALUE' }).default('PARTNER'),
+});
 
 type PersonWarning = { code: 'DUPLICATE_NAME' };
 
@@ -64,8 +71,8 @@ export function peopleRoutes(app: FastifyInstance, deps: AppDeps): void {
     const people = await db.person.findMany({
       where: {
         ...(active !== 'all' && { active: active === 'true' }),
-        ...(partner === 'true' && { partner: { is: { active: true } } }),
-        ...(partner === 'false' && { OR: [{ partner: { is: null } }, { partner: { is: { active: false } } }] }),
+        ...(partner === 'true' && { partner: { is: ACTIVE_PARTNER_WHERE } }),
+        ...(partner === 'false' && { NOT: { partner: { is: ACTIVE_PARTNER_WHERE } } }),
         ...(role && { roles: { has: role } }),
       },
       include: personInclude,
@@ -102,7 +109,8 @@ export function peopleRoutes(app: FastifyInstance, deps: AppDeps): void {
   /** UC-032 / BR-110: make (or keep) the person an active partner with this email. */
   app.put<IdParams>('/api/people/:id/partner', async (request) => {
     const me = request.requirePartner();
-    const email = normalizeEmail(parseInput(partnerBody, request.body).email);
+    const body = parseInput(partnerBody, request.body);
+    const email = normalizeEmail(body.email);
     if (!z.email().safeParse(email).success || !isAllowedEmail(deps.config, email)) {
       throw validationError({ email: 'INVALID_VALUE' });
     }
@@ -110,6 +118,7 @@ export function peopleRoutes(app: FastifyInstance, deps: AppDeps): void {
     await grantPartner(db, {
       personId: request.params.id,
       email,
+      role: body.role,
       actorId: me.id,
       keepTokenHash: currentSessionTokenHash(request),
     });

@@ -14,6 +14,7 @@ import { prepareEventCreate } from '../events/create.js';
 import { toEventDetailDto } from '../events/serialize.js';
 import { inTransaction, isUuid, requireEventDetail, yearDateRange } from '../events/store.js';
 import { AppError, parseInput, validationError, type FieldCode } from '../http/errors.js';
+import { ACTIVE_PARTNER_WHERE } from '../partners/store.js';
 import { newShareToken } from '../offers/shareToken.js';
 import {
   assertOfferNotDeleted,
@@ -146,9 +147,9 @@ const alreadyConverted = () => new AppError('ALREADY_CONVERTED', 'The offer alre
 export function offerRoutes(app: FastifyInstance, deps: AppDeps): void {
   const { db } = deps;
 
-  /** BR-111: new seller choices must be active partners. */
+  /** BR-111: new seller choices must be active partners (TASK-064: role PARTNER, never an accountant). */
   const partnerExists = async (id: string) =>
-    isUuid(id) && (await db.partner.count({ where: { id, active: true } })) > 0;
+    isUuid(id) && (await db.partner.count({ where: { id, ...ACTIVE_PARTNER_WHERE } })) > 0;
 
   const detail = async (id: string) =>
     toOfferDetailDto(await requireOffer(db, id), todayIso(), await loadActiveReferences(db));

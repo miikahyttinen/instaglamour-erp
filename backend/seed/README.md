@@ -42,7 +42,7 @@ at once can't create duplicates. Import files contain real data: keep them out o
 
 | Data | Natural key | On re-run |
 |---|---|---|
-| Partner | `email` (case-insensitive) | **Inserted only if missing** (created active, with its person, `language` and `phone`). An existing partner and its person are never changed — not `active`, email, name, phone or language — so a re-run never re-activates a partner removed in the app (UC-032). **One exception:** the person's `roles` are filled from the file when the person has no roles yet (counted as `updated`) |
+| Partner | `email` (case-insensitive) | **Inserted only if missing** (created active, with its person, `language`, `phone` and `role`). An existing partner and its person are never changed — not `active`, email, name, phone, language or role — so a re-run never re-activates a partner removed in the app (UC-032). **One exception:** the person's `roles` are filled from the file when the person has no roles yet (counted as `updated`) |
 | Person | `name` | `active` updated; `roles` set from the file **only when the person has no roles yet** (never overwrites roles edited in the app or backfilled from cost lines) |
 | Lineup (`lineupTemplates`) | `name` (case-insensitive, trimmed) | Inserted (active) if missing. An existing lineup's `lines` are set from the file **only when it has no lines yet** — partners edit lineups in the app (Settings → Lineups), so a re-run never overwrites their lines, name or active flag |
 | Setting | key | Value updated — except **parameters** edited in the app (Settings → Parameters, e.g. `fees.load_in_deduction`): inserted only if missing, so a re-run never overwrites a value changed in the app |
@@ -63,13 +63,19 @@ All money is **integer cents** (EUR, excl. VAT): `30000` = 300.00 €. Dates are
 Partners, templates, people, clients and budget categories are referenced by email / name (budget categories: name or `code`).
 `clients` is optional: older seed files without it (and events without `client`) still load.
 `offers`, partner `phone` and the `offers.*` settings are optional too (TASK-016), and so is `references` (TASK-018).
+Partner `role` is optional (TASK-064): `PARTNER` (default) or `ACCOUNTANT` (Kirjanpitäjä — signs in like a
+partner but may use only invoicing and purchase orders). An accountant is never a partner in business
+logic, so its email can't be an event `seller`/`producer`, offer `seller`, task `owner` or `hours`
+`partner` (validation error); it may be a cost line `paidBy`.
 
 ```jsonc
 {
   "partners": [                       // required, ≥ 1. Partners are also people.
     { "name": "Partner A", "email": "partner.a@example.com", "language": "fi",   // language: fi|en, default fi
       "phone": "+358 40 000 0001",                                               // optional; shown on public offers
-      "roles": ["VOC"] }                                                         // optional, see people
+      "roles": ["VOC"] },                                                        // optional, see people
+    { "name": "Accountant A", "email": "accountant@example.com",
+      "role": "ACCOUNTANT" }                                                     // role: PARTNER|ACCOUNTANT, default PARTNER
   ],
   "people": [                         // non-partner people; don't repeat partner names here
     { "name": "Person 1", "active": true,                                       // active default true

@@ -40,12 +40,23 @@ export interface HoursTotals {
   grandTotal: number;
 }
 
-/** Every partner (sorted by name, zeros included) with 12 monthly totals, the year total and the grand total. */
+/**
+ * Every partner (sorted by name, zeros included) with 12 monthly totals, the year total and the grand total.
+ * TASK-064: "partner" = role PARTNER (active or not). An accountant is listed only when it has hours in
+ * the year (only possible for a former partner made an accountant: accountants cannot log hours), so
+ * `grandTotal` stays the sum of every entry of the year.
+ */
 export async function loadHoursTotals(db: Tx, year: number): Promise<HoursTotals> {
-  const [partners, entries] = await Promise.all([
-    db.partner.findMany({ select: { id: true }, orderBy: [{ person: { name: 'asc' } }, { id: 'asc' }] }),
-    db.hourEntry.findMany({ where: { date: yearDateRange(year) }, select: { partnerId: true, date: true, hours: true } }),
-  ]);
+  const entries = await db.hourEntry.findMany({
+    where: { date: yearDateRange(year) },
+    select: { partnerId: true, date: true, hours: true },
+  });
+  const withHours = [...new Set(entries.map((e) => e.partnerId))];
+  const partners = await db.partner.findMany({
+    where: { OR: [{ role: 'PARTNER' }, { id: { in: withHours } }] },
+    select: { id: true },
+    orderBy: [{ person: { name: 'asc' } }, { id: 'asc' }],
+  });
   const byPartner = new Map(partners.map((p) => [p.id, new Array<number>(12).fill(0)]));
   for (const entry of entries) {
     const months = byPartner.get(entry.partnerId);

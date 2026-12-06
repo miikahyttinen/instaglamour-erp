@@ -7,6 +7,7 @@ import { COST_TYPES, DESCRIPTION_REQUIRED_TYPES, PARTNER_ONLY_TYPES, isMusicianR
 import { switchLoadIn } from '../domain/loadIn.js';
 import type { CostLine, CostType, Event, Prisma } from '../generated/prisma/client.js';
 import { AppError, notFound, parseInput, validationError, type FieldCode } from '../http/errors.js';
+import { ACTIVE_PARTNER_WHERE } from '../partners/store.js';
 import { money, oneOf, optionalText } from '../events/schemas.js';
 import { toEventDetailDto } from '../events/serialize.js';
 import {
@@ -45,9 +46,12 @@ export function costLineRoutes(app: FastifyInstance, deps: AppDeps): void {
   const personExists = async (personId: string) =>
     isUuid(personId) && (await db.person.count({ where: { id: personId } })) > 0;
 
-  /** SALES/PRODUCTION lines: the person must be linked to an active partner (contract 2026-11-04). */
+  /**
+   * SALES/PRODUCTION lines: the person must be linked to an active partner (contract 2026-11-04);
+   * TASK-064: role PARTNER — an accountant's person → NOT_PARTNER.
+   */
   const isActivePartner = async (personId: string) =>
-    (await db.partner.count({ where: { personId, active: true } })) > 0;
+    (await db.partner.count({ where: { personId, ...ACTIVE_PARTNER_WHERE } })) > 0;
 
   /** Field code for a person on a line of this type, or null when fine. */
   const personFieldCode = async (type: CostType, personId: string): Promise<FieldCode | null> => {

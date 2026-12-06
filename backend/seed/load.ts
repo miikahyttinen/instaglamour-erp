@@ -328,9 +328,10 @@ async function applySeed(
       } else {
         personId = (await tx.person.create({ data: { name: p.name, roles: normalizeRoles(p.roles ?? []) } })).id;
       }
-      // New partners are active. Language is a personal preference: only set when the partner is created.
+      // New partners are active. Language is a personal preference and the role (TASK-064) is
+      // managed in the app: both are only set when the partner is created.
       partner = await tx.partner.create({
-        data: { email: p.email, personId, language: p.language, phone: p.phone ?? null, active: true },
+        data: { email: p.email, personId, language: p.language, phone: p.phone ?? null, role: p.role, active: true },
       });
       summary.partners.created++;
     }
