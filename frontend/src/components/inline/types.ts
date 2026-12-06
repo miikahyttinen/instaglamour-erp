@@ -1,3 +1,4 @@
+import type { ErrorCode } from '../../api/enums';
 import type { InlineValidate } from './useInlineSave';
 
 /** Props shared by every inline component. */
@@ -12,6 +13,8 @@ export interface InlineBaseProps<T> {
   disabled?: boolean;
   /** API field name, to pick its code from a VALIDATION_ERROR (default: the first field). */
   field?: string;
+  /** Texts for some error codes of a failed save (instead of the generic `errors.<code>`). */
+  errorMessages?: Partial<Record<ErrorCode, string>>;
   /** Muted help text under the field. */
   hint?: string;
   className?: string;

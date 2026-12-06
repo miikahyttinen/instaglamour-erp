@@ -4,6 +4,7 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthProvider';
 import { RequireAuth } from './auth/RequireAuth';
+import { HomeRedirect, PartnerOnly } from './auth/RoleRoutes';
 import { SignInPage } from './auth/SignInPage';
 import { BudgetPage } from './features/budget/BudgetPage';
 import { ClientsRoutes } from './features/clients/ClientsRoutes';
@@ -49,26 +50,31 @@ export function AppRoutes() {
           </RequireAuth>
         }
       >
-        {/* Start page: My gigs. The Year page was replaced by it (2026-11-08); old `/year` links
-            land there too. */}
-        <Route index element={<Navigate to="/my-gigs" replace />} />
-        <Route path="year/*" element={<Navigate to="/my-gigs" replace />} />
-        {/* Same order as the navigation (layout/navItems.ts). */}
-        <Route path="my-gigs" element={<MyEventsPage />} />
-        <Route path="offers/*" element={<OffersRoutes />} />
-        <Route path="gigs/*" element={<EventsRoutes />} />
-        <Route path="events/*" element={<LegacyEventsRedirect />} />
+        {/* Start page: My gigs (an accountant: Laskutus). The Year page was replaced by My gigs
+            (2026-11-08); old `/year` links land there too. */}
+        <Route index element={<HomeRedirect />} />
+        {/* Same order as the navigation (layout/navItems.ts). Accountants may open only Laskutus
+            and Ostotilaukset; every other route (incl. unknown ones) sends them to Laskutus. */}
+        <Route element={<PartnerOnly />}>
+          <Route path="year/*" element={<Navigate to="/my-gigs" replace />} />
+          <Route path="my-gigs" element={<MyEventsPage />} />
+          <Route path="offers/*" element={<OffersRoutes />} />
+          <Route path="gigs/*" element={<EventsRoutes />} />
+          <Route path="events/*" element={<LegacyEventsRedirect />} />
+        </Route>
         <Route path="invoicing" element={<InvoicingPage />} />
         <Route path="purchase-orders/*" element={<PurchaseOrdersRoutes />} />
-        <Route path="clients/*" element={<ClientsRoutes />} />
-        <Route path="people/*" element={<PeopleRoutes />} />
-        <Route path="tasks/*" element={<TasksPage />} />
-        <Route path="hours/*" element={<HoursRoutes />} />
-        <Route path="budget/*" element={<BudgetPage />} />
-        <Route path="settings/*" element={<SettingsRoutes />} />
-        {/* Old data import URL (before the settings page). */}
-        <Route path="import" element={<Navigate to="/settings/import" replace />} />
-        <Route path="*" element={<NotFoundPage />} />
+        <Route element={<PartnerOnly />}>
+          <Route path="clients/*" element={<ClientsRoutes />} />
+          <Route path="people/*" element={<PeopleRoutes />} />
+          <Route path="tasks/*" element={<TasksPage />} />
+          <Route path="hours/*" element={<HoursRoutes />} />
+          <Route path="budget/*" element={<BudgetPage />} />
+          <Route path="settings/*" element={<SettingsRoutes />} />
+          {/* Old data import URL (before the settings page). */}
+          <Route path="import" element={<Navigate to="/settings/import" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
       </Route>
     </Routes>
   );

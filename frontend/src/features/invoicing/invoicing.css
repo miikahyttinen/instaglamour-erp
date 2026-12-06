@@ -14,7 +14,8 @@
 }
 
 /* ---------- Cells ---------- */
-.invoicing-table .inv-gig-link {
+/* Gig: a link for partners, plain text for an accountant (TASK-204). */
+.invoicing-table :is(.inv-gig-link, .inv-gig-text) {
   color: var(--text);
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -85,6 +86,13 @@
     min-width: 12em;
   }
 }
+/* The status select (TASK-204) is wider than the old tag: narrower details column on small tablets
+   so the table still fits without sideways scrolling. */
+@media (min-width: 600px) and (max-width: 1099px) {
+  .invoicing-table td.inv-col-details {
+    min-width: 8em;
+  }
+}
 
 /* Phone rows (< 600 px, ExcelTable compact rows): line 1 = client + status tag; line 2 = gig date ·
    description · amount (no labels); Laskutustiedot on its own line below, clamped to 2 lines. */
@@ -129,5 +137,12 @@
   }
   .invoicing-table .data-table-cards .inv-details-toggle {
     min-height: 32px;
+  }
+  /* Status select (drawn as its tag) on line 1: a 40 px touch target, no wider than its label. */
+  .invoicing-table .data-table-cards td.inv-col-status {
+    flex: 0 0 auto;
+  }
+  .invoicing-page .invoice-row-status select.inline-input {
+    min-height: var(--tap);
   }
 }

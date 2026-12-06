@@ -26,6 +26,7 @@ export function InlineSelect<V extends InlineOptionValue>(props: InlineSelectPro
     validate: props.validate,
     field: props.field,
     disabled: props.disabled,
+    errorMessages: props.errorMessages,
   });
   return (
     <InlineFieldFrame

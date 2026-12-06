@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ApiError } from '../../api/client';
-import type { FieldCode } from '../../api/enums';
+import type { ErrorCode, FieldCode } from '../../api/enums';
 import { apiErrorMessage, apiFieldErrors, fieldErrorLabel } from '../../i18n/labels';
 
 // Save-on-blur state for one inline field (NFR-8, docs/design.md → Inline editing).
@@ -43,6 +43,11 @@ export interface UseInlineSaveOptions<T, D = T> {
    * in a VALIDATION_ERROR.
    */
   fieldMessages?: Partial<Record<FieldCode, string>>;
+  /**
+   * Field-specific texts for some error codes of a failed save (e.g. 409 LAST_PARTNER on a role
+   * change), instead of the generic `errors.<code>` text.
+   */
+  errorMessages?: Partial<Record<ErrorCode, string>>;
 }
 
 export interface InlineSaveState<D> {
@@ -170,7 +175,10 @@ export function useInlineSave<T, D = T>(options: UseInlineSaveOptions<T, D>): In
     } catch (e) {
       if (mountedRef.current) {
         const code = options.field ? (e as Partial<ApiError> | null)?.fields?.[options.field] : undefined;
-        const custom = code ? options.fieldMessages?.[code] : undefined;
+        const errorCode = (e as Partial<ApiError> | null)?.code;
+        const custom =
+          (code ? options.fieldMessages?.[code] : undefined) ??
+          (errorCode ? options.errorMessages?.[errorCode as ErrorCode] : undefined);
         fail(custom ?? inlineErrorMessage(t, e, options.field));
       }
     } finally {

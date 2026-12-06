@@ -21,6 +21,8 @@ export interface HourEntry {
 export interface Partner {
   id: string;
   name: string;
+  /** PARTNER | ACCOUNTANT (api-contract "Accountant role"); missing on an older backend. */
+  role?: string;
 }
 
 export interface HoursTotals {
@@ -88,8 +90,9 @@ export async function readRows(table: Locator): Promise<ShownRow[]> {
   }));
 }
 
+/** PARTNER-role users from the reference data (accountants have no hours and are not offered). */
 export async function partners(page: Page): Promise<Partner[]> {
-  return ((await api(page).get('/reference')) as { partners: Partner[] }).partners;
+  return ((await api(page).get('/reference')) as { partners: Partner[] }).partners.filter((p) => p.role !== 'ACCOUNTANT');
 }
 
 /** All entries of the year for every partner, via the API (cross-check only). */

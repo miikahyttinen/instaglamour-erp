@@ -22,6 +22,19 @@ export function currentPartner(): Partner | undefined {
   return db.partners.find((p) => p.id === db.sessionPartnerId && p.active);
 }
 
+/**
+ * "Partner" in business logic means role PARTNER (api-contract "Accountant role"): accountants are
+ * never sellers, producers, task owners, hours rows or producer-count rows.
+ */
+export function isPartnerRole(partner: Pick<Partner, 'role'>): boolean {
+  return partner.role !== 'ACCOUNTANT';
+}
+
+/** Every PARTNER-role partner (active and removed), in store order. */
+export function businessPartners(): Partner[] {
+  return db.partners.filter(isPartnerRole);
+}
+
 export const unauthenticated = () => errorResponse(401, 'UNAUTHENTICATED', 'No session');
 
 export const validationError = (fields: Record<string, FieldCode>) =>

@@ -78,8 +78,9 @@ test('Laskutus: rows of two gigs in API order, status tags, gig link, pager only
     const second = bodyRows(page).nth(1);
     await expect(first).toContainText(newer);
     await expect(second).toContainText(older);
-    await expect(first.locator('.tag')).toHaveText('Lähettämättä');
-    await expect(first.locator('.tag')).toHaveClass(/tag-yellow/);
+    // Status: the gig page's select drawn as its tag (TASK-204).
+    await expect(first.locator('td.inv-col-status select')).toHaveValue('NOT_SENT');
+    await expect(first.locator('.invoice-row-status')).toHaveClass(/tone-yellow/);
     await expect(first.locator('td.inv-col-client')).toHaveText(client.name);
     await expect(second.locator('td.inv-col-client')).toHaveText('–');
     await expect(first.locator('td.inv-col-amount')).toHaveText(fiMoney(30000));
@@ -110,8 +111,8 @@ test('Laskutus: rows of two gigs in API order, status tags, gig link, pager only
     if (sentPage > 1) await page.goto(`/invoicing?page=${sentPage}`);
     const sentRow = bodyRows(page).nth(sentIndex % PAGE_SIZE);
     await expect(sentRow).toContainText(sent);
-    await expect(sentRow.locator('.tag')).toHaveText('Lähetetty');
-    await expect(sentRow.locator('.tag')).toHaveClass(/tag-ok(\s|$)/);
+    await expect(sentRow.locator('td.inv-col-status select')).toHaveValue('SENT');
+    await expect(sentRow.locator('.invoice-row-status')).toHaveClass(/tone-ok(\s|$)/);
     if (sentPage > 1) await page.goto('/invoicing');
 
     if (isMobile(testInfo)) {
@@ -123,7 +124,9 @@ test('Laskutus: rows of two gigs in API order, status tags, gig link, pager only
       const description = await box(first.locator('td.inv-col-description'));
       const amount = await box(first.locator('td.inv-col-amount'));
       const detailsCell = await box(first.locator('td.inv-col-details'));
-      expect(Math.abs(client1.y - status1.y), 'client and status on line 1').toBeLessThan(8);
+      // The status select is a 40 px touch target (TASK-204): compare vertical centres.
+      const middle = (b: { y: number; height: number }) => b.y + b.height / 2;
+      expect(Math.abs(middle(client1) - middle(status1)), 'client and status on line 1').toBeLessThan(8);
       expect(status1.x, 'status tag right of the client').toBeGreaterThan(client1.x);
       expect(gig.y, 'line 2 below line 1').toBeGreaterThan(client1.y + 8);
       expect(Math.abs(description.y - gig.y), 'description on line 2').toBeLessThan(8);

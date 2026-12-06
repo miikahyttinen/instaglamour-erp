@@ -56,7 +56,7 @@ describe('partner status on the person page (UC-032)', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Tee osakkaaksi' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(requests).toEqual([{ method: 'PUT', body: { email: 'person.1@example.com' } }]);
+    expect(requests).toEqual([{ method: 'PUT', body: { email: 'person.1@example.com', role: 'PARTNER' } }]);
     expect(await screen.findByText('Person 1 on nyt osakas.')).toBeInTheDocument();
     await waitFor(() => expect(partnerSwitch()).toBeChecked());
     const head = screen.getByRole('heading', { level: 1, name: 'Person 1' }).closest('.page-head')!;
@@ -185,7 +185,7 @@ describe('partner status on the person page (UC-032)', () => {
     await user.clear(email);
     await user.type(email, 'partner.b2@example.com{Enter}');
     await waitFor(() => expect(partnerB().email).toBe('partner.b2@example.com'));
-    expect(requests.at(-1)).toEqual({ method: 'PUT', body: { email: 'partner.b2@example.com' } });
+    expect(requests.at(-1)).toEqual({ method: 'PUT', body: { email: 'partner.b2@example.com', role: 'PARTNER' } });
   });
 
   it('works in English', async () => {

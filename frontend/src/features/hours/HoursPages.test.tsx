@@ -387,7 +387,9 @@ describe('hours totals (UC-019)', () => {
     const table = await allTable();
     await waitFor(() => expect(bodyRows(table)).toHaveLength(5));
     const lists = urls.map((u) => new URL(u)).filter((u) => u.pathname === '/api/hours');
-    expect(lists.map((u) => u.searchParams.get('partnerId')).sort()).toEqual(db.partners.map((p) => p.id).sort());
+    // PARTNER-role users only: the seeded accountant has no hours row.
+    const partnerIds = db.partners.filter((p) => p.role === 'PARTNER').map((p) => p.id);
+    expect(lists.map((u) => u.searchParams.get('partnerId')).sort()).toEqual(partnerIds.sort());
     expect(lists.every((u) => u.searchParams.get('year') === String(YEAR))).toBe(true);
     expect(urls.some((u) => new URL(u).pathname === '/api/hours/totals')).toBe(false);
     server.events.removeAllListeners();

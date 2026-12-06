@@ -22,7 +22,7 @@ interface ApiPerson {
   id: string;
   name: string;
   active: boolean;
-  partner: { id: string; email: string; active: boolean } | null;
+  partner: { id: string; email: string; active: boolean; role?: string } | null;
 }
 
 async function createPerson(page: Page, name: string): Promise<ApiPerson> {
@@ -106,7 +106,8 @@ test('make a person a partner: email errors, "Osakas" label on the person page a
   res = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().endsWith(`/api/people/${person.id}/partner`));
   await grant.click();
   expect((await res).status()).toBe(200);
-  expect((await res).request().postDataJSON()).toEqual({ email });
+  // The UI always sends the role (TASK-204; a missing role would mean PARTNER).
+  expect((await res).request().postDataJSON()).toEqual({ email, role: 'PARTNER' });
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('status').filter({ hasText: `${name} on nyt osakas.` })).toBeVisible();
   await expect(sw).toBeChecked();
@@ -134,7 +135,10 @@ test('make a person a partner: email errors, "Osakas" label on the person page a
   await expect(page).toHaveURL(/[?&]partner=true/);
   await expect(peopleRow(page, name)).toHaveCount(1);
   await expect(peopleRow(page, 'Person 1')).toHaveCount(0);
-  const partnersApi = (await api(page).get('/people?partner=true')) as ApiPerson[];
+  // "Only partners" = PARTNER role (TASK-204): accountants are left out even if the API lists them.
+  const partnersApi = ((await api(page).get('/people?partner=true')) as ApiPerson[]).filter(
+    (p) => p.partner?.role !== 'ACCOUNTANT',
+  );
   await expect(page.getByRole('table', { name: 'Henkilöt' }).getByRole('link')).toHaveCount(partnersApi.length);
   expect(partnersApi.every((p) => p.partner?.active)).toBe(true);
   await page.reload();

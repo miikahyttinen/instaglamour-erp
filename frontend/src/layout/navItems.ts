@@ -37,6 +37,14 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/settings', labelKey: 'nav.settings', icon: Settings },
 ];
 
+/** An accountant's menu (api-contract "Accountant role"): Laskutus and Ostotilaukset only. */
+const ACCOUNTANT_PATHS = new Set(['/invoicing', '/purchase-orders']);
+
+/** Menu items for the signed-in user: all for a partner, two for an accountant. */
+export function navItemsFor(accountant: boolean): NavItem[] {
+  return accountant ? NAV_ITEMS.filter((item) => ACCOUNTANT_PATHS.has(item.to)) : NAV_ITEMS;
+}
+
 /** The nav item whose section contains `pathname` (`/gigs/12` → Events), or undefined. */
 export function activeNavItem(pathname: string): NavItem | undefined {
   return NAV_ITEMS.find((item) =>

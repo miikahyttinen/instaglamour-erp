@@ -13,6 +13,7 @@ import type {
   InvoiceState,
   Language,
   MusicianRole,
+  PartnerRole,
   ExpenseCategory,
   OfferDisposition,
   OfferEventType,
@@ -71,6 +72,11 @@ export interface Partner {
   selectedYear: number;
   /** False = removed partner (UC-032): name stays on old records, not offered for new choices. */
   active: boolean;
+  /**
+   * PARTNER = a real partner; ACCOUNTANT = sign-in user limited to Laskutus and Ostotilaukset, never
+   * offered as seller / producer / task owner (api-contract "Accountant role").
+   */
+  role: PartnerRole;
 }
 
 /** Partner status of a person (UC-032). */
@@ -79,6 +85,7 @@ export interface PersonPartner {
   id: Id;
   email: string;
   active: boolean;
+  role: PartnerRole;
 }
 
 export interface Person {
@@ -631,6 +638,8 @@ export type PeoplePartnerFilter = 'true' | 'false';
 /** PUT /api/people/{id}/partner */
 export interface PersonPartnerUpdate {
   email: string;
+  /** Default PARTNER; also changes the role of an existing partner (api-contract "Accountant role"). */
+  role?: PartnerRole;
 }
 
 export interface PersonCreate {

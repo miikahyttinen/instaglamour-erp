@@ -20,3 +20,19 @@ export function useSignedInPartner(): Partner {
 export function useSelectedYear(): number {
   return useSignedInPartner().selectedYear;
 }
+
+/**
+ * True for an accountant session (api-contract "Accountant role"): only Laskutus and Ostotilaukset,
+ * gig and person links as plain text. False outside <RequireAuth> (styleguide, isolated tests).
+ */
+export function useIsAccountant(): boolean {
+  return useContext(SignedInContext)?.role === 'ACCOUNTANT';
+}
+
+export const PARTNER_HOME = '/my-gigs';
+export const ACCOUNTANT_HOME = '/invoicing';
+
+/** Start page of the signed-in user: Laskutus for an accountant, My gigs for a partner. */
+export function homePath(partner: Pick<Partner, 'role'> | null | undefined): string {
+  return partner?.role === 'ACCOUNTANT' ? ACCOUNTANT_HOME : PARTNER_HOME;
+}

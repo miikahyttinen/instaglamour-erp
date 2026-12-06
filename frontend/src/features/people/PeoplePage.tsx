@@ -17,8 +17,8 @@ import { TABLET_QUERY, useMediaQuery } from '../../lib/useMediaQuery';
 import { usePersonRoles } from '../../reference/usePersonRoles';
 import { NameForm } from './NameForm';
 import { NoticeBox, type Notice } from './Notices';
-import { isPartner } from './partnerRules';
-import { PartnerTag } from './PartnerStatus';
+import { isAccountantPerson } from './partnerRules';
+import { SignInTag } from './PartnerStatus';
 import { PEOPLE_SORT_KEYS, parsePeopleSort, sortPeople, type PeopleSort, type PeopleSortKey } from './peopleSort';
 import { useCreatePerson, usePeopleList } from './queries';
 import './people.css';
@@ -127,7 +127,10 @@ export function PeoplePage() {
     });
   };
 
-  const people = sortPeople(list.data ?? [], sort);
+  // "Only partners" = PARTNER role. The API's `?partner=true` already leaves accountants out
+  // (contract clarification after TASK-064); this guard keeps the list right with an older backend.
+  const listed = onlyPartners ? (list.data ?? []).filter((p) => !isAccountantPerson(p)) : (list.data ?? []);
+  const people = sortPeople(listed, sort);
   const names = rowNames(people);
   const nameOf = (person: Person) => names.get(person.id) ?? person.name;
 
@@ -182,7 +185,8 @@ export function PeoplePage() {
       label: t('people.partner.column'),
       className: 'people-partner-cell',
       ...sortProps('partner'),
-      cell: (person) => (isPartner(person) ? <PartnerTag /> : null),
+      // "Osakas" or "Kirjanpitäjä" (accountant, api-contract "Accountant role").
+      cell: (person) => <SignInTag person={person} />,
     },
     {
       key: 'active',

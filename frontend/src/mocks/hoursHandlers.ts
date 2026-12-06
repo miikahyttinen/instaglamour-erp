@@ -5,7 +5,7 @@ import type { FieldCode } from '../api/enums';
 import type { HourEntry, HourEntryCreate } from '../api/types';
 import { db } from './data';
 import { hourEntryId, hoursTotals } from './hoursStore';
-import { currentPartner, errorResponse, unauthenticated, validationError } from './util';
+import { currentPartner, errorResponse, isPartnerRole, unauthenticated, validationError } from './util';
 
 function parseYear(value: string | null): number | null {
   return value && /^\d{4}$/.test(value) ? Number(value) : null;
@@ -55,7 +55,11 @@ export const hoursHandlers = [
     if (year === null) {
       return validationError({ year: 'INVALID_VALUE' });
     }
-    return HttpResponse.json(hoursTotals(db.hours, db.partners, year));
+    // Accountants only when they have hours that year (a former partner; contract clarification).
+    const rows = db.partners.filter(
+      (p) => isPartnerRole(p) || db.hours.entries.some((e) => e.partnerId === p.id && e.date.startsWith(`${year}-`)),
+    );
+    return HttpResponse.json(hoursTotals(db.hours, rows, year));
   }),
 
   http.get('/api/hours', ({ request }) => {
