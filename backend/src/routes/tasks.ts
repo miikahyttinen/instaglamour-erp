@@ -5,6 +5,7 @@ import type { AppDeps } from '../app.js';
 import { dateFromIso, isoFromDate, todayIso } from '../domain/dates.js';
 import type { Task } from '../generated/prisma/client.js';
 import { notFound, parseInput, validationError } from '../http/errors.js';
+import { ACTIVE_PARTNER_WHERE } from '../partners/store.js';
 import { isoDate, LONG_TEXT_MAX, oneOf, optionalText, requiredText } from '../events/schemas.js';
 import { isUuid } from '../events/store.js';
 
@@ -75,12 +76,13 @@ export function taskRoutes(app: FastifyInstance, deps: AppDeps): void {
   const { db } = deps;
 
   /**
-   * BR-111: a new owner must be an active partner. `currentOwnerId` (the task's owner when
-   * updating) stays valid even if that partner has been removed since.
+   * BR-111: a new owner must be an active partner (TASK-064: role PARTNER, never an accountant).
+   * `currentOwnerId` (the task's owner when updating) stays valid even if that partner has been
+   * removed (or made an accountant) since.
    */
   const assertOwnerExists = async (ownerId: string, currentOwnerId?: string) => {
     if (ownerId === currentOwnerId) return;
-    const exists = isUuid(ownerId) && (await db.partner.count({ where: { id: ownerId, active: true } })) > 0;
+    const exists = isUuid(ownerId) && (await db.partner.count({ where: { id: ownerId, ...ACTIVE_PARTNER_WHERE } })) > 0;
     if (!exists) throw validationError({ ownerId: 'UNKNOWN_REFERENCE' });
   };
 

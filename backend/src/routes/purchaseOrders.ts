@@ -14,6 +14,7 @@ import {
   cancelPurchaseOrder,
   createPurchaseOrder,
   helsinkiYearRange,
+  linkPartnerSelect,
   loadPartnerEligibleLines,
   newestFirst,
   payPurchaseOrder,
@@ -25,6 +26,7 @@ import {
   unpayPurchaseOrder,
 } from '../purchaseOrders/store.js';
 import { parseCostLineIds } from '../purchaseOrders/input.js';
+import { isActivePartner } from '../partners/store.js';
 import { freelancerSharePath, newFreelancerToken } from '../purchaseOrders/token.js';
 
 type IdParams = { Params: { id: string } };
@@ -176,12 +178,13 @@ export function purchaseOrderRoutes(app: FastifyInstance, deps: AppDeps): void {
     const person = isUuid(id)
       ? await db.person.findUnique({
           where: { id },
-          select: { id: true, freelancerToken: true, partner: { select: { active: true } } },
+          select: { id: true, freelancerToken: true, partner: linkPartnerSelect },
         })
       : null;
     if (!person) throw notFound('Person not found');
     // BR-113 (2026-10-18): active partners have no freelancer link; removed partners get it back.
-    if (person.partner?.active) throw new AppError('PERSON_IS_PARTNER', 'Partners have no freelancer link');
+    // TASK-064: role PARTNER only — accountants are not partners.
+    if (isActivePartner(person.partner)) throw new AppError('PERSON_IS_PARTNER', 'Partners have no freelancer link');
     return person;
   };
 

@@ -18,6 +18,7 @@ import { sameToken } from '../offers/shareToken.js';
 import {
   createPurchaseOrder,
   isLinkUsable,
+  linkPartnerSelect,
   loadFreelancerView,
   toPublicPurchaseOrderDto,
 } from '../purchaseOrders/store.js';
@@ -42,7 +43,7 @@ export function publicFreelancerRoutes(app: FastifyInstance, deps: AppDeps, page
     if (!isWellFormedFreelancerToken(token)) return null;
     const person = await db.person.findUnique({
       where: { freelancerToken: token },
-      select: { id: true, name: true, active: true, freelancerToken: true, partner: { select: { active: true } } },
+      select: { id: true, name: true, active: true, freelancerToken: true, partner: linkPartnerSelect },
     });
     if (!person || !isLinkUsable(person) || !sameToken(person.freelancerToken, token)) return null;
     return person;

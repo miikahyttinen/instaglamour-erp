@@ -30,9 +30,17 @@ describe('GET /api/reference', () => {
       ['budgetCategories', 'costTypes', 'lineupTemplates', 'logistics', 'partners', 'settings', 'technicalSetups'].sort(),
     );
 
-    expect(body.partners).toHaveLength(5);
-    expect(body.partners.map((p: { name: string }) => p.name)).toEqual(['Partner A', 'Partner B', 'Partner C', 'Partner D', 'Partner E']);
-    expect(body.partners[0]).toEqual({
+    // Every sign-in user, accountants included (TASK-064).
+    expect(body.partners).toHaveLength(6);
+    expect(body.partners.map((p: { name: string; role: string }) => [p.name, p.role])).toEqual([
+      ['Accountant A', 'ACCOUNTANT'],
+      ['Partner A', 'PARTNER'],
+      ['Partner B', 'PARTNER'],
+      ['Partner C', 'PARTNER'],
+      ['Partner D', 'PARTNER'],
+      ['Partner E', 'PARTNER'],
+    ]);
+    expect(body.partners[1]).toEqual({
       id: expect.any(String),
       personId: expect.any(String),
       name: 'Partner A',
@@ -40,6 +48,7 @@ describe('GET /api/reference', () => {
       language: 'fi',
       selectedYear: expect.any(Number),
       active: true,
+      role: 'PARTNER',
     });
 
     expect(body.lineupTemplates.map((t: { name: string }) => t.name)).toEqual(['Template A', 'Template B', 'Template C']);

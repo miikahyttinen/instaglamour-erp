@@ -8,8 +8,20 @@
  * second sees only one active partner left → LAST_PARTNER).
  */
 import type { Db } from '../db.js';
-import { Prisma } from '../generated/prisma/client.js';
+import { Prisma, type PartnerRole } from '../generated/prisma/client.js';
 import { AppError, notFound, unauthenticated, validationError } from '../http/errors.js';
+
+/**
+ * "Partner" in business logic = an active sign-in user with role PARTNER (api-contract "Accountant
+ * role", 2026-12-06): seller / producer / task owner choices, SALES/PRODUCTION line people, offer
+ * convert fallback, the freelancer link exclusion, `?partner=` on people. Accountants never match.
+ */
+export const ACTIVE_PARTNER_WHERE = { active: true, role: 'PARTNER' } as const satisfies Prisma.PartnerWhereInput;
+
+/** Same rule as `ACTIVE_PARTNER_WHERE` for an already loaded row. */
+export function isActivePartner(partner: { active: boolean; role: PartnerRole } | null | undefined): boolean {
+  return partner?.active === true && partner.role === 'PARTNER';
+}
 
 /** Arbitrary constant key for pg_advisory_xact_lock: "partner status" (any fixed bigint works). */
 const PARTNER_STATUS_LOCK_KEY = 20261014_020n;
@@ -47,18 +59,23 @@ async function emailTakenByOther(db: Db | Tx, email: string, personId: string): 
   return other !== null;
 }
 
+const activePartnerRoleCount = (tx: Tx) => tx.partner.count({ where: ACTIVE_PARTNER_WHERE });
+
 /**
- * Make / keep the person an active partner with `email` (already validated and normalised).
- * Re-activating a removed partner keeps its id (and so its events, offers, tasks, hours).
- * Changing an active partner's email revokes its sessions except `keepTokenHash` (the
+ * Make / keep the person an active sign-in user with `email` (already validated and normalised) and
+ * `role` (TASK-064). Re-activating a removed partner keeps its id (and so its events, offers, tasks,
+ * hours). Changing an active partner's email revokes its sessions except `keepTokenHash` (the
  * requester's own session when they change their own email): sessions belong to the old account.
+ * Changing the role of an active one: never your own (409 CANNOT_REMOVE_SELF), never the last
+ * active PARTNER to ACCOUNTANT (409 LAST_PARTNER). The role is read on every request, so a change
+ * applies to the user's existing sessions at once.
  */
 export async function grantPartner(
   db: Db,
-  input: { personId: string; email: string; actorId: string; keepTokenHash: string | null },
+  input: { personId: string; email: string; role: PartnerRole; actorId: string; keepTokenHash: string | null },
   now = new Date(),
 ): Promise<void> {
-  const { personId, email, actorId } = input;
+  const { personId, email, role, actorId } = input;
   // Cheap pre-check outside the lock so the check order stays validation (400) → existence (404).
   if (await emailTakenByOther(db, email, personId)) throw duplicateEmail();
 
@@ -74,24 +91,33 @@ export async function grantPartner(
 
       const partner = person.partner;
       if (!partner) {
-        await tx.partner.create({ data: { personId, email, active: true, grantedById: actorId, grantedAt: now } });
+        await tx.partner.create({ data: { personId, email, role, active: true, grantedById: actorId, grantedAt: now } });
       } else if (!partner.active) {
         await tx.partner.update({
           where: { id: partner.id },
-          data: { email, active: true, grantedById: actorId, grantedAt: now, revokedById: null, revokedAt: null },
+          data: { email, role, active: true, grantedById: actorId, grantedAt: now, revokedById: null, revokedAt: null },
         });
         // Defensive: none should exist (removal deletes them), but a re-grant must never revive one.
         await tx.session.deleteMany({ where: { partnerId: partner.id } });
-      } else if (partner.email !== email) {
-        await tx.partner.update({ where: { id: partner.id }, data: { email } });
-        await tx.session.deleteMany({
-          where: {
-            partnerId: partner.id,
-            ...(input.keepTokenHash !== null && { tokenHash: { not: input.keepTokenHash } }),
-          },
-        });
+      } else {
+        if (partner.role !== role) {
+          if (partner.id === actorId) throw new AppError('CANNOT_REMOVE_SELF', 'A partner cannot change their own role');
+          if (partner.role === 'PARTNER' && (await activePartnerRoleCount(tx)) <= 1) {
+            throw new AppError('LAST_PARTNER', 'The last active partner cannot be made an accountant');
+          }
+        }
+        const data = { ...(partner.email !== email && { email }), ...(partner.role !== role && { role }) };
+        if (Object.keys(data).length > 0) await tx.partner.update({ where: { id: partner.id }, data });
+        if (partner.email !== email) {
+          await tx.session.deleteMany({
+            where: {
+              partnerId: partner.id,
+              ...(input.keepTokenHash !== null && { tokenHash: { not: input.keepTokenHash } }),
+            },
+          });
+        }
       }
-      // Active with the same email: no-op (nothing written).
+      // Active with the same email and role: no-op (nothing written).
     });
   } catch (err) {
     if (isUniqueViolation(err)) throw duplicateEmail();
@@ -110,8 +136,10 @@ export async function revokePartner(db: Db, input: { personId: string; actorId: 
     const partner = await tx.partner.findUnique({ where: { personId } });
     if (!partner || !partner.active) throw notFound('Person is not a partner');
     if (partner.id === actorId) throw new AppError('CANNOT_REMOVE_SELF', 'A partner cannot remove their own partner status');
-    const activeCount = await tx.partner.count({ where: { active: true } });
-    if (activeCount <= 1) throw new AppError('LAST_PARTNER', 'The last active partner cannot be removed');
+    // TASK-064: only PARTNER-role users count; removing an accountant never hits LAST_PARTNER.
+    if (partner.role === 'PARTNER' && (await activePartnerRoleCount(tx)) <= 1) {
+      throw new AppError('LAST_PARTNER', 'The last active partner cannot be removed');
+    }
     await assertActorActive(tx, actorId);
 
     await tx.partner.update({
@@ -122,9 +150,9 @@ export async function revokePartner(db: Db, input: { personId: string; actorId: 
   });
 }
 
-/** Ids among `ids` that are active partners (for new seller/producer/owner choices, BR-111). */
+/** Ids among `ids` that are active PARTNER-role users (for new seller/producer/owner choices, BR-111). */
 export async function activePartnerIds(db: Db, ids: readonly string[]): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
-  const rows = await db.partner.findMany({ where: { id: { in: [...ids] }, active: true }, select: { id: true } });
+  const rows = await db.partner.findMany({ where: { id: { in: [...ids] }, ...ACTIVE_PARTNER_WHERE }, select: { id: true } });
   return new Set(rows.map((r) => r.id));
 }

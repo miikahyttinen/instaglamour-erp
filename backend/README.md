@@ -84,6 +84,13 @@ partner's email also ends its sessions (except the requester's own). The email m
 `AUTH_ALLOWED_DOMAIN` or listed in `AUTH_EXTRA_ALLOWED_EMAILS` (checked on the server) and is unique case-insensitively (DB index
 `partner_email_lower_key`). New seller/producer/owner choices must be active partners.
 
+Accountant role (TASK-064): `partner.role` is `PARTNER` (default) or `ACCOUNTANT`, set/changed with
+the same `PUT` (`role`). In business logic "partner" always means an active `PARTNER`-role row
+(`ACTIVE_PARTNER_WHERE` / `isActivePartner` in `src/partners/store.ts`). What an accountant session
+may call is decided in one place, `src/auth/accountantAccess.ts` (an allowlist checked in an
+`onRequest` hook before any validation, plus the status-only body check for
+`PATCH /api/invoice-rows/{id}`); everything else is 403 `FORBIDDEN`. Routes never check the role.
+
 Every `/api/*` route except `/api/auth/*` and the exact public routes
 `GET /api/public/offers/{token}`, `GET /api/public/offers/{token}/references/{id}/image`,
 `GET /api/public/freelancers/{token}` and `POST /api/public/freelancers/{token}/purchase-orders`

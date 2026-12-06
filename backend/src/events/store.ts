@@ -6,6 +6,7 @@ import { yearEventSummary, type YearEventSummary } from '../domain/eventEconomic
 import { producerCounts, type ProducerCounts } from '../domain/producerCounts.js';
 import type { EventHistoryType, Prisma } from '../generated/prisma/client.js';
 import { AppError, notFound } from '../http/errors.js';
+import { isActivePartner } from '../partners/store.js';
 import { costLinePurchaseOrderInclude, type EventWithDetail, type EventWithLines } from './serialize.js';
 
 export type Tx = Prisma.TransactionClient | Db;
@@ -165,9 +166,17 @@ export function loadYearEvents(db: Tx, year: number, options: { includeDeleted: 
 /** `yearSummary` of `GET /api/events` = `events` of `GET /api/years/{year}`. */
 export type YearSummary = YearEventSummary & { producerCounts: ProducerCounts };
 
-/** Every partner (id, active) in `producerCounts` row order: partner name ascending, as in `GET /api/reference`. */
-export function loadSummaryPartners(db: Tx): Promise<{ id: string; active: boolean }[]> {
-  return db.partner.findMany({ select: { id: true, active: true }, orderBy: [{ person: { name: 'asc' } }, { id: 'asc' }] });
+/**
+ * Every sign-in user in `producerCounts` row order (partner name ascending, as in `GET /api/reference`).
+ * `active` = always listed: an active PARTNER-role user. Inactive partners and accountants (TASK-064)
+ * get a row only when they produced a counted event (an accountant only can as a former partner).
+ */
+export async function loadSummaryPartners(db: Tx): Promise<{ id: string; active: boolean }[]> {
+  const rows = await db.partner.findMany({
+    select: { id: true, active: true, role: true },
+    orderBy: [{ person: { name: 'asc' } }, { id: 'asc' }],
+  });
+  return rows.map((p) => ({ id: p.id, active: isActivePartner(p) }));
 }
 
 /**

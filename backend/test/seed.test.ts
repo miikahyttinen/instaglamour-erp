@@ -48,7 +48,7 @@ describe('validateSeed', () => {
     const result = validateSeed(data);
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.errors.some((e) => e.startsWith('partners.5.email'))).toBe(true);
+      expect(result.errors.some((e) => e.startsWith('partners.6.email'))).toBe(true);
       expect(result.errors.join('\n')).toMatch(/unexpected/);
     }
   });
@@ -424,8 +424,8 @@ describe('loadSeed', () => {
     const summary = await loadSeed(testDb(), example());
     expect(await snapshot()).toEqual(first);
     for (const counts of Object.values(summary)) expect(counts).toMatchObject({ created: 0, updated: 0 });
-    expect(first.partner).toBe(5);
-    expect(first.person).toBe(15);
+    expect(first.partner).toBe(6);
+    expect(first.person).toBe(16);
   });
 
   it('does not overwrite data edited in the app, but updates reference data', async () => {
@@ -510,7 +510,7 @@ describe('loadSeed', () => {
     await loadSeed(testDb(), example());
     await testDb().person.create({ data: { name: 'Person Extra' } });
     await loadSeed(testDb(), example(), { reset: true });
-    expect(await testDb().person.count()).toBe(15);
+    expect(await testDb().person.count()).toBe(16);
     expect(await testDb().person.findFirst({ where: { name: 'Person Extra' } })).toBeNull();
   });
 
