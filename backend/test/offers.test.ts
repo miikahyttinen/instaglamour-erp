@@ -125,7 +125,8 @@ describe('authentication', () => {
 
 describe('POST /api/offers', () => {
   it('creates an offer and returns OfferDetail; seller defaults to me; logs CREATED', async () => {
-    const res = await post(offerBody());
+    // An upcoming date, so `expired: false` holds whenever the test runs.
+    const res = await post(offerBody({ eventDate: EVENT_DATE }));
     expect(res.statusCode).toBe(201);
     const offer = res.json();
     expect(offer).toEqual({
@@ -133,7 +134,7 @@ describe('POST /api/offers', () => {
       clientId: clientA.id,
       clientName: 'Client A Oy',
       eventName: 'Event 1',
-      eventDate: `${YEAR}-11-14`,
+      eventDate: EVENT_DATE,
       venue: 'Venue X',
       city: 'City A',
       priceCents: 300000,
@@ -155,7 +156,7 @@ describe('POST /api/offers', () => {
       preview: {
         eventName: 'Event 1',
         clientName: 'Client A Oy',
-        eventDate: `${YEAR}-11-14`,
+        eventDate: EVENT_DATE,
         venue: 'Venue X',
         city: 'City A',
         lineup: ['Vocals', 'Guitar'],
