@@ -19,6 +19,7 @@ import {
   isMusicianRole,
   LANGUAGES,
   LEGACY_FEE_SETTING_KEYS,
+  PARTNER_ROLES,
   LEGACY_OFFER_SETTING_KEYS,
   PERFORMER_VAT_RATES_SETTING_KEY,
   parsePerformerVatRates,
@@ -206,6 +207,8 @@ export const seedSchema = z.strictObject({
         language: z.enum(LANGUAGES).default('fi'),
         phone: z.string().trim().min(1).max(50).optional(),
         roles: personRoles,
+        /** TASK-064: PARTNER (default) or ACCOUNTANT; set only when the partner is created. */
+        role: z.enum(PARTNER_ROLES).default('PARTNER'),
       }),
     )
     .min(1),
@@ -403,6 +406,18 @@ export function validateSeed(rawInput: unknown): ValidationResult {
   };
 
   const partnerEmails = new Set(data.partners.map((p) => p.email));
+  /** TASK-064: accountants are never partners in business logic (seller, producer, task owner, hours). */
+  const accountantEmails = new Set(data.partners.filter((p) => p.role === 'ACCOUNTANT').map((p) => p.email));
+  const partnerRefError = (path: string, email: string): string | null =>
+    !partnerEmails.has(email)
+      ? `${path}: unknown partner ${email}`
+      : accountantEmails.has(email)
+        ? `${path}: ${email} is an accountant, not a partner`
+        : null;
+  const checkPartnerRef = (path: string, email: string) => {
+    const error = partnerRefError(path, email);
+    if (error) errors.push(error);
+  };
   const personNames = new Set([...data.partners.map((p) => p.name), ...data.people.map((p) => p.name)]);
   const templates = new Set(data.lineupTemplates.map((t) => lineupNameKey(t.name)));
 
@@ -444,8 +459,8 @@ export function validateSeed(rawInput: unknown): ValidationResult {
   data.events.forEach((g, i) => {
     const at = `events.${i}`;
     if (g.endDate && g.endDate < g.startDate) errors.push(`${at}.endDate: before startDate`);
-    if (!partnerEmails.has(g.seller)) errors.push(`${at}.seller: unknown partner ${g.seller}`);
-    if (!partnerEmails.has(g.producer)) errors.push(`${at}.producer: unknown partner ${g.producer}`);
+    checkPartnerRef(`${at}.seller`, g.seller);
+    checkPartnerRef(`${at}.producer`, g.producer);
     if (g.lineupTemplate && !templates.has(lineupNameKey(g.lineupTemplate)))
       errors.push(`${at}.lineupTemplate: unknown template "${g.lineupTemplate}"`);
     if (!g.lineupTemplate && !g.lineupName) errors.push(`${at}: lineupTemplate or lineupName is required`);
@@ -470,7 +485,7 @@ export function validateSeed(rawInput: unknown): ValidationResult {
   data.offers.forEach((o, i) => {
     const at = `offers.${i}`;
     if (!clientKeys.has(clientNameKey(o.client))) errors.push(`${at}.client: unknown client "${o.client}" (list it in clients)`);
-    if (!partnerEmails.has(o.seller)) errors.push(`${at}.seller: unknown partner ${o.seller}`);
+    checkPartnerRef(`${at}.seller`, o.seller);
     if (o.converted && o.disposition !== undefined && o.disposition !== 'WON')
       errors.push(`${at}.disposition: a converted offer is WON (omit disposition or use WON)`);
   });
@@ -481,10 +496,10 @@ export function validateSeed(rawInput: unknown): ValidationResult {
     errors.push(`references: duplicate reference "${d.split('\u0000')[1]}" with the same quoteFi (quoteFi + author)`);
 
   data.tasks.forEach((t, i) => {
-    if (!partnerEmails.has(t.owner)) errors.push(`tasks.${i}.owner: unknown partner ${t.owner}`);
+    checkPartnerRef(`tasks.${i}.owner`, t.owner);
   });
   data.hours.forEach((h, i) => {
-    if (!partnerEmails.has(h.partner)) errors.push(`hours.${i}.partner: unknown partner ${h.partner}`);
+    checkPartnerRef(`hours.${i}.partner`, h.partner);
   });
   data.budget.forEach((b, i) => {
     if (!findSeedCategory(data.budgetCategories, b.category))

@@ -9,8 +9,17 @@ import type {
   Logistics,
   OfferDisposition,
   OfferSource,
+  PartnerRole,
   TechnicalSetup,
 } from '../generated/prisma/enums.js';
+
+/**
+ * Kind of sign-in user (api-contract "Accountant role", 2026-12-06). Only `PARTNER` is a partner in
+ * business logic (seller, producer, task owner, hours, …); `ACCOUNTANT` may use only the allowlisted
+ * endpoints (src/auth/accountantAccess.ts).
+ */
+export const PARTNER_ROLES = ['PARTNER', 'ACCOUNTANT'] as const satisfies readonly PartnerRole[];
+export type PartnerRoleCode = (typeof PARTNER_ROLES)[number];
 
 /**
  * Roles a person can have (TASK-027; api-contract "Piano merged into Keys; custom role is not a person

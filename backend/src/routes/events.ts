@@ -6,6 +6,7 @@ import { dateFromIso, isoFromDate, todayIso } from '../domain/dates.js';
 import { eventEconomics, isNotFullyStaffed, isPlayed } from '../domain/eventEconomics.js';
 import type { CostType, Prisma } from '../generated/prisma/client.js';
 import { AppError, notFound, parseInput, validationError, type FieldCode } from '../http/errors.js';
+import { isActivePartner } from '../partners/store.js';
 import {
   flag,
   isoDate,
@@ -190,8 +191,9 @@ export function eventRoutes(app: FastifyInstance, deps: AppDeps): void {
     const partners = await findPartners(
       [event.sellerId, event.producerId, body.sellerId, body.producerId].filter((p): p is string => p !== undefined),
     );
-    // BR-111: a changed seller/producer must be an active partner; an unchanged one is kept even if removed since.
-    const isValidChoice = (id: string, current: string) => id === current || partners.get(id)?.active === true;
+    // BR-111: a changed seller/producer must be an active partner (TASK-064: role PARTNER); an
+    // unchanged one is kept even if removed (or made an accountant) since.
+    const isValidChoice = (id: string, current: string) => id === current || isActivePartner(partners.get(id));
     if (body.sellerId !== undefined && !isValidChoice(body.sellerId, event.sellerId)) fields.sellerId = 'UNKNOWN_REFERENCE';
     if (body.producerId !== undefined && !isValidChoice(body.producerId, event.producerId))
       fields.producerId = 'UNKNOWN_REFERENCE';

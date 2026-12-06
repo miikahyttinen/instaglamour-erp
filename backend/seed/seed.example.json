@@ -4,7 +4,8 @@
     { "name": "Partner B", "email": "partner.b@example.com", "phone": "+358 40 000 0002", "language": "en" },
     { "name": "Partner C", "email": "partner.c@example.com", "phone": "+358 40 000 0003", "language": "fi" },
     { "name": "Partner D", "email": "partner.d@example.com", "language": "fi" },
-    { "name": "Partner E", "email": "partner.e@example.com", "language": "en" }
+    { "name": "Partner E", "email": "partner.e@example.com", "language": "en" },
+    { "name": "Accountant A", "email": "accountant@example.com", "language": "fi", "role": "ACCOUNTANT" }
   ],
   "people": [
     { "name": "Person 1", "roles": ["VOC", "BACKING_VOC"] },

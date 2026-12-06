@@ -4,10 +4,11 @@
  */
 import { isoFromDate, todayIso } from '../domain/dates.js';
 import { OFFER_SETTING_KEYS } from '../domain/enums.js';
-import type { Offer, OfferDisposition, OfferEvent, OfferEventType, Prisma } from '../generated/prisma/client.js';
+import type { Offer, OfferDisposition, OfferEvent, OfferEventType, PartnerRole, Prisma } from '../generated/prisma/client.js';
 import { insertEvent, type EventCreateInput, type PreparedEvent } from '../events/create.js';
 import { isUuid, type Tx } from '../events/store.js';
 import { AppError, notFound } from '../http/errors.js';
+import { isActivePartner } from '../partners/store.js';
 import { imageVersion, publicReferenceImageUrl, type PublicReferenceSource } from '../references/store.js';
 import { SPOTIFY_URL } from './constants.js';
 import { sharePath } from './shareToken.js';
@@ -197,21 +198,21 @@ export async function loadOfferSettings(db: Tx): Promise<OfferSettings> {
 
 /** The offer fields the BR-105 event prefill reads. */
 type DraftSource = Pick<Offer, 'eventDate' | 'eventName' | 'venue' | 'city' | 'priceCents' | 'clientId' | 'sellerId'> & {
-  seller: { active: boolean; personId: string };
+  seller: { active: boolean; role: PartnerRole; personId: string };
 };
 
 /**
  * The event a conversion prefills (BR-105) as a EventCreate: start date = event date, custom lineup
  * named after the event, venue "venue, city", client, price (0 if empty), seller and producer =
  * offer seller. BR-111: a removed (inactive) partner is never chosen for a new event, so if the
- * offer's seller has been removed, the converting partner is used instead.
+ * offer's seller has been removed (or made an accountant, TASK-064), the converting partner is used instead.
  */
 export async function offerEventDraft(
   tx: Tx,
   offer: DraftSource,
   callerPartnerId: string,
 ): Promise<{ draft: EventCreateInput & { clientId: string }; partnerPersonId: string }> {
-  const partner = offer.seller.active
+  const partner = isActivePartner(offer.seller)
     ? { id: offer.sellerId, personId: offer.seller.personId }
     : await tx.partner.findUniqueOrThrow({ where: { id: callerPartnerId }, select: { id: true, personId: true } });
   return {
@@ -249,7 +250,7 @@ export async function requireConvertibleOffer(tx: Tx, offerId: string, options: 
         where: { id: offerId },
         include: {
           event: { select: { id: true } },
-          seller: { select: { personId: true, active: true } },
+          seller: { select: { personId: true, active: true, role: true } },
           client: { select: { deletedAt: true } },
         },
       })

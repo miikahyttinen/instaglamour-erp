@@ -1,6 +1,7 @@
 import cookie from '@fastify/cookie';
 import multipart from '@fastify/multipart';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import { registerAccountantGuard } from './auth/accountantAccess.js';
 import { createGoogleAuthClient, type GoogleAuthClient } from './auth/google.js';
 import { resolveSession, type PartnerWithPerson } from './auth/session.js';
 import type { AppConfig } from './config.js';
@@ -39,7 +40,7 @@ export interface AppDeps {
 
 declare module 'fastify' {
   interface FastifyRequest {
-    /** The signed-in partner; set for every non-auth /api route. */
+    /** The signed-in user (role PARTNER or ACCOUNTANT); set for every non-auth /api route. */
     partner: PartnerWithPerson | null;
     /** The signed-in partner, or a 401 if (unexpectedly) missing. */
     requirePartner(): PartnerWithPerson;
@@ -96,6 +97,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     if (!partner) throw unauthenticated();
     request.partner = partner;
   });
+  // Accountant allowlist (TASK-064): after the session hook above, before any route runs.
+  registerAccountantGuard(app);
 
   healthRoutes(app, deps);
   authRoutes(app, deps);

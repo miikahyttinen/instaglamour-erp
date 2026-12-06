@@ -734,6 +734,13 @@ A second kind of sign-in user: **Kirjanpitäjä / Accountant**. Technically a `P
 
 **"Partner" means role PARTNER** — accountants are never treated as partners in business logic: seller/producer/task-owner choices and validation, `NOT_PARTNER` check on SALES/PRODUCTION lines, offer-convert fallback seller, hours totals rows, `yearSummary.producerCounts` rows, `GET /api/me/events` etc. The UI offers only active `PARTNER`-role users for these choices and filters.
 
+**Clarifications after TASK-064 (2026-12-06)**
+- `GET /api/people?partner=true` = active PARTNER-role users; `false` = everyone else (incl. accountants).
+- The UI must always send `role` with `PUT /api/people/{id}/partner` (omitting it means PARTNER, so an email-only change would turn an accountant into a partner).
+- An accountant's person is not a partner, so it keeps a working freelancer link.
+- Hours totals / `producerCounts`: an accountant appears only if it is a former partner with hours / counted events in that year (same rule as inactive partners).
+- Role change takes effect on the next request; sessions are not revoked.
+
 **Accountant access (server-enforced, allowlist)** — an accountant session may call only:
 - `/api/auth/*`, `GET /api/me`, `PATCH /api/me`, `GET /api/reference`
 - `GET /api/invoice-rows`; `PATCH /api/invoice-rows/{id}` with **only `status`** (any other key → 403 `FORBIDDEN`)

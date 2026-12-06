@@ -8,6 +8,7 @@ import { defaultCostLines, type LineupLineInput } from '../domain/costLines.js';
 import { dateFromIso } from '../domain/dates.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { parseInput, validationError, type FieldCode } from '../http/errors.js';
+import { isActivePartner } from '../partners/store.js';
 import { flag, isoDate, logistics, LONG_TEXT_MAX, money, optionalText, requiredText, technicalSetup } from './schemas.js';
 import { isUuid, logHistory, type Tx } from './store.js';
 
@@ -76,9 +77,9 @@ export async function prepareEventCreate(db: Tx, rawBody: unknown): Promise<Prep
   const partners = new Map(rows.map((p) => [p.id, p]));
   const seller = partners.get(input.sellerId);
   const producer = partners.get(input.producerId);
-  // BR-111: new seller/producer choices must be active partners.
-  if (!seller?.active) fields.sellerId = 'UNKNOWN_REFERENCE';
-  if (!producer?.active) fields.producerId = 'UNKNOWN_REFERENCE';
+  // BR-111: new seller/producer choices must be active partners (TASK-064: role PARTNER, not accountants).
+  if (!isActivePartner(seller)) fields.sellerId = 'UNKNOWN_REFERENCE';
+  if (!isActivePartner(producer)) fields.producerId = 'UNKNOWN_REFERENCE';
   if (input.clientId && !(await findActiveClient(db, input.clientId))) fields.clientId = 'UNKNOWN_REFERENCE';
   if (Object.keys(fields).length > 0) throw validationError(fields);
 
