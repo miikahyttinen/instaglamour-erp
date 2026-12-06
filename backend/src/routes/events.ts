@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { AppDeps } from '../app.js';
 import { dateFromIso, isoFromDate, todayIso } from '../domain/dates.js';
-import { eventEconomics, isNotFullyStaffed, isPlayed, yearEventSummary } from '../domain/eventEconomics.js';
+import { eventEconomics, isNotFullyStaffed, isPlayed } from '../domain/eventEconomics.js';
 import type { CostType, Prisma } from '../generated/prisma/client.js';
 import { AppError, notFound, parseInput, validationError, type FieldCode } from '../http/errors.js';
 import {
@@ -21,9 +21,11 @@ import {
 import { compareCostLines, toEventDetailDto, toEventHistoryEntryDto, toEventSummaryDto } from '../events/serialize.js';
 import {
   assertNotDeleted,
+  buildYearSummary,
   doubleBookingWarnings,
   inTransaction,
   isUuid,
+  loadSummaryPartners,
   loadYearEvents,
   logHistory,
   requireEventDetail,
@@ -121,8 +123,11 @@ export function eventRoutes(app: FastifyInstance, deps: AppDeps): void {
   app.get('/api/events', async (request) => {
     const query = parseInput(listQuery, request.query);
     const today = todayIso();
-    const events = await loadYearEvents(db, query.year, { includeDeleted: true });
-    const yearSummary = yearEventSummary(events.filter((g) => g.deletedAt === null));
+    const [events, partners] = await Promise.all([
+      loadYearEvents(db, query.year, { includeDeleted: true }),
+      loadSummaryPartners(db),
+    ]);
+    const yearSummary = buildYearSummary(query.year, events, partners);
 
     const q = query.q?.trim().toLowerCase();
     const filtered = events.filter((g) => {

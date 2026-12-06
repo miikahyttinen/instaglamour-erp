@@ -284,6 +284,16 @@ describe('GET /api/events', () => {
       actualCostsCents: 0,
       marginBudgetCents: 420000 - 240000,
       marginActualCents: 420000,
+      // SOLD, non-deleted: Venue A (Q1) and Venue C (Q2) by Partner B, Venue B (Q3) by Partner C
+      producerCounts: {
+        partners: [
+          { partnerId: s.world.a.id, quarters: [0, 0, 0, 0], total: 0 },
+          { partnerId: s.world.b.id, quarters: [1, 1, 0, 0], total: 2 },
+          { partnerId: s.world.c.id, quarters: [0, 0, 1, 0], total: 1 },
+        ],
+        quarterTotals: [1, 1, 1, 0],
+        grandTotal: 3,
+      },
     };
     for (const q of ['year=2026', 'year=2026&status=CANCELLED', 'year=2026&q=nothing', 'year=2026&deleted=true&status=ALL']) {
       expect((await list(q)).json().yearSummary).toEqual(expected);
@@ -299,6 +309,11 @@ describe('GET /api/events', () => {
         actualCostsCents: 0,
         marginBudgetCents: 0,
         marginActualCents: 0,
+        producerCounts: {
+          partners: [s.world.a, s.world.b, s.world.c].map((p) => ({ partnerId: p.id, quarters: [0, 0, 0, 0], total: 0 })),
+          quarterTotals: [0, 0, 0, 0],
+          grandTotal: 0,
+        },
       },
     });
   });

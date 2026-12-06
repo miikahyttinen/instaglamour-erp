@@ -40,6 +40,11 @@ describe('GET /api/years/{year}', () => {
         actualCostsCents: 0,
         marginBudgetCents: 0,
         marginActualCents: 0,
+        producerCounts: {
+          partners: [s.world.a, s.world.b, s.world.c].map((p) => ({ partnerId: p.id, quarters: [0, 0, 0, 0], total: 0 })),
+          quarterTotals: [0, 0, 0, 0],
+          grandTotal: 0,
+        },
       },
       hours: {
         partners: [s.world.a, s.world.b, s.world.c].map((p) => ({ partnerId: p.id, total: 0 })),

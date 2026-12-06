@@ -4,15 +4,25 @@
  */
 export const BUSINESS_TIME_ZONE = 'Europe/Helsinki';
 
+// en-CA formats as YYYY-MM-DD
+const businessDateFormat = new Intl.DateTimeFormat('en-CA', {
+  timeZone: BUSINESS_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/**
+ * The calendar date (`YYYY-MM-DD`) of an instant in the business time zone. A `@db.Date` value
+ * (UTC midnight) keeps its own date: Helsinki is always ahead of UTC.
+ */
+export function businessDateIso(instant: Date): string {
+  return businessDateFormat.format(instant);
+}
+
 /** Today's date as `YYYY-MM-DD` in the business time zone. */
 export function todayIso(now: Date = new Date()): string {
-  // en-CA formats as YYYY-MM-DD
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: BUSINESS_TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now);
+  return businessDateIso(now);
 }
 
 export function currentYear(now: Date = new Date()): number {
