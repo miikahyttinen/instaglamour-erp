@@ -6,6 +6,8 @@ import { db, setMockSession } from '../mocks/data';
 import { createQueryClient } from '../queryClient';
 
 export const PARTNER_A_EMAIL = 'partner.a@example.com';
+/** The seeded synthetic accountant ("Accountant A", api-contract "Accountant role"). */
+export const ACCOUNTANT_EMAIL = 'accountant@example.com';
 
 /** Signs in the given synthetic partner in the mock backend (default: Partner A). */
 export function signInMock(email = PARTNER_A_EMAIL) {
