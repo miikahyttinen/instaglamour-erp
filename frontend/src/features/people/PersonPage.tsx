@@ -17,7 +17,7 @@ import { formatDate, formatMoney } from '../../lib/format';
 import { FreelancerLinkSection } from '../freelancer/FreelancerLinkSection';
 import { EventStatusTag } from '../events/EventStatusTag';
 import { NoticeBox, type Notice } from './Notices';
-import { hasSignIn } from './partnerRules';
+import { hasSignIn, isPartner } from './partnerRules';
 import { PartnerStatus, SignInTag } from './PartnerStatus';
 import { PersonActiveSwitch, PersonNameField, PersonRolesField } from './PersonFields';
 import { usePeopleList, usePersonCostLines } from './queries';
@@ -88,8 +88,8 @@ export function PersonPage() {
             </div>
           </FieldList>
           <NoticeBox notice={notice} onDismiss={() => setNotice(null)} />
-          {/* BR-113: active sign-in users (partners, accountants) have no freelancer link. */}
-          {!hasSignIn(person) && <FreelancerLinkSection personId={person.id} active={person.active} />}
+          {/* BR-113: active partners have no freelancer link (an accountant keeps it). */}
+          {!isPartner(person) && <FreelancerLinkSection personId={person.id} active={person.active} />}
           <CostLines personId={person.id} />
         </>
       )}

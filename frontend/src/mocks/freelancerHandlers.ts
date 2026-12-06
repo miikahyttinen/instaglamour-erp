@@ -26,8 +26,9 @@ const notFound = () => errorResponse(404, 'NOT_FOUND', 'Not found');
 const personIsPartner = () =>
   errorResponse(409, 'PERSON_IS_PARTNER', 'Partners have no freelancer link');
 
-/** BR-113: active partners have no freelancer link. */
-const isActivePartner = (personId: Id) => db.partners.some((p) => p.personId === personId && p.active);
+/** BR-113: active partners (role PARTNER; an accountant keeps its link) have no freelancer link. */
+const isActivePartner = (personId: Id) =>
+  db.partners.some((p) => p.personId === personId && p.active && p.role !== 'ACCOUNTANT');
 
 /** The person behind a public token; unknown, inactive or active partner → undefined (404). */
 function publicPerson(token: string) {

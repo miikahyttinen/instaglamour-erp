@@ -136,8 +136,8 @@ describe('accountant role on the people pages (TASK-204)', () => {
     expect(puts).toEqual([{ email: 'person.1@example.com', role: 'ACCOUNTANT' }]);
     expect(await screen.findByText('Person 1 on nyt kirjanpitäjä.')).toBeInTheDocument();
     expect(await screen.findByRole('switch', { name: 'Kirjanpitäjä' })).toBeChecked();
-    // A sign-in user has no freelancer link (BR-113).
-    expect(screen.queryByRole('heading', { name: /Freelancer-linkki/ })).not.toBeInTheDocument();
+    // An accountant is not a partner: it keeps its freelancer link (contract clarification, BR-113).
+    expect(await screen.findByText('Freelancer-linkki')).toBeInTheDocument();
   });
 
   it('a 409 LAST_PARTNER in the grant dialog shows the role text', async () => {

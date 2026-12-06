@@ -51,7 +51,7 @@ import {
   updateInvoiceRow,
   yearTotals,
 } from './eventStore';
-import { businessPartners, currentPartner, errorResponse, unauthenticated, validationError } from './util';
+import { businessPartners, currentPartner, errorResponse, isPartnerRole, unauthenticated, validationError } from './util';
 
 type Fields = Record<string, FieldCode>;
 
@@ -288,7 +288,9 @@ export const eventHandlers = [
       .filter((g) => invoiceStates.length === 0 || invoiceStates.includes(g.invoiceState))
       .sort((a, b) => a.startDate.localeCompare(b.startDate));
 
-    const body: EventListResponse = { events, yearSummary: yearTotals(db.events, year, businessPartners()) };
+    // producerCounts: an accountant counts like an inactive partner (a row only with counted events).
+    const producers = db.partners.map((p) => ({ ...p, active: p.active && isPartnerRole(p) }));
+    const body: EventListResponse = { events, yearSummary: yearTotals(db.events, year, producers) };
     return HttpResponse.json(body);
   }),
 
