@@ -1,7 +1,7 @@
 # TASK-204: Accountant role in the UI + invoice status on Laskutus
 
 - **owner:** ui
-- **status:** todo
+- **status:** done
 - **spec:** docs/api-contract.md "Accountant role (owner request 2026-12-06)"
 - **depends on:** none (MSW mocks; real API via TASK-064)
 
