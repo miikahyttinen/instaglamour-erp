@@ -18,7 +18,7 @@ Partner opens **Gigs**.
 ## Main flow
 1. System lists SOLD gigs of the selected year by date, scrolled to today. Past SOLD gigs are marked "played".
 2. Row: date(s), lineup, venue, seller, producer, total price, budgeted costs, actual costs, margin %, "not fully staffed" flag.
-3. Top: year summary — number of gigs, **sold gigs sum** (BR-082), budgeted costs, actual costs, margin.
+3. Top: year summary — number of gigs, **sold gigs sum** (BR-082), budgeted costs, actual costs, margin; table of SOLD gigs per producer per quarter (Q1–Q4 + totals).
 4. Partner opens a gig (UC-004).
 
 ## Alternative flows

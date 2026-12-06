@@ -717,7 +717,15 @@ Parameters are **defined in backend code** (a registry: key, type, min/max); onl
 - No paging on the API (the list is small); the UI pages client-side.
 - UI: new menu item **"Laskutus / Invoicing"** (`/invoicing`) after Keikat. Table, 100 rows per page (shared pager): status tag (Lähettämättä / Lähetetty, same colours as on the gig page), row created date, client, gig (date + lineup name, links to the gig page), description, amount, **Laskutustiedot** (multi-line text, truncated with full text on hover/expand). Order as the API returns it. Phone: compact two-line rows. Changing a row's status is still done on the gig page (no edit here).
 
+## Producer counts per quarter (owner request 2026-12-06)
+- `yearSummary` of **`GET /api/events`** (= the `events` object of `GET /api/years/{year}`) gets a new field **`producerCounts`**:
+  `{ "partners": [{ "partnerId", "quarters": [q1, q2, q3, q4], "total" }], "quarterTotals": [q1, q2, q3, q4], "grandTotal" }`.
+- Counted: **non-deleted `SOLD`** events whose start date (Europe/Helsinki) falls in the year; quarter from the start date (Q1 = Jan–Mar … Q4 = Oct–Dec); counted for the event's `producerId`. Cancelled and deleted events are not counted. Like the rest of `yearSummary` it ignores all list filters except `year`.
+- Rows: **every active partner** (zeros included) plus any inactive partner who produced at least one counted event that year. Order = partner name ascending (same as `partners` in `GET /api/reference`). `total` = row sum; `quarterTotals` = column sums; `grandTotal` = Σ all (= `eventCount`).
+- UI (Keikat page, year summary section, below the stat tiles): table **"Tuottajat / Producer counts"** — rows = partner names (from reference data), columns Q1, Q2, Q3, Q4, **Yhteensä / Total**; last row **Yhteensä / Total** with `quarterTotals` and `grandTotal`. Numbers right-aligned, zeros shown as 0. Fits phone width (6 narrow columns, no horizontal page scroll at 375 px).
+
 ## Change log
+- 2026-12-06 – yearSummary.producerCounts (SOLD events per producer per quarter); table on the Keikat page (PM)
 - 2026-11-13 – GET /api/invoice-rows; Laskutus page (PM)
 - 2026-11-12 – Reference photos stored in the DB (no API change) (PM)
 - 2026-11-11 – Event invoicingDetails free text (PM)
