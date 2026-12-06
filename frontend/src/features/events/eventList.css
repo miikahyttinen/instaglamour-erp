@@ -23,6 +23,35 @@
 .event-list-page .event-cancelled-count {
   margin: var(--space-3) 0 0;
 }
+/* "Tuottajat" (producer counts per quarter): a hand-written .data-table under the tiles. Six
+   narrow columns, so it stays a table on phones (no compact rows); there the number cells get a
+   tighter side padding so it fits 375 px without sideways scroll. */
+.event-list-page .event-producer-counts {
+  margin-top: var(--space-3);
+}
+/* Row headers (partner names) look like the other body cells: regular weight, same hover, and no
+   bottom line on the last row (so the totals row's stronger top line shows across the full width). */
+.event-list-page .event-producer-counts tbody th {
+  font-weight: var(--fw-regular);
+}
+.event-list-page .event-producer-counts tbody tr:hover th {
+  background: var(--surface-2);
+}
+.event-list-page .event-producer-counts tbody tr:last-child th {
+  border-bottom: 0;
+}
+.event-list-page .event-producer-counts .num {
+  width: 1%; /* number columns as narrow as their content; the name column takes the rest */
+}
+@media (max-width: 599px) {
+  .event-list-page .event-producer-counts :is(th, td).num {
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+  }
+  .event-list-page .event-producer-counts :is(tbody, tfoot) th {
+    overflow-wrap: anywhere;
+  }
+}
 
 /* ---------- Toolbar: view switch, search (as on the offer list) ---------- */
 /* The column filters live in the table headers (ExcelTable). */

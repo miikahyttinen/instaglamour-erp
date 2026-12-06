@@ -5,7 +5,7 @@ import { Plus, RotateCcw, Search } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { INVOICE_STATES, type EventDisplayStatus, type InvoiceState } from '../../api/enums';
 import { eventsApi } from '../../api/endpoints';
-import type { EventListQuery, EventSummary, Partner, YearEventTotals } from '../../api/types';
+import type { EventListQuery, EventSummary, Partner, ProducerCounts, YearEventTotals } from '../../api/types';
 import { useSelectedYear } from '../../auth/SignedInContext';
 import { Button } from '../../components/Button';
 import { buttonClass } from '../../components/buttonClass';
@@ -131,7 +131,7 @@ export function EventListPage() {
 
       {deletedNotice && <Notice role="status">{t('event.notice.deleted')}</Notice>}
 
-      {list.data && <YearSummary totals={list.data.yearSummary} />}
+      {list.data && <YearSummary totals={list.data.yearSummary} partners={reference?.partners} />}
 
       <div className="event-toolbar">
         <div className="segmented event-view-switch" role="group" aria-label={t('events.viewLabel')}>
@@ -250,7 +250,7 @@ function YearSubtitle({ totals }: { totals: YearEventTotals }) {
   );
 }
 
-function YearSummary({ totals }: { totals: YearEventTotals }) {
+function YearSummary({ totals, partners }: { totals: YearEventTotals; partners: Partner[] | undefined }) {
   const { t } = useTranslation();
   const lang = useLang();
   const items: [string, string][] = [
@@ -272,7 +272,65 @@ function YearSummary({ totals }: { totals: YearEventTotals }) {
       {totals.cancelledCount > 0 && (
         <p className="meta event-cancelled-count">{t('events.cancelledCount', { count: totals.cancelledCount })}</p>
       )}
+      {/* Guarded so an older backend without the field (before TASK-062) doesn't break the page. */}
+      {totals.producerCounts && <ProducerCountsTable counts={totals.producerCounts} partners={partners} />}
     </section>
+  );
+}
+
+const QUARTERS = [0, 1, 2, 3] as const;
+
+/**
+ * "Tuottajat": SOLD events of the year per producer and quarter (contract "Producer counts per
+ * quarter"). Rows in API order (partner name), names from the reference partners; a totals row.
+ * Six narrow columns, so it stays a table on phones too (no compact rows).
+ */
+function ProducerCountsTable({ counts, partners }: { counts: ProducerCounts; partners: Partner[] | undefined }) {
+  const { t } = useTranslation();
+  const cell = (n: number | undefined) => String(n ?? 0);
+  return (
+    <div className="table-wrap event-producer-counts">
+      <table className="data-table">
+        <caption className="table-caption">{t('events.producerCounts.title')}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t('events.producer')}</th>
+            {QUARTERS.map((q) => (
+              <th key={q} scope="col" className="num">
+                {t('events.producerCounts.quarter', { n: q + 1 })}
+              </th>
+            ))}
+            <th scope="col" className="num">
+              {t('events.producerCounts.total')}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {counts.partners.map((row) => (
+            <tr key={row.partnerId}>
+              <th scope="row">{partnerName(partners, row.partnerId)}</th>
+              {QUARTERS.map((q) => (
+                <td key={q} className="num">
+                  {cell(row.quarters[q])}
+                </td>
+              ))}
+              <td className="num">{cell(row.total)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">{t('events.producerCounts.total')}</th>
+            {QUARTERS.map((q) => (
+              <td key={q} className="num">
+                {cell(counts.quarterTotals[q])}
+              </td>
+            ))}
+            <td className="num">{cell(counts.grandTotal)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
   );
 }
 

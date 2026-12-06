@@ -293,6 +293,11 @@ const fi = {
     summaryTitle: 'Vuosi yhteensä',
     eventCount: 'Keikkoja',
     cancelledCount: 'Lisäksi peruttuja keikkoja: {{count}} (mukana summissa).',
+    producerCounts: {
+      title: 'Tuottajat',
+      quarter: 'Q{{n}}',
+      total: 'Yhteensä',
+    },
     soldEventsSum: 'Myytyjen keikkojen summa',
     budgetedCosts: 'Kulut, budjetti',
     actualCosts: 'Kulut, toteuma',

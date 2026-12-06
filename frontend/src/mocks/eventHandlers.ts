@@ -287,7 +287,7 @@ export const eventHandlers = [
       .filter((g) => invoiceStates.length === 0 || invoiceStates.includes(g.invoiceState))
       .sort((a, b) => a.startDate.localeCompare(b.startDate));
 
-    const body: EventListResponse = { events, yearSummary: yearTotals(db.events, year) };
+    const body: EventListResponse = { events, yearSummary: yearTotals(db.events, year, db.partners) };
     return HttpResponse.json(body);
   }),
 

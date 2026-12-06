@@ -465,6 +465,27 @@ export interface YearEventTotals {
   actualCostsCents: Cents;
   marginBudgetCents: Cents;
   marginActualCents: Cents;
+  /** SOLD events per producer per quarter (contract "Producer counts per quarter", 2026-12-06). */
+  producerCounts: ProducerCounts;
+}
+
+/** One producer row: `quarters` = [Q1, Q2, Q3, Q4] counts, `total` = row sum. */
+export interface ProducerQuarterCounts {
+  partnerId: Id;
+  quarters: number[];
+  total: number;
+}
+
+/**
+ * Non-deleted SOLD events of the year per producer and quarter (by start date). Rows = every active
+ * partner plus inactive partners with events that year, in partner name order.
+ */
+export interface ProducerCounts {
+  partners: ProducerQuarterCounts[];
+  /** Column sums [Q1, Q2, Q3, Q4]. */
+  quarterTotals: number[];
+  /** Σ all (= `eventCount`). */
+  grandTotal: number;
 }
 
 /** My gigs page (GET /api/me/events): one of the signed-in partner's own roles on a gig. */
