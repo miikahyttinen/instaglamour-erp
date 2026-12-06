@@ -1,7 +1,7 @@
 # TASK-203: Producer counts table on the Keikat page
 
 - **owner:** ui
-- **status:** todo
+- **status:** done
 - **spec:** docs/api-contract.md "Producer counts per quarter (owner request 2026-12-06)"
 - **depends on:** none (MSW mocks; real data via TASK-062)
 

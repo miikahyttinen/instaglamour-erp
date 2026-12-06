@@ -34,6 +34,7 @@ Code, API and specs use the English term; the UI shows the user's language.
 | Not fully staffed | Miehitys kesken | A musician role has no person |
 | Person | Henkilö | Someone who can be put on a gig |
 | Partner | Osakas | A system user |
+| Accountant | Kirjanpitäjä | A sign-in user who only sees invoicing and purchase orders |
 | Attachment | Liite | File on a gig, e.g. the contract |
 | Contract | Sopimus | Holds customer, invoicing, payment and cancellation terms |
 | Task | Tehtävä | To-do item, Open or Done |

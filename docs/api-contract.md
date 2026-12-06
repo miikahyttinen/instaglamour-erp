@@ -32,7 +32,7 @@ The UI translates `code` and the field codes; it never shows `message` to users.
 |---|---|---|
 | 400 | `VALIDATION_ERROR` | Invalid input. `fields` maps field → field code |
 | 401 | `UNAUTHENTICATED` | No / expired session |
-| 403 | `FORBIDDEN` | Not allowed (e.g. editing another partner's hours) |
+| 403 | `FORBIDDEN` | Not allowed (e.g. editing another partner's hours; an accountant calling a partner-only endpoint) |
 | 404 | `NOT_FOUND` | Unknown id |
 | 409 | `INVALID_STATUS_TRANSITION` | e.g. move/cancel a cancelled gig, uncancel a sold gig |
 | 409 | `GIG_DELETED` | Changing a deleted gig (except restore) |
@@ -724,7 +724,34 @@ Parameters are **defined in backend code** (a registry: key, type, min/max); onl
 - Rows: **every active partner** (zeros included) plus any inactive partner who produced at least one counted event that year. Order = partner name ascending (same as `partners` in `GET /api/reference`). `total` = row sum; `quarterTotals` = column sums; `grandTotal` = Σ all (= `eventCount`).
 - UI (Keikat page, year summary section, below the stat tiles): table **"Tuottajat / Producer counts"** — rows = partner names (from reference data), columns Q1, Q2, Q3, Q4, **Yhteensä / Total**; last row **Yhteensä / Total** with `quarterTotals` and `grandTotal`. Numbers right-aligned, zeros shown as 0. Fits phone width (6 narrow columns, no horizontal page scroll at 375 px).
 
+## Accountant role (owner request 2026-12-06)
+A second kind of sign-in user: **Kirjanpitäjä / Accountant**. Technically a `Partner` record with a role; everything about partners (sign-in, sessions, `active`, Google + `AUTH_ALLOWED_DOMAIN` / `AUTH_EXTRA_ALLOWED_EMAILS`, grant/revoke on the person page) works the same, except as below.
+
+**Data**
+- `Partner` gains `role`: `PARTNER` (default; all existing rows) \| `ACCOUNTANT`. Migration adds the column.
+- `Partner` DTO (`/api/me`, `/api/reference.partners`) and `Person.partner` gain `role`. `/api/reference.partners` keeps listing **all** sign-in users (incl. accountants and inactive) so ids can be shown as names (e.g. PO `paidBy`, history).
+- `PUT /api/people/{id}/partner` body gains optional `role` (default `PARTNER`; other value → 400 `role: INVALID_VALUE`). Same call changes the role of an existing one. Changing **your own** role → 409 `CANNOT_REMOVE_SELF`; making the last active `PARTNER` an accountant → 409 `LAST_PARTNER`. `DELETE` unchanged (`LAST_PARTNER` counts active PARTNER-role rows only).
+
+**"Partner" means role PARTNER** — accountants are never treated as partners in business logic: seller/producer/task-owner choices and validation, `NOT_PARTNER` check on SALES/PRODUCTION lines, offer-convert fallback seller, hours totals rows, `yearSummary.producerCounts` rows, `GET /api/me/events` etc. The UI offers only active `PARTNER`-role users for these choices and filters.
+
+**Accountant access (server-enforced, allowlist)** — an accountant session may call only:
+- `/api/auth/*`, `GET /api/me`, `PATCH /api/me`, `GET /api/reference`
+- `GET /api/invoice-rows`; `PATCH /api/invoice-rows/{id}` with **only `status`** (any other key → 403 `FORBIDDEN`)
+- all `/api/purchase-orders…` partner endpoints (list, get, create, pay, unpay, cancel, history, events)
+- `GET /api/people` and `GET /api/people/{id}/po-eligible-lines` (needed to create a PO by hand)
+- Everything else → **403 `FORBIDDEN`** (checked before any other validation; 404 for unknown routes stays 404). Partners are unaffected.
+
+**Invoice status on the Laskutus page (all users)**
+- Each row on `/invoicing` gets the same Lähettämättä ⇄ Lähetetty status control as the gig page (calls `PATCH /api/invoice-rows/{id}` `{ status }`; same history event as on the gig page). The list order still comes from the API (a changed row moves after refetch).
+
+**UI for an accountant**
+- Menu shows only **Laskutus / Invoicing** and **Ostotilaukset / Purchase orders** (+ the user menu: language, sign out). Start page after sign-in = `/invoicing`; any other app route redirects to `/invoicing`. No year page, gigs, people, offers, tasks, hours, budget or settings.
+- Links to gig pages and person pages (Laskutus gig column, PO person name, PO line gig) render as plain text for an accountant.
+- Purchase orders: same actions as partners (create by hand, mark paid/unpaid, cancel).
+- Person page (partners): the partner section gets a role choice **Osakas / Partner** · **Kirjanpitäjä / Accountant**; the people list shows an "Accountant / Kirjanpitäjä" tag like the partner tag.
+
 ## Change log
+- 2026-12-06 – Accountant role (Partner.role), access allowlist, invoice status on the Laskutus page (PM)
 - 2026-12-06 – yearSummary.producerCounts (SOLD events per producer per quarter); table on the Keikat page (PM)
 - 2026-11-13 – GET /api/invoice-rows; Laskutus page (PM)
 - 2026-11-12 – Reference photos stored in the DB (no API change) (PM)

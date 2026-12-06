@@ -280,6 +280,8 @@ Replaces settings `offers.references_fi/_en`. Real quotes, authors and photos ex
 Partner gains: `active` (bool, default true), `granted_by` / `granted_at`, `revoked_by` / `revoked_at`.
 A Person is a partner when an **active** Partner links to it. Partners are now created/removed in the app (UC-032), not only via seed.
 
+**Accountant (2026-12-06):** Partner gains `role` (`PARTNER` default \| `ACCOUNTANT`). An accountant is a sign-in user limited to invoicing and purchase orders; in all business logic "partner" means role `PARTNER`. See contract "Accountant role".
+
 ## Purchase orders (owner request 2026-10-16)
 ### Person (addition)
 | Field | Type | Notes |

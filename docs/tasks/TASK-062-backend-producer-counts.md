@@ -1,7 +1,7 @@
 # TASK-062: yearSummary.producerCounts (events per producer per quarter)
 
 - **owner:** backend
-- **status:** todo
+- **status:** done
 - **spec:** docs/api-contract.md "Producer counts per quarter (owner request 2026-12-06)"
 - **depends on:** none
 
