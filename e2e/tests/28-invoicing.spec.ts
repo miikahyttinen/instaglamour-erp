@@ -124,7 +124,9 @@ test('Laskutus: rows of two gigs in API order, status tags, gig link, pager only
       const description = await box(first.locator('td.inv-col-description'));
       const amount = await box(first.locator('td.inv-col-amount'));
       const detailsCell = await box(first.locator('td.inv-col-details'));
-      expect(Math.abs(client1.y - status1.y), 'client and status on line 1').toBeLessThan(8);
+      // The status select is a 40 px touch target (TASK-204): compare vertical centres.
+      const middle = (b: { y: number; height: number }) => b.y + b.height / 2;
+      expect(Math.abs(middle(client1) - middle(status1)), 'client and status on line 1').toBeLessThan(8);
       expect(status1.x, 'status tag right of the client').toBeGreaterThan(client1.x);
       expect(gig.y, 'line 2 below line 1').toBeGreaterThan(client1.y + 8);
       expect(Math.abs(description.y - gig.y), 'description on line 2').toBeLessThan(8);

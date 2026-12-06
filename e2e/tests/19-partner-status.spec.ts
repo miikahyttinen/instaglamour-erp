@@ -106,7 +106,8 @@ test('make a person a partner: email errors, "Osakas" label on the person page a
   res = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().endsWith(`/api/people/${person.id}/partner`));
   await grant.click();
   expect((await res).status()).toBe(200);
-  expect((await res).request().postDataJSON()).toEqual({ email });
+  // The UI always sends the role (TASK-204; a missing role would mean PARTNER).
+  expect((await res).request().postDataJSON()).toEqual({ email, role: 'PARTNER' });
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('status').filter({ hasText: `${name} on nyt osakas.` })).toBeVisible();
   await expect(sw).toBeChecked();

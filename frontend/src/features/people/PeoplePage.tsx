@@ -127,8 +127,8 @@ export function PeoplePage() {
     });
   };
 
-  // "Only partners" = PARTNER role: accountants are dropped even if the API's `?partner=true`
-  // includes them (the contract does not say).
+  // "Only partners" = PARTNER role. The API's `?partner=true` already leaves accountants out
+  // (contract clarification after TASK-064); this guard keeps the list right with an older backend.
   const listed = onlyPartners ? (list.data ?? []).filter((p) => !isAccountantPerson(p)) : (list.data ?? []);
   const people = sortPeople(listed, sort);
   const names = rowNames(people);
