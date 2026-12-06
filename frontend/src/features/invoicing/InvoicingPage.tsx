@@ -1,25 +1,31 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { INVOICE_ROW_STATUSES, type InvoiceRowStatus } from '../../api/enums';
+import { invoiceRowsApi } from '../../api/endpoints';
 import type { InvoiceListRow } from '../../api/types';
+import { useIsAccountant } from '../../auth/SignedInContext';
 import { Button } from '../../components/Button';
 import { ExcelTable } from '../../components/ExcelTable';
 import { useLocalTableState, type ExcelColumn } from '../../components/excelTableState';
+import { InlineSelect } from '../../components/inline';
 import { INVOICE_ROW_PAGE_SIZE, useUrlPaging, type Paging } from '../../components/pagination';
 import { Notice } from '../../components/Notice';
 import { PageHead } from '../../components/PageHead';
-import { StatusTag } from '../../components/StatusTag';
 import { apiErrorMessage, invoiceRowStatusLabel } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
 import { formatDate, formatMoney } from '../../lib/format';
 import { INVOICE_ROW_STATUS_TONE } from '../events/eventStatusTone';
-import { useInvoiceRows } from './queries';
+import { useApplyEvent } from '../events/queries';
+import { invoiceRowsKey, useInvoiceRows } from './queries';
 import './invoicing.css';
 
 /**
  * Laskutus / Invoicing (api-contract "Laskutus page: all invoice rows"): every invoice row of
- * every non-deleted gig in API order (not sent first, newest first), 100 rows per page. Read-only:
- * a row's status is changed on its gig page (the gig link).
+ * every non-deleted gig in API order (not sent first, newest first), 100 rows per page. Each row's
+ * status (Lähettämättä ⇄ Lähetetty) is changed here like on the gig page (TASK-204); other fields
+ * on the gig page. Also an accountant's start page: the gig is plain text for them (no gig page).
  */
 export function InvoicingPage() {
   const { t } = useTranslation();
@@ -49,14 +55,15 @@ export function InvoicingPage() {
 }
 
 /**
- * Columns: Tila, Luotu, Asiakas, Keikka (date + lineup name, link), Kuvaus (+ "Automaattinen"),
- * Summa, Laskutustiedot (clamped). Nothing is sortable or filterable: the API order is the order.
+ * Columns: Tila (status select drawn as its tag), Luotu, Asiakas, Keikka (date + lineup name, link;
+ * plain text for an accountant), Kuvaus (+ "Automaattinen"), Summa, Laskutustiedot (clamped). Nothing is sortable or filterable: the API order is the order.
  * From 600 px no sideways scrolling (Luotu hides below 1100 px of table width). Phones: line 1 =
  * client + status tag, line 2 = gig date · description · amount, Laskutustiedot under them.
  */
 function InvoiceRowTable({ rows, paging }: { rows: InvoiceListRow[]; paging: Paging }) {
   const { t } = useTranslation();
   const lang = useLang();
+  const accountant = useIsAccountant();
   // No sort, no filters: kept local (nothing to put in the URL besides the page).
   const tableState = useLocalTableState();
   const columns: ExcelColumn<InvoiceListRow>[] = [
@@ -65,7 +72,7 @@ function InvoiceRowTable({ rows, paging }: { rows: InvoiceListRow[]; paging: Pag
       phoneMain: true,
       label: t('invoicing.columns.status'),
       className: 'inv-col-status excel-col-fit',
-      cell: (r) => <StatusTag tone={INVOICE_ROW_STATUS_TONE[r.status]}>{invoiceRowStatusLabel(t, r.status)}</StatusTag>,
+      cell: (r) => <InvoiceStatusSelect row={r} />,
     },
     {
       key: 'created',
@@ -87,12 +94,25 @@ function InvoiceRowTable({ rows, paging }: { rows: InvoiceListRow[]; paging: Pag
       phoneBare: true,
       label: t('invoicing.columns.gig'),
       className: 'inv-col-gig',
-      cell: (r) => (
-        <Link to={`/gigs/${r.eventId}`} className="inv-gig-link" title={`${r.eventLineupName} · ${r.eventVenue}`}>
-          <span className="inv-gig-date">{formatDate(r.eventStartDate, lang)}</span>{' '}
-          <span className="inv-gig-name">{r.eventLineupName}</span>
-        </Link>
-      ),
+      cell: (r) => {
+        const title = `${r.eventLineupName} · ${r.eventVenue}`;
+        const text = (
+          <>
+            <span className="inv-gig-date">{formatDate(r.eventStartDate, lang)}</span>{' '}
+            <span className="inv-gig-name">{r.eventLineupName}</span>
+          </>
+        );
+        // An accountant has no gig pages: the same text without the link.
+        return accountant ? (
+          <span className="inv-gig-text" title={title}>
+            {text}
+          </span>
+        ) : (
+          <Link to={`/gigs/${r.eventId}`} className="inv-gig-link" title={title}>
+            {text}
+          </Link>
+        );
+      },
     },
     {
       key: 'description',
@@ -137,6 +157,43 @@ function InvoiceRowTable({ rows, paging }: { rows: InvoiceListRow[]; paging: Pag
       paging={paging}
       empty={<p>{t('invoicing.empty')}</p>}
       rowClassName={(r) => `inv-row-${r.status.toLowerCase()}`}
+    />
+  );
+}
+
+/**
+ * Status of one row: the gig page's Lähettämättä ⇄ Lähetetty select (drawn as its colour tag),
+ * saved at once with PATCH /api/invoice-rows/{id} `{ status }` (pending / saved / error states of
+ * the inline fields). Afterwards the list (['invoice-rows']) and the gig's cached data are refreshed;
+ * the row moves to its new place in the API order after the refetch.
+ */
+function InvoiceStatusSelect({ row }: { row: InvoiceListRow }) {
+  const { t } = useTranslation();
+  const lang = useLang();
+  const applyEvent = useApplyEvent();
+  const queryClient = useQueryClient();
+  const options = INVOICE_ROW_STATUSES.map((value) => ({ value, label: invoiceRowStatusLabel(t, value) }));
+  // Unique per row: descriptions repeat ("Lasku"), so the gig is part of the name.
+  const label = t('invoicing.statusLabel', {
+    description: row.description,
+    gig: `${formatDate(row.eventStartDate, lang)} ${row.eventLineupName}`,
+  });
+  return (
+    <InlineSelect<InvoiceRowStatus>
+      label={label}
+      hideLabel
+      className={`invoice-row-status tone-${INVOICE_ROW_STATUS_TONE[row.status]}`}
+      value={row.status}
+      field="status"
+      options={options}
+      onSave={async (status) => {
+        const event = await invoiceRowsApi.update(row.id, { status });
+        // The tag colour changes at once; the refetch below puts the row in its new place.
+        queryClient.setQueryData<InvoiceListRow[]>(invoiceRowsKey, (old) =>
+          old?.map((r) => (r.id === row.id ? { ...r, status } : r)),
+        );
+        applyEvent(event, row.eventId);
+      }}
     />
   );
 }

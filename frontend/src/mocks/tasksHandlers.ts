@@ -6,7 +6,7 @@ import type { Task, TaskCreate, TaskUpdate } from '../api/types';
 import { todayIso } from '../lib/format';
 import { db } from './data';
 import type { StoredTask } from './tasksStore';
-import { currentPartner, errorResponse, unauthenticated, validationError } from './util';
+import { businessPartners, currentPartner, errorResponse, unauthenticated, validationError } from './util';
 
 function toDto({ createdAt: _createdAt, ...task }: StoredTask, today: string): Task {
   return { ...task, overdue: task.status === 'OPEN' && task.dueDate !== null && task.dueDate < today };
@@ -23,7 +23,7 @@ function validate(body: TaskCreate | TaskUpdate, isCreate: boolean): Record<stri
   }
   if (body.dueDate != null && !ISO_DATE.test(body.dueDate)) fields.dueDate = 'INVALID_DATE';
   if (body.description != null && body.description.length > 5000) fields.description = 'TOO_LONG';
-  if (body.ownerId != null && !db.partners.some((p) => p.id === body.ownerId)) {
+  if (body.ownerId != null && !businessPartners().some((p) => p.id === body.ownerId)) {
     fields.ownerId = 'UNKNOWN_REFERENCE';
   }
   if ('status' in body && body.status !== undefined && body.status !== 'OPEN' && body.status !== 'DONE') {

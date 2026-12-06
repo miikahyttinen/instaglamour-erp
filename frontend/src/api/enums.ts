@@ -5,6 +5,10 @@
 export const LANGUAGES = ['fi', 'en'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
+/** Kind of sign-in user (api-contract "Accountant role"): PARTNER (default) | ACCOUNTANT. */
+export const PARTNER_ROLES = ['PARTNER', 'ACCOUNTANT'] as const;
+export type PartnerRole = (typeof PARTNER_ROLES)[number];
+
 export const MUSICIAN_ROLES = [
   'VOC',
   'BACKING_VOC',

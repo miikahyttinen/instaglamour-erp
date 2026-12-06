@@ -1009,8 +1009,8 @@
   text-align: right;
 }
 /* Status select drawn as its colour tag (Invoicing v3: Lähettämättä yellow, Lähetetty green);
-   hover / focus keep the usual inline outline. */
-.event-page .invoice-row-status select.inline-input {
+   hover / focus keep the usual inline outline. Shared with the Laskutus page (TASK-204). */
+:is(.event-page, .invoicing-page) .invoice-row-status select.inline-input {
   /* Sized to the chosen label (the table is narrow in the two-column layout). */
   field-sizing: content;
   width: auto;
@@ -1022,20 +1022,20 @@
   letter-spacing: var(--ls-label);
   text-transform: uppercase;
 }
-.event-page .invoice-row-status.tone-yellow select.inline-input {
+:is(.event-page, .invoicing-page) .invoice-row-status.tone-yellow select.inline-input {
   color: var(--yellow-fg);
   background-color: var(--yellow-bg);
   border-color: var(--yellow-border);
 }
-.event-page .invoice-row-status.tone-ok select.inline-input {
+:is(.event-page, .invoicing-page) .invoice-row-status.tone-ok select.inline-input {
   color: var(--ok-fg);
   background-color: var(--ok-bg);
   border-color: var(--ok-border);
 }
-.event-page .invoice-row-status select.inline-input:focus {
+:is(.event-page, .invoicing-page) .invoice-row-status select.inline-input:focus {
   border-color: var(--accent);
 }
-.event-page .invoice-row-status select.inline-input option {
+:is(.event-page, .invoicing-page) .invoice-row-status select.inline-input option {
   color: var(--text);
   background: var(--surface);
   text-transform: none;
@@ -1136,7 +1136,7 @@
     align-self: center;
   }
   /* The status select (drawn as its tag) is a 40 px touch target. */
-  .event-page .invoice-row-status select.inline-input {
+  :is(.event-page, .invoicing-page) .invoice-row-status select.inline-input {
     min-height: var(--tap);
   }
 }

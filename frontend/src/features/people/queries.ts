@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { rootKeys } from '../../api/cache';
 import { peopleApi } from '../../api/endpoints';
-import type { MusicianRole } from '../../api/enums';
+import type { MusicianRole, PartnerRole } from '../../api/enums';
 import type { Id, PeopleActiveFilter, PeoplePartnerFilter, PersonUpdate } from '../../api/types';
 import { meKey } from '../../auth/useMe';
 import { referenceKey } from '../../reference/useReference';
@@ -66,11 +66,15 @@ function usePartnerInvalidation() {
     ]).then(() => personId);
 }
 
-/** PUT /api/people/{id}/partner: make a partner or change the email. */
+/**
+ * PUT /api/people/{id}/partner: make a partner / accountant, or change the email or role. Always
+ * send the role: the API defaults a missing one to PARTNER (api-contract "Accountant role").
+ */
 export function useSetPartner(isMe: boolean) {
   const invalidate = usePartnerInvalidation();
   return useMutation({
-    mutationFn: ({ id, email }: { id: Id; email: string }) => peopleApi.setPartner(id, { email }),
+    mutationFn: ({ id, email, role }: { id: Id; email: string; role: PartnerRole }) =>
+      peopleApi.setPartner(id, { email, role }),
     onSuccess: (person) => invalidate(person.id, isMe),
   });
 }

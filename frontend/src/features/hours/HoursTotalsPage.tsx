@@ -1,17 +1,15 @@
 import { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import type { Id } from '../../api/types';
 import { useSelectedYear, useSignedInPartner } from '../../auth/SignedInContext';
 import { Button } from '../../components/Button';
 import { apiErrorMessage } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
+import { partnerRoleUsers } from '../../reference/partners';
 import { useReference } from '../../reference/useReference';
 import { HoursTable } from './HoursTable';
 import { toHourRows } from './hoursLogic';
 import { usePartnersHourEntries } from './queries';
-
-const NO_PARTNERS: readonly { id: Id; name: string }[] = [];
 
 /**
  * Hours totals (UC-019): every entry of the year in one flat table (Date | Partner | Comment |
@@ -30,7 +28,8 @@ export function HoursTotalsPage() {
 
   const partners = useMemo(
     () =>
-      [...(reference.data?.partners ?? NO_PARTNERS)].sort((a, b) =>
+      // PARTNER-role users only (accountants have no hours); removed partners stay for old hours.
+      partnerRoleUsers(reference.data?.partners).sort((a, b) =>
         a.name.localeCompare(b.name, lang === 'fi' ? 'fi-FI' : 'en-GB'),
       ),
     [reference.data, lang],

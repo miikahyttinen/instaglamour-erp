@@ -30,7 +30,7 @@ import {
   type MockOffer,
   type OfferPatch,
 } from './offerStore';
-import { currentPartner, errorResponse, unauthenticated, validationError } from './util';
+import { businessPartners, currentPartner, errorResponse, unauthenticated, validationError } from './util';
 
 const STRING_MAX = 500;
 const TEXT_MAX = 5000;
@@ -47,7 +47,7 @@ const notConvertible = (offer: MockOffer) =>
   statusOf(offer.disposition) !== 'ACCEPTED' || offer.eventDate < todayIso()
     ? errorResponse(409, 'OFFER_NOT_CONVERTIBLE', 'Offer is not accepted or its date has passed')
     : null;
-const isActivePartner = (id: string) => db.partners.some((p) => p.id === id && p.active !== false);
+const isActivePartner = (id: string) => businessPartners().some((p) => p.id === id && p.active !== false);
 const LINEUP_MAX_ITEMS = 100;
 const detail = (offer: MockOffer, status = 200) =>
   HttpResponse.json(toOfferDetail(db.offers, offer, ctx()), { status });
@@ -130,7 +130,7 @@ function parseOfferBody(body: Partial<OfferUpdate>, create: boolean): { patch: O
     else patch.priceCents = v;
   }
   if (body.sellerId !== undefined) {
-    if (!db.partners.some((p) => p.id === body.sellerId)) fields.sellerId = 'UNKNOWN_REFERENCE';
+    if (!businessPartners().some((p) => p.id === body.sellerId)) fields.sellerId = 'UNKNOWN_REFERENCE';
     else patch.sellerId = body.sellerId;
   }
   if (body.source !== undefined) {

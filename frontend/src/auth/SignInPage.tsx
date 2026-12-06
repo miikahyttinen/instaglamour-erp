@@ -18,9 +18,10 @@ import { ThemeToggle } from '../layout/ThemeToggle';
 import { useAuthContext } from './AuthContext';
 import { meKey, useMe } from './useMe';
 
+/** Where to go after sign-in: the remembered page, else `/` (the user's start page, by role). */
 function targetFromState(state: unknown): string {
   const from = (state as { from?: unknown } | null)?.from;
-  return typeof from === 'string' && from.startsWith('/') && !from.startsWith('/login') ? from : '/my-gigs';
+  return typeof from === 'string' && from.startsWith('/') && !from.startsWith('/login') ? from : '/';
 }
 
 export function SignInPage() {

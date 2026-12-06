@@ -6,7 +6,8 @@ import type { Language } from '../api/enums';
 import { Logo } from '../components/Logo';
 import { useTheme, type Theme } from '../theme/theme';
 import { useAccountLabels } from './accountLabels';
-import { NAV_ITEMS } from './navItems';
+import { useIsAccountant } from '../auth/SignedInContext';
+import { navItemsFor } from './navItems';
 
 /** The drawer's account controls (on desktop they live in the top bar, see TopbarControls). */
 export interface SidebarAccount {
@@ -59,6 +60,7 @@ export function Sidebar({
   const isCollapsed = variant === 'rail' && collapsed;
   const tip = (text: string) => (isCollapsed ? text : undefined);
   const toggleLabel = collapsed ? t('nav.expand') : t('nav.collapse');
+  const items = navItemsFor(useIsAccountant());
 
   return (
     <div
@@ -87,7 +89,7 @@ export function Sidebar({
 
       <nav className="sidebar-nav" aria-label={t('nav.label')}>
         <ul className="sidebar-list">
-          {NAV_ITEMS.map((item) => {
+          {items.map((item) => {
             const label = t(item.labelKey);
             return (
               <li key={item.to}>

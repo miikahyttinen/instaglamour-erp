@@ -1,7 +1,10 @@
 // Client-side sort of the people list (TASK-156): name, played event count, partnership.
 import type { Person } from '../../api/types';
 import type { SortDir, TableSort } from '../../components/excelTableState';
-import { isPartner } from './partnerRules';
+import { isAccountantPerson, isPartner } from './partnerRules';
+
+/** Partner 2, accountant 1, anyone else 0. */
+const signInRank = (person: Person) => (isPartner(person) ? 2 : isAccountantPerson(person) ? 1 : 0);
 
 export const PEOPLE_SORT_KEYS = ['name', 'eventCount', 'partner'] as const;
 export type PeopleSortKey = (typeof PEOPLE_SORT_KEYS)[number];
@@ -31,8 +34,8 @@ function compareBy(key: PeopleSortKey, a: Person, b: Person): number {
     case 'eventCount':
       return a.eventCount - b.eventCount;
     case 'partner':
-      // Ascending = active partners first.
-      return Number(isPartner(b)) - Number(isPartner(a));
+      // Ascending = active partners first, then accountants, then the others.
+      return signInRank(b) - signInRank(a);
   }
 }
 

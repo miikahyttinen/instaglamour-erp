@@ -14,7 +14,8 @@
 }
 
 /* ---------- Cells ---------- */
-.invoicing-table .inv-gig-link {
+/* Gig: a link for partners, plain text for an accountant (TASK-204). */
+.invoicing-table :is(.inv-gig-link, .inv-gig-text) {
   color: var(--text);
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -129,5 +130,12 @@
   }
   .invoicing-table .data-table-cards .inv-details-toggle {
     min-height: 32px;
+  }
+  /* Status select (drawn as its tag) on line 1: a 40 px touch target, no wider than its label. */
+  .invoicing-table .data-table-cards td.inv-col-status {
+    flex: 0 0 auto;
+  }
+  .invoicing-page .invoice-row-status select.inline-input {
+    min-height: var(--tap);
   }
 }

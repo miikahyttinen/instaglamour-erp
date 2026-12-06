@@ -56,6 +56,7 @@ function initialPartners(): Partner[] {
       language: 'fi',
       selectedYear: year,
       active: true,
+      role: 'PARTNER',
     },
     {
       id: '00000000-0000-4000-8000-00000000000b',
@@ -65,6 +66,7 @@ function initialPartners(): Partner[] {
       language: 'en',
       selectedYear: year,
       active: true,
+      role: 'PARTNER',
     },
     {
       id: '00000000-0000-4000-8000-00000000000c',
@@ -74,6 +76,19 @@ function initialPartners(): Partner[] {
       language: 'fi',
       selectedYear: year,
       active: true,
+      role: 'PARTNER',
+    },
+    // Synthetic accountant (api-contract "Accountant role"): signs in like a partner but only sees
+    // Laskutus and Ostotilaukset; every other endpoint answers 403 (accountantGuard.ts).
+    {
+      id: '00000000-0000-4000-8000-00000000000d',
+      personId: '00000000-0000-4000-8000-0000000000d1',
+      name: 'Accountant A',
+      email: 'accountant@example.com',
+      language: 'fi',
+      selectedYear: year,
+      active: true,
+      role: 'ACCOUNTANT',
     },
   ];
 }

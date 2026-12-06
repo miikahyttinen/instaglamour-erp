@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import type { FieldCode } from '../api/enums';
 import { LANGUAGES } from '../api/enums';
 import type { DevLoginRequest, ReferenceData, UpdateMeRequest } from '../api/types';
+import { accountantGuardHandlers } from './accountantGuard';
 import { budgetCategoryHandlers, budgetHandlers } from './budgetHandlers';
 import { clientHandlers } from './clientHandlers';
 import { db, setMockSession } from './data';
@@ -82,6 +83,8 @@ export const referenceHandlers = [
 ];
 
 export const handlers = [
+  // First: an accountant session gets 403 on everything outside its allowlist.
+  ...accountantGuardHandlers,
   ...authHandlers,
   ...publicOfferHandlers,
   ...freelancerHandlers,

@@ -6,6 +6,7 @@ import { Link, useParams } from 'react-router-dom';
 import { isApiError } from '../../api/client';
 import { purchaseOrdersApi } from '../../api/endpoints';
 import type { PurchaseOrder, PurchaseOrderLine } from '../../api/types';
+import { useIsAccountant } from '../../auth/SignedInContext';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { DataTable, type DataTableColumn } from '../../components/DataTable';
@@ -72,6 +73,7 @@ function PurchaseOrderView({ po }: { po: PurchaseOrder }) {
   const lang = useLang();
   const apply = useApplyPurchaseOrder();
   const [dialog, setDialog] = useState<DialogKind>(null);
+  const accountant = useIsAccountant();
   const paidBy = usePartner(po.paidBy);
   const cancelledBy = usePartner(po.cancelledBy);
 
@@ -116,7 +118,8 @@ function PurchaseOrderView({ po }: { po: PurchaseOrder }) {
             <div>
               <dt>{t('purchaseOrders.page.freelancer')}</dt>
               <dd>
-                <Link to={`/people/${po.personId}`}>{po.personName}</Link>
+                {/* An accountant has no person pages: the name as plain text. */}
+                {accountant ? po.personName : <Link to={`/people/${po.personId}`}>{po.personName}</Link>}
               </dd>
             </div>
             <div>
@@ -184,6 +187,7 @@ function PurchaseOrderView({ po }: { po: PurchaseOrder }) {
 function LinesTable({ po }: { po: PurchaseOrder }) {
   const { t } = useTranslation();
   const lang = useLang();
+  const accountant = useIsAccountant();
   const sum = (pick: (l: PurchaseOrderLine) => number) => po.lines.reduce((s, l) => s + pick(l), 0);
   /** 0 → "–"; else "−x" / "+x". */
   const signed = (cents: number) =>
@@ -226,7 +230,10 @@ function LinesTable({ po }: { po: PurchaseOrder }) {
       numeric: true,
       cell: (l) => formatMoney(l.amountCents, lang),
     },
-    {
+  ];
+  // "Avaa keikka" link column; an accountant has no gig pages (date, venue and lineup are shown).
+  if (!accountant) {
+    columns.push({
       key: 'event',
       phoneBare: true,
       label: t('purchaseOrders.lines.event'),
@@ -235,8 +242,8 @@ function LinesTable({ po }: { po: PurchaseOrder }) {
           {t('purchaseOrders.lines.openEvent')}
         </Link>
       ),
-    },
-  ];
+    });
+  }
   return (
     <DataTable
       className="po-lines-table"

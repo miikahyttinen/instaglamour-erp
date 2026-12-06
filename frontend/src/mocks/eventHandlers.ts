@@ -51,7 +51,7 @@ import {
   updateInvoiceRow,
   yearTotals,
 } from './eventStore';
-import { currentPartner, errorResponse, unauthenticated, validationError } from './util';
+import { businessPartners, currentPartner, errorResponse, unauthenticated, validationError } from './util';
 
 type Fields = Record<string, FieldCode>;
 
@@ -90,7 +90,8 @@ function checkPartner(fields: Fields, key: string, value: unknown, required: boo
     if (required) fields[key] = 'REQUIRED';
     return;
   }
-  if (!db.partners.some((p) => p.id === value)) fields[key] = 'UNKNOWN_REFERENCE';
+  // Accountants are not partners (api-contract "Accountant role").
+  if (!businessPartners().some((p) => p.id === value)) fields[key] = 'UNKNOWN_REFERENCE';
 }
 
 /** technicalSetup / logistics: one code of the list or null; houseTechnician, contractDone: boolean. */
@@ -129,7 +130,7 @@ function checkPerson(fields: Fields, value: unknown): void {
 function checkPartnerPerson(fields: Fields, type: CostType | undefined, value: unknown): void {
   if (fields.personId || !type || !isPartnerOnlyType(type)) return;
   if (value === undefined || value === null) return;
-  if (!db.partners.some((p) => p.personId === value && p.active)) fields.personId = 'NOT_PARTNER';
+  if (!businessPartners().some((p) => p.personId === value && p.active)) fields.personId = 'NOT_PARTNER';
 }
 
 const blankToNull = (v: string | null | undefined): string | null =>
@@ -287,7 +288,7 @@ export const eventHandlers = [
       .filter((g) => invoiceStates.length === 0 || invoiceStates.includes(g.invoiceState))
       .sort((a, b) => a.startDate.localeCompare(b.startDate));
 
-    const body: EventListResponse = { events, yearSummary: yearTotals(db.events, year, db.partners) };
+    const body: EventListResponse = { events, yearSummary: yearTotals(db.events, year, businessPartners()) };
     return HttpResponse.json(body);
   }),
 

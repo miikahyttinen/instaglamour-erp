@@ -65,9 +65,13 @@ describe('Laskutus page (TASK-202)', () => {
     expect(open!.queryByText('Automaattinen')).not.toBeInTheDocument();
     expect(sent!.getByText('Ennakko')).toBeInTheDocument();
 
-    // Status tags in the gig page's tones.
-    expect(auto!.getByText('Lähettämättä')).toHaveClass('tag', 'tag-yellow');
-    expect(sent!.getByText('Lähetetty')).toHaveClass('tag', 'tag-ok');
+    // Status selects drawn as tags in the gig page's tones (TASK-204), named by row and gig.
+    const autoStatus = auto!.getByRole('combobox', { name: 'Tila: Loppulasku · 2.4.2031 Band Two' });
+    expect(autoStatus).toHaveValue('NOT_SENT');
+    expect(autoStatus.closest('.invoice-row-status')).toHaveClass('tone-yellow');
+    const sentStatus = sent!.getByRole('combobox', { name: 'Tila: Ennakko · 1.3.2030 Band One' });
+    expect(sentStatus).toHaveValue('SENT');
+    expect(sentStatus.closest('.invoice-row-status')).toHaveClass('tone-ok');
 
     // Client ("–" without one), gig link (date + lineup name), amount right-aligned.
     expect(open!.getAllByRole('cell')[2]).toHaveTextContent('–');
@@ -125,7 +129,8 @@ describe('Laskutus page (TASK-202)', () => {
     const byText = (text: string | RegExp) => cells.find((c) => c.textContent?.match(text))!;
     expect(byText('Client X')).toHaveClass('cell-primary');
     expect(byText('Lähettämättä')).toHaveClass('cell-main');
-    expect(byText('Lasku')).toHaveClass('cell-bare', 'inv-col-description');
+    expect(within(byText('Lähettämättä')).getByRole('combobox')).toHaveValue('NOT_SENT');
+    expect(byText(/^Lasku$/)).toHaveClass('cell-bare', 'inv-col-description');
     expect(byText(/1,00\s€/)).toHaveClass('cell-bare', 'inv-col-amount');
     expect(byText('Details')).toHaveClass('cell-bare', 'inv-col-details');
     expect(cells.find((c) => c.classList.contains('inv-col-created'))).toHaveClass('hide-phone');
@@ -139,7 +144,7 @@ describe('Laskutus page (TASK-202)', () => {
     installMatchMedia({ [DESKTOP_QUERY]: true, [TABLET_QUERY]: true });
     const { user } = renderApp('/invoicing');
     await screen.findByRole('table', { name: 'Laskurivit' });
-    expect(within(bodyRows()[0]!).getByText('Lähettämättä')).toBeInTheDocument();
+    expect(within(bodyRows()[0]!).getByRole('combobox')).toHaveValue('NOT_SENT');
 
     await user.click(screen.getByRole('link', { name: /Band One/ }));
     const status = await screen.findByRole('combobox', { name: 'Tila: Ennakko' });
@@ -148,7 +153,7 @@ describe('Laskutus page (TASK-202)', () => {
 
     const nav = screen.getByRole('navigation', { name: 'Päävalikko' });
     await user.click(within(nav).getByRole('link', { name: 'Laskutus' }));
-    await waitFor(() => expect(within(bodyRows()[0]!).getByText('Lähetetty')).toBeInTheDocument());
+    await waitFor(() => expect(within(bodyRows()[0]!).getByRole('combobox')).toHaveValue('SENT'));
   });
 
   describe('Laskutustiedot toggle', () => {

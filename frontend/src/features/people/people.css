@@ -207,6 +207,18 @@
 .partner-dialog .notice p {
   margin: 0;
 }
+/* Role choice in the grant dialog (TASK-204): Osakas · Kirjanpitäjä side by side, wrapping. */
+.partner-dialog .partner-role-choice {
+  margin: var(--space-3) 0;
+}
+.partner-dialog .partner-role-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+}
+.partner-dialog .partner-role-choice .field-hint {
+  margin: var(--space-1) 0 0;
+}
 
 @media (max-width: 599px) {
   /* Phone rows: the partner tag alone (phoneBare); nothing for non-partners. */

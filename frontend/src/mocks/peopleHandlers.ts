@@ -2,7 +2,7 @@
 // live in the event mock store (db.events.people) so the event pickers and the people register share
 // one list; `person.partner` is derived from db.partners (linked by personId).
 import { http, HttpResponse } from 'msw';
-import { isMusicianRole, PERSON_ROLES, type FieldCode, type MusicianRole } from '../api/enums';
+import { isMusicianRole, PARTNER_ROLES, PERSON_ROLES, type FieldCode, type MusicianRole, type PartnerRole } from '../api/enums';
 import type {
   Person,
   PersonCostLine,
@@ -16,7 +16,7 @@ import type {
 import { db } from './data';
 import { mockId, type MockPerson } from './eventStore';
 import { todayIso } from '../lib/format';
-import { currentPartner, errorResponse, unauthenticated, validationError } from './util';
+import { currentPartner, errorResponse, isPartnerRole, unauthenticated, validationError } from './util';
 
 const NAME_MAX = 500;
 /** AUTH_ALLOWED_DOMAIN of the mock backend (synthetic, BR-090). */
@@ -91,7 +91,9 @@ function toPerson(stored: MockPerson): Person {
   return {
     ...stored,
     roles: [...stored.roles],
-    partner: partner ? { id: partner.id, email: partner.email, active: partner.active } : null,
+    partner: partner
+      ? { id: partner.id, email: partner.email, active: partner.active, role: partner.role }
+      : null,
     eventCount: eventCountOf(stored.id),
   };
 }
@@ -107,6 +109,15 @@ function checkPartnerEmail(value: unknown, personId: string): { email?: string; 
   }
   return { email };
 }
+
+/** `role` of PUT …/partner: optional, PARTNER (default) or ACCOUNTANT. */
+function checkRole(value: unknown): { role?: PartnerRole; error?: FieldCode } {
+  if (value === undefined || value === null) return { role: 'PARTNER' };
+  return (PARTNER_ROLES as readonly unknown[]).includes(value) ? { role: value as PartnerRole } : { error: 'INVALID_VALUE' };
+}
+
+/** Active PARTNER-role partners (LAST_PARTNER counts only these). */
+const activePartnerCount = () => db.partners.filter((p) => p.active && isPartnerRole(p)).length;
 
 function findPerson(id: unknown): MockPerson | undefined {
   return typeof id === 'string' && UUID_RE.test(id)
@@ -133,7 +144,12 @@ export const peopleHandlers = [
     const people: Person[] = db.events.people
       .filter((p) => active === 'all' || p.active === (active === 'true'))
       .map(toPerson)
-      .filter((p) => partner === null || (p.partner?.active === true) === (partner === 'true'))
+      // `partner=true` = active PARTNER-role partners (accountants are not partners).
+      .filter(
+        (p) =>
+          partner === null ||
+          (p.partner?.active === true && p.partner.role !== 'ACCOUNTANT') === (partner === 'true'),
+      )
       .filter((p) => role === null || (p.roles as string[]).includes(role))
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
     return HttpResponse.json(people);
@@ -176,18 +192,31 @@ export const peopleHandlers = [
     return HttpResponse.json(response);
   }),
 
-  // UC-032 / BR-110: make (or re-activate) a partner, or change its email.
+  // UC-032 / BR-110: make (or re-activate) a partner, or change its email / role (api-contract
+  // "Accountant role": own role → 409 CANNOT_REMOVE_SELF, last active PARTNER → 409 LAST_PARTNER).
   http.put('/api/people/:id/partner', async ({ request, params }) => {
-    if (!currentPartner()) return unauthenticated();
+    const me = currentPartner();
+    if (!me) return unauthenticated();
     const body = await readJson<PersonPartnerUpdate>(request);
     const person = findPerson(params.id);
     const { email, error } = checkPartnerEmail(body.email, person?.id ?? '');
-    if (error || email === undefined) return validationError({ email: error ?? 'REQUIRED' });
+    const { role, error: roleError } = checkRole(body.role);
+    const fields: Record<string, FieldCode> = {};
+    if (error || email === undefined) fields.email = error ?? 'REQUIRED';
+    if (roleError || role === undefined) fields.role = roleError ?? 'INVALID_VALUE';
+    if (Object.keys(fields).length > 0 || email === undefined || role === undefined) return validationError(fields);
     if (!person) return notFound();
     const partner = partnerOf(person.id);
+    if (partner && partner.role !== role) {
+      if (partner.id === me.id) return errorResponse(409, 'CANNOT_REMOVE_SELF', 'Cannot change own role');
+      if (role === 'ACCOUNTANT' && partner.active && activePartnerCount() <= 1) {
+        return errorResponse(409, 'LAST_PARTNER', 'Cannot make the last partner an accountant');
+      }
+    }
     if (partner) {
       partner.email = email;
       partner.active = true;
+      partner.role = role;
     } else {
       db.partners.push({
         id: mockId(),
@@ -197,6 +226,7 @@ export const peopleHandlers = [
         language: 'fi',
         selectedYear: new Date().getFullYear(),
         active: true,
+        role,
       });
     }
     return HttpResponse.json(toPerson(person));
@@ -210,7 +240,7 @@ export const peopleHandlers = [
     const partner = person && partnerOf(person.id);
     if (!person || !partner?.active) return notFound();
     if (partner.id === me.id) return errorResponse(409, 'CANNOT_REMOVE_SELF', 'Cannot remove own partner status');
-    if (db.partners.filter((p) => p.active).length <= 1) {
+    if (isPartnerRole(partner) && activePartnerCount() <= 1) {
       return errorResponse(409, 'LAST_PARTNER', 'Cannot remove the last partner');
     }
     partner.active = false;

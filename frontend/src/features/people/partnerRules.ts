@@ -6,9 +6,22 @@ import { allowedEmailDomain } from '../../config';
 export const EMAIL_MAX = 500;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** True when the person is an active partner (UC-032). */
-export function isPartner(person: Pick<Person, 'partner'>): boolean {
+/** True when the person can sign in (active partner status, any role). */
+export function hasSignIn(person: Pick<Person, 'partner'>): boolean {
   return person.partner?.active === true;
+}
+
+/**
+ * True when the person is an active partner (UC-032) with role PARTNER. Accountants are not
+ * partners (api-contract "Accountant role"); `role` missing (older backend) = PARTNER.
+ */
+export function isPartner(person: Pick<Person, 'partner'>): boolean {
+  return hasSignIn(person) && person.partner?.role !== 'ACCOUNTANT';
+}
+
+/** True when the person is an active accountant sign-in user. */
+export function isAccountantPerson(person: Pick<Person, 'partner'>): boolean {
+  return hasSignIn(person) && person.partner?.role === 'ACCOUNTANT';
 }
 
 /**
