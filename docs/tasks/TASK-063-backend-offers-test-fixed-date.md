@@ -1,7 +1,7 @@
 # TASK-063: Fix time-dependent offers test
 
 - **owner:** backend
-- **status:** todo
+- **status:** done
 - **spec:** none (test fix only)
 - **depends on:** none
 
