@@ -7,7 +7,9 @@ import { createQueryClient } from '../../queryClient';
 import { formatMoney } from '../../lib/format';
 import { DESKTOP_QUERY, TABLET_QUERY, WIDE_QUERY } from '../../lib/useMediaQuery';
 import { db } from '../../mocks/data';
-import { addInvoiceRow, logEvent } from '../../mocks/eventStore';
+import { addInvoiceRow, logEvent, yearTotals } from '../../mocks/eventStore';
+import { server } from '../../mocks/server';
+import { http, HttpResponse } from 'msw';
 import type { InvoiceRowStatus } from '../../api/enums';
 import { addMockClient, addMockEvent, partnerA, partnerB, staffMockEvent, TEST_YEAR } from '../../test/eventFixtures';
 import { installMatchMedia } from '../../test/matchMedia';
@@ -555,5 +557,100 @@ describe('event list paging (TASK-193)', () => {
     // Venue 001 … Venue 099 fit on one page.
     await waitFor(() => expect(rows()).toHaveLength(99));
     expect(pager()).not.toBeInTheDocument();
+  });
+});
+
+describe('producer counts per quarter (TASK-203)', () => {
+  beforeEach(() => {
+    signInMock().selectedYear = TEST_YEAR;
+  });
+
+  const producerTable = () => screen.getByRole('table', { name: 'Tuottajat' });
+  /** Cell texts per row (header, body rows, totals row). */
+  const cells = () =>
+    within(producerTable())
+      .getAllByRole('row')
+      .map((r) => [...r.querySelectorAll('th, td')].map((c) => c.textContent));
+
+  it('shows SOLD events per producer and quarter with a totals row, under the tiles', async () => {
+    const a = partnerA().id;
+    const b = partnerB().id;
+    addMockEvent({ startDate: `${TEST_YEAR}-01-15`, producerId: a });
+    addMockEvent({ startDate: `${TEST_YEAR}-03-31`, producerId: a });
+    addMockEvent({ startDate: `${TEST_YEAR}-04-01`, producerId: b });
+    addMockEvent({ startDate: `${TEST_YEAR}-12-31`, producerId: a });
+    // Not counted: cancelled, deleted, another year.
+    addMockEvent({ startDate: `${TEST_YEAR}-05-01`, producerId: b }).status = 'CANCELLED';
+    addMockEvent({ startDate: `${TEST_YEAR}-06-01`, producerId: b }).deletedAt = `${TEST_YEAR}-06-02T10:00:00Z`;
+    addMockEvent({ startDate: `${TEST_YEAR + 1}-01-10`, producerId: a });
+
+    installMatchMedia({ [TABLET_QUERY]: true, [DESKTOP_QUERY]: true, [WIDE_QUERY]: true });
+    renderApp('/gigs');
+    const summary = await screen.findByRole('region', { name: 'Vuosi yhteensä' });
+    expect(within(summary).getByRole('table', { name: 'Tuottajat' })).toBe(producerTable());
+
+    expect(cells()).toEqual([
+      ['Tuottaja', 'Q1', 'Q2', 'Q3', 'Q4', 'Yhteensä'],
+      ['Partner A', '2', '0', '0', '1', '3'],
+      ['Partner B', '0', '1', '0', '0', '1'],
+      ['Partner C', '0', '0', '0', '0', '0'],
+      ['Yhteensä', '2', '1', '0', '1', '4'],
+    ]);
+    // Numbers right-aligned with tabular figures (.num); the totals row is the table footer (bold).
+    const rowsOf = within(producerTable()).getAllByRole('row');
+    within(rowsOf[1]!)
+      .getAllByRole('cell')
+      .forEach((c) => expect(c).toHaveClass('num'));
+    expect(rowsOf[4]!.closest('tfoot')).not.toBeNull();
+    // Grand total = the "Keikkoja" tile.
+    expect(within(summary).getByText('Keikkoja').nextSibling).toHaveTextContent('4');
+  });
+
+  it('is in English with the language switched', async () => {
+    addMockEvent({ startDate: `${TEST_YEAR}-08-01` });
+    // The UI language follows the signed-in partner's language.
+    partnerA().language = 'en';
+    renderApp('/gigs');
+    const table = await screen.findByRole('table', { name: 'Producer counts' });
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
+      'Producer',
+      'Q1',
+      'Q2',
+      'Q3',
+      'Q4',
+      'Total',
+    ]);
+    expect(within(table).getByRole('rowheader', { name: 'Total' }).closest('tfoot')).not.toBeNull();
+  });
+
+  it('does not crash on a partnerId missing from the reference data (shown as –)', async () => {
+    const summary = yearTotals(db.events, TEST_YEAR, db.partners);
+    server.use(
+      http.get('/api/events', () =>
+        HttpResponse.json({
+          events: [],
+          yearSummary: {
+            ...summary,
+            eventCount: 3,
+            producerCounts: {
+              partners: [
+                { partnerId: partnerA().id, quarters: [1, 0, 0, 0], total: 1 },
+                { partnerId: 'ffffffff-ffff-4fff-8fff-ffffffffffff', quarters: [0, 2, 0, 0], total: 2 },
+              ],
+              quarterTotals: [1, 2, 0, 0],
+              grandTotal: 3,
+            },
+          },
+        }),
+      ),
+    );
+    renderApp('/gigs');
+    await screen.findByRole('table', { name: 'Tuottajat' });
+    expect(cells()).toEqual([
+      ['Tuottaja', 'Q1', 'Q2', 'Q3', 'Q4', 'Yhteensä'],
+      ['Partner A', '1', '0', '0', '0', '1'],
+      ['–', '0', '2', '0', '0', '2'],
+      ['Yhteensä', '1', '2', '0', '0', '3'],
+    ]);
   });
 });

@@ -290,6 +290,11 @@ const en: Resources = {
     summaryTitle: 'Year total',
     eventCount: 'Gigs',
     cancelledCount: 'Plus cancelled gigs: {{count}} (included in the sums).',
+    producerCounts: {
+      title: 'Producer counts',
+      quarter: 'Q{{n}}',
+      total: 'Total',
+    },
     soldEventsSum: 'Sold gigs sum',
     budgetedCosts: 'Costs, budget',
     actualCosts: 'Costs, actual',

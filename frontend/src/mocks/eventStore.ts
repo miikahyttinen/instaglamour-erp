@@ -26,8 +26,10 @@ import type {
   InvoiceRow,
   IsoDate,
   LineupLine,
+  Partner,
   Person,
   PersonDoubleBookedWarning,
+  ProducerCounts,
   YearEventTotals,
 } from '../api/types';
 import { todayIso } from '../lib/format';
@@ -222,8 +224,41 @@ export function toDetail(state: EventState, event: MockEvent): EventDetail {
   };
 }
 
+/**
+ * `producerCounts` of the year summary (contract "Producer counts per quarter"): non-deleted SOLD
+ * events of the year per producer, quarter from the start date. Rows = every active partner (zeros
+ * included) plus inactive partners who produced a counted event, in partner name order.
+ */
+export function producerCounts(
+  state: EventState,
+  year: number,
+  partners: Pick<Partner, 'id' | 'name' | 'active'>[],
+): ProducerCounts {
+  const counts = new Map<Id, number[]>();
+  for (const event of state.events) {
+    if (event.deletedAt !== null || event.status !== 'SOLD' || !event.startDate.startsWith(`${year}-`)) continue;
+    const quarter = Math.floor((Number(event.startDate.slice(5, 7)) - 1) / 3);
+    const row = counts.get(event.producerId) ?? [0, 0, 0, 0];
+    row[quarter]! += 1;
+    counts.set(event.producerId, row);
+  }
+  const rows = [...partners]
+    .filter((p) => p.active || counts.has(p.id))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((p) => {
+      const quarters = counts.get(p.id) ?? [0, 0, 0, 0];
+      return { partnerId: p.id, quarters, total: quarters.reduce((s, n) => s + n, 0) };
+    });
+  const quarterTotals = [0, 1, 2, 3].map((q) => rows.reduce((s, r) => s + r.quarters[q]!, 0));
+  return { partners: rows, quarterTotals, grandTotal: quarterTotals.reduce((s, n) => s + n, 0) };
+}
+
 /** `events` object of GET /api/years/{year}: non-deleted events of the year, cancelled included. */
-export function yearTotals(state: EventState, year: number): YearEventTotals {
+export function yearTotals(
+  state: EventState,
+  year: number,
+  partners: Pick<Partner, 'id' | 'name' | 'active'>[],
+): YearEventTotals {
   const events = state.events
     .filter((g) => g.deletedAt === null && g.startDate.startsWith(`${year}-`))
     .map((g) => toSummary(state, g));
@@ -236,6 +271,7 @@ export function yearTotals(state: EventState, year: number): YearEventTotals {
     actualCostsCents: sum((g) => g.actualCostsCents),
     marginBudgetCents: sum((g) => g.marginBudgetCents),
     marginActualCents: sum((g) => g.marginActualCents),
+    producerCounts: producerCounts(state, year, partners),
   };
 }
 
