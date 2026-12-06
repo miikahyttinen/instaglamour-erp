@@ -78,8 +78,9 @@ test('Laskutus: rows of two gigs in API order, status tags, gig link, pager only
     const second = bodyRows(page).nth(1);
     await expect(first).toContainText(newer);
     await expect(second).toContainText(older);
-    await expect(first.locator('.tag')).toHaveText('Lähettämättä');
-    await expect(first.locator('.tag')).toHaveClass(/tag-yellow/);
+    // Status: the gig page's select drawn as its tag (TASK-204).
+    await expect(first.locator('td.inv-col-status select')).toHaveValue('NOT_SENT');
+    await expect(first.locator('.invoice-row-status')).toHaveClass(/tone-yellow/);
     await expect(first.locator('td.inv-col-client')).toHaveText(client.name);
     await expect(second.locator('td.inv-col-client')).toHaveText('–');
     await expect(first.locator('td.inv-col-amount')).toHaveText(fiMoney(30000));
@@ -110,8 +111,8 @@ test('Laskutus: rows of two gigs in API order, status tags, gig link, pager only
     if (sentPage > 1) await page.goto(`/invoicing?page=${sentPage}`);
     const sentRow = bodyRows(page).nth(sentIndex % PAGE_SIZE);
     await expect(sentRow).toContainText(sent);
-    await expect(sentRow.locator('.tag')).toHaveText('Lähetetty');
-    await expect(sentRow.locator('.tag')).toHaveClass(/tag-ok(\s|$)/);
+    await expect(sentRow.locator('td.inv-col-status select')).toHaveValue('SENT');
+    await expect(sentRow.locator('.invoice-row-status')).toHaveClass(/tone-ok(\s|$)/);
     if (sentPage > 1) await page.goto('/invoicing');
 
     if (isMobile(testInfo)) {

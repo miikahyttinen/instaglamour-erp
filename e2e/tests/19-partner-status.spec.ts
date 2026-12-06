@@ -22,7 +22,7 @@ interface ApiPerson {
   id: string;
   name: string;
   active: boolean;
-  partner: { id: string; email: string; active: boolean } | null;
+  partner: { id: string; email: string; active: boolean; role?: string } | null;
 }
 
 async function createPerson(page: Page, name: string): Promise<ApiPerson> {
@@ -134,7 +134,10 @@ test('make a person a partner: email errors, "Osakas" label on the person page a
   await expect(page).toHaveURL(/[?&]partner=true/);
   await expect(peopleRow(page, name)).toHaveCount(1);
   await expect(peopleRow(page, 'Person 1')).toHaveCount(0);
-  const partnersApi = (await api(page).get('/people?partner=true')) as ApiPerson[];
+  // "Only partners" = PARTNER role (TASK-204): accountants are left out even if the API lists them.
+  const partnersApi = ((await api(page).get('/people?partner=true')) as ApiPerson[]).filter(
+    (p) => p.partner?.role !== 'ACCOUNTANT',
+  );
   await expect(page.getByRole('table', { name: 'Henkilöt' }).getByRole('link')).toHaveCount(partnersApi.length);
   expect(partnersApi.every((p) => p.partner?.active)).toBe(true);
   await page.reload();
