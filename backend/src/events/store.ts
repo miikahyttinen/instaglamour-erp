@@ -3,6 +3,7 @@ import type { Db } from '../db.js';
 import { dateFromIso, isoFromDate } from '../domain/dates.js';
 import { isMusicianRole, MUSICIAN_ROLES } from '../domain/enums.js';
 import { yearEventSummary, type YearEventSummary } from '../domain/eventEconomics.js';
+import { producerCounts, type ProducerCounts } from '../domain/producerCounts.js';
 import type { EventHistoryType, Prisma } from '../generated/prisma/client.js';
 import { AppError, notFound } from '../http/errors.js';
 import { costLinePurchaseOrderInclude, type EventWithDetail, type EventWithLines } from './serialize.js';
@@ -161,7 +162,32 @@ export function loadYearEvents(db: Tx, year: number, options: { includeDeleted: 
   });
 }
 
+/** `yearSummary` of `GET /api/events` = `events` of `GET /api/years/{year}`. */
+export type YearSummary = YearEventSummary & { producerCounts: ProducerCounts };
+
+/** Every partner (id, active) in `producerCounts` row order: partner name ascending, as in `GET /api/reference`. */
+export function loadSummaryPartners(db: Tx): Promise<{ id: string; active: boolean }[]> {
+  return db.partner.findMany({ select: { id: true, active: true }, orderBy: [{ person: { name: 'asc' } }, { id: 'asc' }] });
+}
+
+/**
+ * The year summary from the year's events (deleted ones may be included; they are left out here) and
+ * `loadSummaryPartners`. Ignores every list filter except the year (BR-082).
+ */
+export function buildYearSummary(
+  year: number,
+  events: readonly EventWithLines[],
+  partners: readonly { id: string; active: boolean }[],
+): YearSummary {
+  const live = events.filter((e) => e.deletedAt === null);
+  return { ...yearEventSummary(live), producerCounts: producerCounts(year, live, partners) };
+}
+
 /** `yearSummary` of `GET /api/events` = `events` of `GET /api/years/{year}` (BR-082). */
-export async function loadYearEventSummary(db: Tx, year: number): Promise<YearEventSummary> {
-  return yearEventSummary(await loadYearEvents(db, year, { includeDeleted: false }));
+export async function loadYearEventSummary(db: Tx, year: number): Promise<YearSummary> {
+  const [events, partners] = await Promise.all([
+    loadYearEvents(db, year, { includeDeleted: false }),
+    loadSummaryPartners(db),
+  ]);
+  return buildYearSummary(year, events, partners);
 }
