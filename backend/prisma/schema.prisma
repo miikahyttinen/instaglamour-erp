@@ -58,39 +58,10 @@ enum TaskStatus {
   DONE
 }
 
-/// Roles (musician + internal) and expense categories in one list.
-enum CostType {
-  // Musician roles
-  VOC
-  BACKING_VOC
-  VOC_KEYS
-  BASS
-  GUITAR
-  DRUMS
-  KEYS
-  MIX
-  SAX
-  TRUMPET
-  TROMBONE
-  VIOLIN
-  DJ
-  OTHER_ROLE
-  // Internal roles
-  OFFICE
-  SALES
-  PRODUCTION
-  // Expense categories
-  FUEL
-  VEHICLE
-  TRAVEL
-  PARKING
-  ACCOMMODATION
-  FOOD
-  EQUIPMENT_RENTAL
-  ARRANGEMENT
-  LEAD_FEE
-  OTHER
-}
+// Cost line types: the former enum "CostType" was replaced by text columns in migration
+// 20261207130000_musician_roles (TASK-066). A type is either a fixed type (OTHER_ROLE, internal
+// roles, expense categories; src/domain/enums.ts) or the key of a configured MusicianRole. The app
+// validates every new use.
 
 enum TechnicalSetup {
   HOUSE_TECH
@@ -192,9 +163,9 @@ model Person {
   /// Secret freelancer link token (BR-113): 32 CSPRNG bytes, base64url (43 chars). The DB default
   /// gives every new row one (also seed rows); regenerate replaces it (src/purchaseOrders/token.ts).
   freelancerToken String     @unique @default(dbgenerated("translate(rtrim(encode(sha256(convert_to(gen_random_uuid()::text || gen_random_uuid()::text || gen_random_uuid()::text, 'UTF8')), 'base64'), '='), '+/', '-_')")) @map("freelancer_token")
-  /// Roles the person can play (TASK-027): musician-role codes only (validated in the app), unique,
-  /// stored in MUSICIAN_ROLES order. Backfilled from cost lines; the seed fills it only when empty.
-  roles           CostType[] @default([])
+  /// Roles the person can play (TASK-027): MusicianRole keys only (validated in the app), unique.
+  /// Returned in the roles' configured order (TASK-066). The seed fills it only when empty.
+  roles           String[]   @default([])
   createdAt       DateTime   @default(now()) @map("created_at")
   updatedAt       DateTime   @updatedAt @map("updated_at")
 
@@ -274,6 +245,24 @@ model Session {
 // Seeded reference data
 // ---------------------------------------------------------------------------
 
+/// A musician (person) role, configured in the app (api-contract "Role configuration", 2026-12-07;
+/// TASK-066). `key` is immutable ([A-Z0-9_], ≤ 40; CHECK constraint) and is what cost lines, lineup
+/// lines, purchase order lines and person roles store. Inactive roles stay valid for existing data
+/// but can't be chosen for new uses. FI names are unique case-insensitively (unique index
+/// "musician_role_name_fi_lower_key", migration only).
+model MusicianRole {
+  key       String   @id
+  nameFi    String   @map("name_fi")
+  nameEn    String?  @map("name_en")
+  sortOrder Int      @map("sort_order")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([sortOrder])
+  @@map("musician_role")
+}
+
 /// A lineup ("Kokoonpano", api-contract "Lineups and settings page"): the cost template of a new
 /// event. Managed in the app; inactive lineups can't be picked for new events. Names are unique
 /// case-insensitively (checked by the app under an advisory lock).
@@ -296,7 +285,8 @@ model LineupLine {
   id           String   @id @default(uuid()) @db.Uuid
   templateId   String   @map("template_id") @db.Uuid
   position     Int
-  type         CostType
+  /// Fixed cost type or MusicianRole key (TASK-066).
+  type         String
   description  String?
   defaultCents Int      @map("default_cents")
   createdAt    DateTime @default(now()) @map("created_at")
@@ -508,7 +498,8 @@ model EventTechnicalSetupLegacy {
 model CostLine {
   id                          String    @id @default(uuid()) @db.Uuid
   eventId                     String    @map("event_id") @db.Uuid
-  type                        CostType
+  /// Fixed cost type or MusicianRole key (TASK-066).
+  type                        String
   personId                    String?   @map("person_id") @db.Uuid
   description                 String?
   budgetedCents               Int       @map("budgeted_cents")
@@ -754,7 +745,8 @@ model PurchaseOrderLine {
   costLineId      String?  @map("cost_line_id") @db.Uuid
   costLineRef     String   @map("cost_line_ref") @db.Uuid
   eventId         String   @map("event_id") @db.Uuid
-  type            CostType
+  /// Snapshot of the cost line's type (fixed type or MusicianRole key).
+  type            String
   description     String?
   /// Final amount = baseCents - deductionCents + vatCents (TASK-050); paid as the cost line's actual.
   amountCents     Int      @map("amount_cents")

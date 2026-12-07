@@ -9,7 +9,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { Prisma } from '../src/generated/prisma/client.js';
-import { COST_TYPES } from '../src/domain/enums.js';
+import { COST_TYPES_BEFORE_TASK066 as COST_TYPES } from './legacyCostTypes.js';
 import { closeTestDb, testDb } from './helpers.js';
 
 const MIGRATIONS = path.resolve(import.meta.dirname, '../prisma/migrations');

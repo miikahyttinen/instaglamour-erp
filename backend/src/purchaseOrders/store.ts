@@ -20,6 +20,7 @@ import { AppError, notFound } from '../http/errors.js';
 import { isActivePartner } from '../partners/store.js';
 import { compareCostLines, costLinePurchaseOrderInclude } from '../events/serialize.js';
 import { logHistory } from '../events/store.js';
+import { loadRoleCatalog, type RoleCatalog } from '../musicianRoles/store.js';
 import { loadPoAmountSettings, poCostLineAmount } from './amounts.js';
 import type { PoLineRequest } from './input.js';
 import { purchaseOrderNumber } from './number.js';
@@ -78,8 +79,11 @@ export function toPurchaseOrderDto(po: PurchaseOrderWithLines) {
   };
 }
 
-/** PublicPurchaseOrder: whitelist only — no ids, partner data or cancel reason (BR-113). */
-export function toPublicPurchaseOrderDto(po: PurchaseOrderWithLines) {
+/**
+ * PublicPurchaseOrder: whitelist only — no ids, partner data or cancel reason (BR-113). TASK-066:
+ * lines carry the role names (`typeNameFi/En`; null for fixed types) since public pages have no reference.
+ */
+export function toPublicPurchaseOrderDto(po: PurchaseOrderWithLines, roles: RoleCatalog) {
   return {
     number: po.number,
     status: po.status,
@@ -92,6 +96,7 @@ export function toPublicPurchaseOrderDto(po: PurchaseOrderWithLines) {
       eventStartDate: isoFromDate(l.event.startDate),
       venue: l.event.venue,
       type: l.type,
+      ...roles.typeNames(l.type),
       description: lineDescription(l),
       amountCents: l.amountCents,
       baseCents: l.baseCents,
@@ -169,6 +174,7 @@ export async function loadFreelancerView(db: Db, person: { id: string; name: str
   );
 
   const settings = await loadPoAmountSettings(db);
+  const roles = await loadRoleCatalog(db);
   const purchaseOrders = await db.purchaseOrder.findMany({
     where: { personId: person.id },
     include: purchaseOrderInclude,
@@ -197,6 +203,7 @@ export async function loadFreelancerView(db: Db, person: { id: string; name: str
         eventEndDate: line.event.endDate ? isoFromDate(line.event.endDate) : null,
         venue: line.event.venue,
         type: line.type,
+        ...roles.typeNames(line.type),
         description: line.description,
         amountCents,
         state,
@@ -205,7 +212,7 @@ export async function loadFreelancerView(db: Db, person: { id: string; name: str
         loadInDeductionAppliedCents: line.loadInDeductionAppliedCents,
       };
     }),
-    purchaseOrders: purchaseOrders.map(toPublicPurchaseOrderDto),
+    purchaseOrders: purchaseOrders.map((po) => toPublicPurchaseOrderDto(po, roles)),
     settings,
   };
 }

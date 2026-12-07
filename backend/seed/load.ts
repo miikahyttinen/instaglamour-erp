@@ -3,7 +3,9 @@
  *
  * Idempotency rules (natural keys):
  * - Reference data is upserted — the seed file wins:
- *   person (name), setting (key).
+ *   person (name), setting (key), musician role (key; TASK-066: names and `active` from the file,
+ *   listed roles ordered as listed after the unlisted ones; every role key the file uses must exist in
+ *   the database or the file, checked inside the load transaction).
  * - Lineups (name, case-insensitive) are created with the file's lines when missing; an existing
  *   lineup's lines are set from the file only when it has no lines yet (lineups are edited in the
  *   app, 2026-11-06). Legacy `roles` are converted to lines by validateSeed.
@@ -34,21 +36,29 @@ import { dateFromIso } from '../src/domain/dates.js';
 import { defaultCostLines, type LineupLineInput } from '../src/domain/costLines.js';
 import { findLineupByName, lockLineupNames, replaceLineupLines } from '../src/lineups/store.js';
 import { legacyInvoiceRows } from '../src/domain/invoicing.js';
+import { isMusicianRole, LEGACY_FEE_SETTING_KEYS, LEGACY_OFFER_SETTING_KEYS, OFFER_SETTING_KEYS } from '../src/domain/enums.js';
 import {
-  isMusicianRole,
-  LEGACY_FEE_SETTING_KEYS,
-  LEGACY_OFFER_SETTING_KEYS,
-  normalizeRoles,
-  OFFER_SETTING_KEYS,
-  type PersonRole,
-} from '../src/domain/enums.js';
+  loadRoleCatalog,
+  lockMusicianRoleWrites,
+  restoreInitialMusicianRoles,
+  roleOrderBy,
+  type RoleCatalog,
+} from '../src/musicianRoles/store.js';
+import { isUniqueViolation } from '../src/routes/budgetCategories.js';
 import { newShareToken } from '../src/offers/shareToken.js';
 import { convertOfferInTx } from '../src/offers/store.js';
 import type { Prisma } from '../src/generated/prisma/client.js';
 import { MAX_REFERENCE_IMAGE_BYTES } from '../src/references/store.js';
 import { PARAMETER_KEYS } from '../src/settings/parameters.js';
 import { detectImageType, type ImageContentType } from '../src/fileStore/uploadDir.js';
-import { clientNameKey, findSeedCategory, lineupNameKey, referenceKey, validateSeed, type SeedData } from './schema.js';
+import {
+  clientNameKey,
+  findSeedCategory,
+  lineupNameKey,
+  referenceKey,
+  validateSeed,
+  type SeedData,
+} from './schema.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -153,6 +163,8 @@ export async function emptyDatabase(tx: Tx): Promise<void> {
   await tx.setting.deleteMany();
   await tx.partner.deleteMany();
   await tx.person.deleteMany();
+  // TASK-066: nothing uses a role any more; back to the roles the migration created.
+  await restoreInitialMusicianRoles(tx);
 }
 
 export interface LoadSeedOptions {
@@ -227,7 +239,13 @@ export async function loadSeed(db: Db, input: unknown, options: LoadSeedOptions 
       async (tx) => {
         // Released automatically at commit / rollback.
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(${SEED_LOCK_KEY})`;
+        // TASK-066: no role is created, renamed, reordered or deleted in the app during the load.
+        await lockMusicianRoleWrites(tx);
         if (options.reset) await emptyDatabase(tx);
+        // TASK-066: role keys the file uses must exist (in the database as it is now, or in the file).
+        const roleKeys = new Set((await tx.musicianRole.findMany({ select: { key: true } })).map((r) => r.key));
+        const withRoles = validateSeed(input, { roleKeys });
+        if (!withRoles.ok) throw new SeedValidationError(withRoles.errors);
         const summary = await applySeed(tx, data, images);
         if (options.dryRun) throw new DryRunRollback(summary);
         await options.afterLoad?.(tx, summary);
@@ -245,23 +263,24 @@ export async function loadSeed(db: Db, input: unknown, options: LoadSeedOptions 
  * TASK-027: the file's roles for a person, but only when the person has none yet (app edits are never
  * overwritten). Null = nothing to fill.
  */
-function rolesToFill(current: readonly string[], fromFile: readonly string[] | undefined): PersonRole[] | null {
+function rolesToFill(current: readonly string[], fromFile: readonly string[] | undefined, catalog: RoleCatalog): string[] | null {
   if (!fromFile || fromFile.length === 0 || current.length > 0) return null;
-  return normalizeRoles(fromFile);
+  return catalog.sortKeys(fromFile);
 }
 
 async function upsertPersonByName(
   tx: Tx,
   name: string,
   active: boolean,
-  roles: readonly PersonRole[] | undefined,
+  roles: readonly string[] | undefined,
   counts: SeedCounts,
+  catalog: RoleCatalog,
 ): Promise<string> {
   const existing = await tx.person.findFirst({ where: { name }, orderBy: { createdAt: 'asc' } });
   if (existing) {
-    const data: { active?: boolean; roles?: PersonRole[] } = {};
+    const data: { active?: boolean; roles?: string[] } = {};
     if (existing.active !== active) data.active = active;
-    const fill = rolesToFill(existing.roles, roles);
+    const fill = rolesToFill(existing.roles, roles, catalog);
     if (fill) data.roles = fill;
     if (Object.keys(data).length > 0) {
       await tx.person.update({ where: { id: existing.id }, data });
@@ -272,7 +291,46 @@ async function upsertPersonByName(
     return existing.id;
   }
   counts.created++;
-  return (await tx.person.create({ data: { name, active, roles: normalizeRoles(roles ?? []) } })).id;
+  return (await tx.person.create({ data: { name, active, roles: catalog.sortKeys(roles ?? []) } })).id;
+}
+
+/**
+ * TASK-066: upsert the file's musician roles by key (names and `active` from the file), then order:
+ * the roles the file doesn't list keep their order first, then the listed ones in file order.
+ * Existing roles are updated before new ones are created, so a role can take over a name another
+ * listed role gives up. A FI name another role still has → validation error.
+ */
+async function applyMusicianRoles(tx: Tx, roles: SeedData['musicianRoles']): Promise<void> {
+  if (roles.length === 0) return;
+  const existing = new Map((await tx.musicianRole.findMany({ orderBy: roleOrderBy })).map((r) => [r.key, r]));
+  const write = async (i: number, fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+    } catch (err) {
+      if (isUniqueViolation(err)) {
+        throw new SeedValidationError([`musicianRoles.${i}.nameFi: "${roles[i]!.nameFi}" is already the name of another role`]);
+      }
+      throw err;
+    }
+  };
+  const dataOf = (r: SeedData['musicianRoles'][number]) => ({ nameFi: r.nameFi, nameEn: r.nameEn ?? null, active: r.active });
+  for (const [i, r] of roles.entries()) {
+    const current = existing.get(r.key);
+    const data = dataOf(r);
+    if (current && (current.nameFi !== data.nameFi || current.nameEn !== data.nameEn || current.active !== data.active)) {
+      await write(i, () => tx.musicianRole.update({ where: { key: r.key }, data }));
+    }
+  }
+  for (const [i, r] of roles.entries()) {
+    if (existing.has(r.key)) continue;
+    await write(i, () => tx.musicianRole.create({ data: { key: r.key, ...dataOf(r), sortOrder: existing.size + i } }));
+  }
+  const listed = new Set(roles.map((r) => r.key));
+  const order = [...[...existing.keys()].filter((k) => !listed.has(k)), ...roles.map((r) => r.key)];
+  for (const [sortOrder, key] of order.entries()) {
+    const current = existing.get(key);
+    if (current?.sortOrder !== sortOrder) await tx.musicianRole.update({ where: { key }, data: { sortOrder } });
+  }
 }
 
 /**
@@ -300,6 +358,10 @@ async function applySeed(
 ): Promise<SeedSummary> {
   const summary = emptySeedSummary();
 
+  // Musician roles first (TASK-066): everything below may use them; person roles follow their order.
+  await applyMusicianRoles(tx, data.musicianRoles);
+  const roles = await loadRoleCatalog(tx);
+
   // Partners (and their Person rows)
   const partnerByEmail = new Map<string, { id: string; personId: string }>();
   const personIdByName = new Map<string, string>();
@@ -313,7 +375,7 @@ async function applySeed(
       // colour given in the file is applied (TASK-065; a local seed can colour existing partners).
       partner = existing;
       const person = await tx.person.findUniqueOrThrow({ where: { id: existing.personId }, select: { roles: true } });
-      const fill = rolesToFill(person.roles, p.roles);
+      const fill = rolesToFill(person.roles, p.roles, roles);
       if (fill) await tx.person.update({ where: { id: existing.personId }, data: { roles: fill } });
       const recolor = p.color !== undefined && p.color !== existing.color;
       if (recolor) await tx.partner.update({ where: { id: existing.id }, data: { color: p.color } });
@@ -324,10 +386,10 @@ async function applySeed(
       let personId: string;
       if (unlinked) {
         personId = unlinked.id;
-        const fill = rolesToFill(unlinked.roles, p.roles);
+        const fill = rolesToFill(unlinked.roles, p.roles, roles);
         if (fill) await tx.person.update({ where: { id: personId }, data: { roles: fill } });
       } else {
-        personId = (await tx.person.create({ data: { name: p.name, roles: normalizeRoles(p.roles ?? []) } })).id;
+        personId = (await tx.person.create({ data: { name: p.name, roles: roles.sortKeys(p.roles ?? []) } })).id;
       }
       // New partners are active. Language is a personal preference and the role (TASK-064) is
       // managed in the app: both are only set when the partner is created.
@@ -350,7 +412,7 @@ async function applySeed(
 
   // People
   for (const p of data.people) {
-    personIdByName.set(p.name, await upsertPersonByName(tx, p.name, p.active, p.roles, summary.people));
+    personIdByName.set(p.name, await upsertPersonByName(tx, p.name, p.active, p.roles, summary.people, roles));
   }
 
   // Lineups (created when missing; lines set only on a lineup without lines — the app owns them)

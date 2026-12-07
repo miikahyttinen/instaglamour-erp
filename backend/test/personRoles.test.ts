@@ -3,7 +3,7 @@
  * Synthetic data only; money is multiples of 10000 cents.
  */
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { CostType } from '../src/generated/prisma/enums.js';
+import type { CostType } from '../src/domain/enums.js';
 import { dateFromIso, todayIso } from '../src/domain/dates.js';
 import { loadEventCounts } from '../src/people/store.js';
 import { closeTestDb, resetDb, testDb } from './helpers.js';

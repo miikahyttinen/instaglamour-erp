@@ -3,12 +3,13 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { AppDeps } from '../app.js';
 import { todayIso } from '../domain/dates.js';
-import { COST_TYPES, DESCRIPTION_REQUIRED_TYPES, PARTNER_ONLY_TYPES, isMusicianRole, isPayable } from '../domain/enums.js';
+import { DESCRIPTION_REQUIRED_TYPES, PARTNER_ONLY_TYPES, isMusicianRole, isPayable, type CostType } from '../domain/enums.js';
 import { switchLoadIn } from '../domain/loadIn.js';
-import type { CostLine, CostType, Event, Prisma } from '../generated/prisma/client.js';
+import type { CostLine, Event, Prisma } from '../generated/prisma/client.js';
+import { assertTypesUsable, isUsableType } from '../musicianRoles/store.js';
 import { AppError, notFound, parseInput, validationError, type FieldCode } from '../http/errors.js';
 import { ACTIVE_PARTNER_WHERE } from '../partners/store.js';
-import { money, oneOf, optionalText } from '../events/schemas.js';
+import { money, optionalText } from '../events/schemas.js';
 import { toEventDetailDto } from '../events/serialize.js';
 import {
   assertNotDeleted,
@@ -25,7 +26,8 @@ import { loadFeeSettings } from './reference.js';
 type IdParams = { Params: { id: string } };
 
 const createBody = z.object({
-  type: oneOf(COST_TYPES),
+  /** A fixed type or an active musician role key (TASK-066; checked against the table below). */
+  type: z.string(),
   personId: z.string().nullable().optional(),
   description: optionalText(),
   budgetedCents: money,
@@ -80,6 +82,9 @@ export function costLineRoutes(app: FastifyInstance, deps: AppDeps): void {
   app.post<IdParams>('/api/events/:id/cost-lines', async (request) => {
     const me = request.requirePartner();
     const body = parseInput(createBody, request.body);
+    // TASK-066: a new line needs a fixed type or an active role (an input error, so before the 404;
+    // re-checked under a lock below).
+    if (!(await isUsableType(db, body.type))) throw validationError({ type: 'INVALID_VALUE' });
     const event = await requireEventDetail(db, request.params.id);
     assertNotDeleted(event);
 
@@ -94,6 +99,7 @@ export function costLineRoutes(app: FastifyInstance, deps: AppDeps): void {
     const latest = event.costLines.reduce((max, l) => Math.max(max, l.createdAt.getTime()), 0);
     const createdAt = new Date(Math.max(Date.now(), latest + 1));
     await inTransaction(db, async (tx) => {
+      await assertTypesUsable(tx, [body.type], () => 'type');
       const line = await tx.costLine.create({
         data: {
           createdAt,

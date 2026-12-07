@@ -41,6 +41,8 @@ const pick = (rows: Record<string, unknown>[], ...keys: string[]): unknown[][] =
 
 /** PO line breakdown with sound check and no VAT (legacy body, 30000 VOC fee). */
 const NO_EXTRAS = { baseCents: 30000, soundcheck: true, deductionCents: 0, vatCents: 0 };
+/** TASK-066: public PO lines carry the configured role's names. */
+const VOC_NAMES = { typeNameFi: 'Laulu', typeNameEn: 'Vocals' };
 
 const lineOf = (event: Json, type: string): Json => event.costLines.find((l: Json) => l.type === type);
 
@@ -238,6 +240,9 @@ describe('GET /api/public/freelancers/{token} (UC-033)', () => {
         eventEndDate: null,
         venue: 'Venue X',
         type: 'VOC',
+        // TASK-066: role names for the public page (configured roles only)
+        typeNameFi: 'Laulu',
+        typeNameEn: 'Vocals',
         description: null,
         amountCents: 30000,
         state: 'UPCOMING',
@@ -246,7 +251,15 @@ describe('GET /api/public/freelancers/{token} (UC-033)', () => {
         loadInDeductionAppliedCents: null,
       },
       expect.objectContaining({ costLineId: lineOf(played, 'VOC').id, eventStartDate: PAST, state: 'SELECTABLE', amountCents: 30000 }),
-      expect.objectContaining({ costLineId: extraLine.id, description: 'Role 1', type: 'OTHER_ROLE', state: 'SELECTABLE', amountCents: 10000 }),
+      expect.objectContaining({
+        costLineId: extraLine.id,
+        description: 'Role 1',
+        type: 'OTHER_ROLE',
+        typeNameFi: null,
+        typeNameEn: null,
+        state: 'SELECTABLE',
+        amountCents: 10000,
+      }),
       expect.objectContaining({ costLineId: lineOf(old, 'VOC').id, eventStartDate: '2025-12-01', state: 'PAID', amountCents: 40000 }),
     ]);
   });
@@ -292,6 +305,8 @@ describe('GET /api/public/freelancers/{token} (UC-033)', () => {
         'purchaseOrderNumber',
         'state',
         'type',
+        'typeNameEn',
+        'typeNameFi',
         'venue',
       ].sort(),
     );
@@ -299,7 +314,19 @@ describe('GET /api/public/freelancers/{token} (UC-033)', () => {
       ['createdAt', 'lines', 'number', 'paidAt', 'status', 'totalCents', 'vatLiable', 'vatRateBp'].sort(),
     );
     expect(Object.keys(v.purchaseOrders[0].lines[0]).sort()).toEqual(
-      ['amountCents', 'baseCents', 'deductionCents', 'description', 'eventStartDate', 'soundcheck', 'type', 'vatCents', 'venue'].sort(),
+      [
+        'amountCents',
+        'baseCents',
+        'deductionCents',
+        'description',
+        'eventStartDate',
+        'soundcheck',
+        'type',
+        'typeNameEn',
+        'typeNameFi',
+        'vatCents',
+        'venue',
+      ].sort(),
     );
   });
 
@@ -369,8 +396,8 @@ describe('POST /api/public/freelancers/{token}/purchase-orders (BR-114…BR-116)
       vatLiable: false,
       // Oldest event first; legacy body = no VAT, sound check on every line
       lines: [
-        { eventStartDate: PAST, venue: 'Venue X', type: 'VOC', description: null, amountCents: 30000, ...NO_EXTRAS },
-        { eventStartDate: PAST_2, venue: 'Venue X', type: 'VOC', description: null, amountCents: 30000, ...NO_EXTRAS },
+        { eventStartDate: PAST, venue: 'Venue X', type: 'VOC', ...VOC_NAMES, description: null, amountCents: 30000, ...NO_EXTRAS },
+        { eventStartDate: PAST_2, venue: 'Venue X', type: 'VOC', ...VOC_NAMES, description: null, amountCents: 30000, ...NO_EXTRAS },
       ],
     });
 

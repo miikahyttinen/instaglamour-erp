@@ -2,7 +2,7 @@
 import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadMyEvents, type MyEventDto } from '../src/events/myEvents.js';
-import type { CostType } from '../src/generated/prisma/client.js';
+import type { CostType } from '../src/domain/enums.js';
 import { closeTestDb, createPartner, login, resetDb, testApp, testDb } from './helpers.js';
 
 type Partner = Awaited<ReturnType<typeof createPartner>>;

@@ -6,11 +6,12 @@ import { isoFromDate } from '../domain/dates.js';
 import { notFound, parseInput, validationError } from '../http/errors.js';
 import { requiredText, yearString } from '../events/schemas.js';
 import { compareCostLines, costLinePurchaseOrderInclude, toCostLineDto } from '../events/serialize.js';
-import { isUuid, yearDateRange } from '../events/store.js';
+import { inTransaction, isUuid, yearDateRange } from '../events/store.js';
 import { currentSessionTokenHash } from '../auth/session.js';
 import { isAllowedEmail } from '../auth/allowedEmail.js';
 import { ACTIVE_PARTNER_WHERE, grantPartner, normalizeEmail, revokePartner } from '../partners/store.js';
-import { PARTNER_COLORS, PARTNER_ROLES, PERSON_ROLES, isPersonRole, normalizeRoles, type PersonRole } from '../domain/enums.js';
+import { PARTNER_COLORS, PARTNER_ROLES } from '../domain/enums.js';
+import { lockRolesForUse } from '../musicianRoles/store.js';
 import { toPersonDtoWithCount, toPersonDtos } from '../people/store.js';
 import { personInclude } from '../serializers.js';
 
@@ -23,16 +24,19 @@ const listQuery = z.object({
    * "partner" = role PARTNER, so an active accountant counts as `false`.
    */
   partner: z.enum(['true', 'false'], { message: 'INVALID_VALUE' }).optional(),
-  /** TASK-027: people whose roles include this role (person roles only: OTHER_ROLE → INVALID_VALUE). */
-  role: z.enum(PERSON_ROLES, { message: 'INVALID_VALUE' }).optional(),
+  /**
+   * TASK-027: people whose roles include this role. TASK-066: any existing musician role key, also an
+   * inactive one; anything else (incl. OTHER_ROLE) → INVALID_VALUE (checked against the table).
+   */
+  role: z.string({ message: 'INVALID_VALUE' }).optional(),
 });
 const createBody = z.object({ name: requiredText() });
 /**
- * A whole-list replacement: person-role codes (musician roles except OTHER_ROLE), no duplicates; any
- * problem → `roles: INVALID_VALUE`.
+ * A whole-list replacement: musician role keys (OTHER_ROLE is not a person role), no duplicates. Each
+ * key must be an active role, or one the person already has (TASK-066); any problem → `roles: INVALID_VALUE`.
  */
-const rolesInput = z.custom<PersonRole[]>(
-  (v) => Array.isArray(v) && v.every((r) => isPersonRole(r)) && new Set(v).size === v.length,
+const rolesInput = z.custom<string[]>(
+  (v) => Array.isArray(v) && v.every((r) => typeof r === 'string') && new Set(v).size === v.length,
   { message: 'INVALID_VALUE' },
 );
 const updateBody = z.object({
@@ -74,6 +78,9 @@ export function peopleRoutes(app: FastifyInstance, deps: AppDeps): void {
 
   app.get('/api/people', async (request) => {
     const { active, partner, role } = parseInput(listQuery, request.query);
+    if (role !== undefined && !(await db.musicianRole.findUnique({ where: { key: role }, select: { key: true } }))) {
+      throw validationError({ role: 'INVALID_VALUE' });
+    }
     const people = await db.person.findMany({
       where: {
         ...(active !== 'all' && { active: active === 'true' }),
@@ -99,16 +106,25 @@ export function peopleRoutes(app: FastifyInstance, deps: AppDeps): void {
     const person = await requirePerson(request.params.id);
     const warnings = body.name === undefined ? [] : await duplicateWarnings(body.name, person.id);
 
-    const data: { name?: string; active?: boolean; roles?: PersonRole[] } = {};
+    const data: { name?: string; active?: boolean; roles?: string[] } = {};
     if (body.name !== undefined && body.name !== person.name) data.name = body.name;
     if (body.active !== undefined && body.active !== person.active) data.active = body.active;
-    if (body.roles !== undefined) {
-      // Stored in MUSICIAN_ROLES order, so the same set in another order is a no-op. People have no
-      // change history, so a roles change is not logged (contract).
-      const roles = normalizeRoles(body.roles);
-      if (roles.join() !== normalizeRoles(person.roles).join()) data.roles = roles;
-    }
-    const updated = Object.keys(data).length > 0 ? await db.person.update({ where: { id: person.id }, data, include: personInclude }) : person;
+    const updated = await inTransaction(db, async (tx) => {
+      if (body.roles !== undefined) {
+        // TASK-066: adding a role needs an active one; a role the person already has may stay even
+        // if it has been made inactive since. The row locks keep the roles from being deleted meanwhile.
+        const roles = await lockRolesForUse(tx, body.roles);
+        const held = new Set(person.roles);
+        if (!body.roles.every((k) => roles.isActive(k) || (roles.has(k) && held.has(k)))) {
+          throw validationError({ roles: 'INVALID_VALUE' });
+        }
+        // A set: the same roles in another order are a no-op (stored in the configured order). People
+        // have no change history, so a roles change is not logged (contract).
+        const next = roles.sortKeys(body.roles);
+        if (next.length !== held.size || !next.every((k) => held.has(k))) data.roles = next;
+      }
+      return Object.keys(data).length > 0 ? tx.person.update({ where: { id: person.id }, data, include: personInclude }) : person;
+    });
     return { person: await toPersonDtoWithCount(db, updated), warnings };
   });
 

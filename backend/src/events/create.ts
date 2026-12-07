@@ -8,6 +8,7 @@ import { defaultCostLines, type LineupLineInput } from '../domain/costLines.js';
 import { dateFromIso } from '../domain/dates.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { parseInput, validationError, type FieldCode } from '../http/errors.js';
+import { assertTypesUsable, loadRoleCatalog } from '../musicianRoles/store.js';
 import { isActivePartner } from '../partners/store.js';
 import { flag, isoDate, logistics, LONG_TEXT_MAX, money, optionalText, requiredText, technicalSetup } from './schemas.js';
 import { isUuid, logHistory, type Tx } from './store.js';
@@ -65,6 +66,9 @@ export async function prepareEventCreate(db: Tx, rawBody: unknown): Promise<Prep
         name: lineup.name,
         lines: lineup.lines.map((l) => ({ type: l.type, description: l.description, defaultCents: l.defaultCents })),
       };
+      // TASK-066: the lineup's lines become new cost lines, so their musician roles must be active.
+      const roles = await loadRoleCatalog(db);
+      if (!template.lines.every((l) => roles.isUsableType(l.type))) fields.lineupTemplateId = 'INVALID_VALUE';
     } else {
       fields.lineupTemplateId = 'UNKNOWN_REFERENCE';
     }
@@ -93,6 +97,8 @@ export async function insertEvent(
   options: { partnerId: string; offerId?: string },
 ): Promise<string> {
   const { input, template } = event;
+  // TASK-066: re-checked under the role row locks (a role hidden or deleted since prepareEventCreate).
+  if (template) await assertTypesUsable(tx, template.lines.map((l) => l.type), () => 'lineupTemplateId');
   const lines = defaultCostLines({
     lineupLines: template?.lines ?? null,
     sellerPersonId: event.sellerPersonId,

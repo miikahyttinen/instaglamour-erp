@@ -5,7 +5,7 @@
  */
 import path from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { COST_TYPES, MUSICIAN_ROLES, PERSON_ROLES } from '../src/domain/enums.js';
+import { PERSON_ROLES_BEFORE_TASK066 } from './legacyCostTypes.js';
 import { loadSeed, readSeedFile } from '../seed/load.js';
 import { validateSeed } from '../seed/schema.js';
 import { closeTestDb, resetDb, testDb } from './helpers.js';
@@ -25,18 +25,14 @@ afterAll(closeTestDb);
 type Line = { id: string; type: string; personId: string | null; budgetedCents: number };
 
 describe('VOC_KEYS role', () => {
-  it('is placed right after BACKING_VOC in the app lists and in the migrated database enum', async () => {
-    for (const list of [PERSON_ROLES, MUSICIAN_ROLES, COST_TYPES] as readonly (readonly string[])[]) {
-      expect(list.indexOf('VOC_KEYS')).toBe(list.indexOf('BACKING_VOC') + 1);
-    }
-    const rows = await testDb().$queryRawUnsafe<{ v: string }[]>(
-      `SELECT e.enumlabel AS v FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid
-       WHERE t.typname = 'CostType' AND t.typnamespace = current_schema()::regnamespace ORDER BY e.enumsortorder`,
-    );
-    expect(rows.map((r) => r.v)).toEqual([...COST_TYPES]);
+  it('is placed right after BACKING_VOC in the configured roles (TASK-066: roles are data)', async () => {
+    const roles = await testDb().musicianRole.findMany({ orderBy: { sortOrder: 'asc' } });
+    const keys = roles.map((r) => r.key);
+    expect(keys).toEqual([...PERSON_ROLES_BEFORE_TASK066]);
+    expect(keys.indexOf('VOC_KEYS')).toBe(keys.indexOf('BACKING_VOC') + 1);
   });
 
-  it('is accepted in person roles (stored in MUSICIAN_ROLES order) and by the role filter', async () => {
+  it('is accepted in person roles (stored in the configured role order) and by the role filter', async () => {
     const { p1, p2 } = s.world;
     const res = await call(s, 'PATCH', `/api/people/${p1.id}`, { roles: ['KEYS', 'VOC_KEYS', 'VOC', 'BACKING_VOC'] });
     expect(res.statusCode).toBe(200);

@@ -2,7 +2,8 @@ import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadSeed, readSeedFile } from '../seed/load.js';
-import { EXPENSE_CATEGORIES, INTERNAL_ROLES, LOGISTICS, MUSICIAN_ROLES, TECHNICAL_SETUPS } from '../src/domain/enums.js';
+import { EXPENSE_CATEGORIES, INTERNAL_ROLES, LOGISTICS, TECHNICAL_SETUPS } from '../src/domain/enums.js';
+import { PERSON_ROLES_BEFORE_TASK066 } from './legacyCostTypes.js';
 import { closeTestDb, login, resetDb, testApp, testDb } from './helpers.js';
 
 const exampleSeed = path.resolve(import.meta.dirname, '../seed/seed.example.json');
@@ -27,8 +28,12 @@ describe('GET /api/reference', () => {
     const body = res.json();
 
     expect(Object.keys(body).sort()).toEqual(
-      ['budgetCategories', 'costTypes', 'lineupTemplates', 'logistics', 'partners', 'settings', 'technicalSetups'].sort(),
+      ['budgetCategories', 'costTypes', 'lineupTemplates', 'logistics', 'musicianRoles', 'partners', 'settings', 'technicalSetups'].sort(),
     );
+    // TASK-066: all configured roles, in order, with the migration's names
+    expect(body.musicianRoles).toHaveLength(13);
+    expect(body.musicianRoles[0]).toEqual({ key: 'VOC', nameFi: 'Laulu', nameEn: 'Vocals', sortOrder: 0, active: true });
+    expect(body.musicianRoles.map((r: { key: string }) => r.key)).toEqual([...PERSON_ROLES_BEFORE_TASK066]);
 
     // Every sign-in user, accountants included (TASK-064).
     expect(body.partners).toHaveLength(6);
@@ -71,8 +76,8 @@ describe('GET /api/reference', () => {
     expect(body.settings).toEqual({ loadInDeductionCents: 1000 });
 
     expect(body.costTypes).toEqual({
-      musicianRoles: [...MUSICIAN_ROLES],
-      personRoles: MUSICIAN_ROLES.filter((r) => r !== 'OTHER_ROLE'),
+      musicianRoles: [...PERSON_ROLES_BEFORE_TASK066, 'OTHER_ROLE'],
+      personRoles: [...PERSON_ROLES_BEFORE_TASK066],
       internalRoles: ['OFFICE', 'SALES', 'PRODUCTION'],
       expenseCategories: [...EXPENSE_CATEGORIES],
     });

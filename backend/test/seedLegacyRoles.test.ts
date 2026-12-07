@@ -7,6 +7,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { loadSeed } from '../seed/load.js';
 import { validateSeed } from '../seed/schema.js';
 import { closeTestDb, resetDb, testDb } from './helpers.js';
+import { PERSON_ROLES_BEFORE_TASK066 } from './legacyCostTypes.js';
 
 const line = (type: string, person?: string) => ({ type, ...(person ? { person } : {}), budgetedCents: 10000 });
 
@@ -106,7 +107,8 @@ describe('validateSeed with removed role codes', () => {
     const doc = oldStyleDoc();
     doc.people[0]!.roles = ['HORN_2', 'HORN_2'];
     doc.people[1]!.roles = ['HORN_3'];
-    const result = validateSeed(doc);
+    // TASK-066: unknown role keys are found against the roles in the database.
+    const result = validateSeed(doc, { roleKeys: new Set(PERSON_ROLES_BEFORE_TASK066) });
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.errors.some((e) => e.startsWith('people.0.roles'))).toBe(true);

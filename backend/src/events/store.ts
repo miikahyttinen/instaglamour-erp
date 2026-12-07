@@ -1,7 +1,7 @@
 /** Event data access shared by the event, cost line and invoice row routes (and the year page). */
 import type { Db } from '../db.js';
 import { dateFromIso, isoFromDate } from '../domain/dates.js';
-import { isMusicianRole, MUSICIAN_ROLES } from '../domain/enums.js';
+import { isMusicianRole, NON_MUSICIAN_TYPES } from '../domain/enums.js';
 import { yearEventSummary, type YearEventSummary } from '../domain/eventEconomics.js';
 import { producerCounts, type ProducerCounts } from '../domain/producerCounts.js';
 import type { EventHistoryType, Prisma } from '../generated/prisma/client.js';
@@ -114,7 +114,7 @@ export async function doubleBookingWarnings(
   const lines = await db.costLine.findMany({
     where: {
       personId: { in: personIds },
-      type: { in: [...MUSICIAN_ROLES] },
+      type: { notIn: [...NON_MUSICIAN_TYPES] },
       eventId: { not: input.eventId },
       event: {
         status: 'SOLD',

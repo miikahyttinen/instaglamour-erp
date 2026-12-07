@@ -3,9 +3,9 @@
  * upcoming SOLD, non-deleted events where they are the producer or play a musician role.
  */
 import { dateFromIso, isoFromDate } from '../domain/dates.js';
-import { isMusicianRole, MUSICIAN_ROLES } from '../domain/enums.js';
+import { isMusicianRole, NON_MUSICIAN_TYPES, OTHER_ROLE, type CostType } from '../domain/enums.js';
 import { isNotFullyStaffed } from '../domain/eventEconomics.js';
-import type { CostType, Prisma } from '../generated/prisma/client.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { compareCostLines } from './serialize.js';
 import type { Tx } from './store.js';
 
@@ -30,7 +30,7 @@ export async function loadMyEvents(
   const { partnerId, personId } = me;
   const involvement: Prisma.EventWhereInput[] = [{ producerId: partnerId }];
   // A partner with no linked person only gets producer gigs.
-  if (personId) involvement.push({ costLines: { some: { personId, type: { in: [...MUSICIAN_ROLES] } } } });
+  if (personId) involvement.push({ costLines: { some: { personId, type: { notIn: [...NON_MUSICIAN_TYPES] } } } });
 
   const events = await db.event.findMany({
     where: { status: 'SOLD', deletedAt: null, startDate: { gte: dateFromIso(today) }, OR: involvement },
@@ -47,7 +47,7 @@ export async function loadMyEvents(
         roles.push({
           kind: 'MUSICIAN',
           type: line.type,
-          description: line.type === 'OTHER_ROLE' ? line.description : null,
+          description: line.type === OTHER_ROLE ? line.description : null,
         });
       }
     }

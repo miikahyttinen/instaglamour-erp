@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { AppDeps } from '../app.js';
 import { dateFromIso, isoFromDate, todayIso } from '../domain/dates.js';
 import { eventEconomics, isNotFullyStaffed, isPlayed } from '../domain/eventEconomics.js';
-import type { CostType, Prisma } from '../generated/prisma/client.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { AppError, notFound, parseInput, validationError, type FieldCode } from '../http/errors.js';
 import { isActivePartner } from '../partners/store.js';
 import {
@@ -215,7 +215,7 @@ export function eventRoutes(app: FastifyInstance, deps: AppDeps): void {
 
     // BR-027: the old seller's (producer's) unpaid SALES (PRODUCTION) lines move to the new one.
     const moves: { ids: string[]; personId: string }[] = [];
-    const roleChanges: [CostType, string, string | undefined][] = [
+    const roleChanges: ['SALES' | 'PRODUCTION', string, string | undefined][] = [
       ['SALES', event.sellerId, body.sellerId],
       ['PRODUCTION', event.producerId, body.producerId],
     ];

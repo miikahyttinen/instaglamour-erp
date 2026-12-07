@@ -8,6 +8,8 @@ import type { AppDeps } from '../app.js';
 import { AppError, notFound, validationError } from '../http/errors.js';
 import { inTransaction, isUuid } from '../events/store.js';
 import {
+  assertLineupLineTypes,
+  assertLineupLineTypesKnown,
   findLineupByName,
   lineupCreateBody,
   lineupInclude,
@@ -47,10 +49,13 @@ export function lineupTemplateRoutes(app: FastifyInstance, deps: AppDeps): void 
 
   app.post('/api/lineup-templates', async (request, reply) => {
     const body = parseLineupBody(lineupCreateBody, request.body);
+    await assertLineupLineTypesKnown(db, body.lines ?? []);
     const created = await asDuplicateError(() =>
       inTransaction(db, async (tx) => {
         await lockLineupNames(tx);
         if (await findLineupByName(tx, body.name)) throw duplicateName();
+        // TASK-066: every line is a new use: musician roles must be active.
+        await assertLineupLineTypes(tx, body.lines ?? [], []);
         const lineup = await tx.lineupTemplate.create({ data: { name: body.name, active: true } });
         await replaceLineupLines(tx, lineup.id, body.lines ?? []);
         return tx.lineupTemplate.findUniqueOrThrow({ where: { id: lineup.id }, include: lineupInclude });
@@ -62,6 +67,7 @@ export function lineupTemplateRoutes(app: FastifyInstance, deps: AppDeps): void 
   app.patch<IdParams>('/api/lineup-templates/:id', async (request) => {
     const { id } = request.params;
     const body = parseLineupBody(lineupPatchBody, request.body);
+    if (body.lines !== undefined) await assertLineupLineTypesKnown(db, body.lines);
     if (!isUuid(id)) throw lineupNotFound();
     const updated = await asDuplicateError(() =>
       inTransaction(db, async (tx) => {
@@ -70,6 +76,11 @@ export function lineupTemplateRoutes(app: FastifyInstance, deps: AppDeps): void 
         if (!lineup) throw lineupNotFound();
         if (body.name !== undefined && body.name !== lineup.name && (await findLineupByName(tx, body.name, id))) {
           throw duplicateName();
+        }
+        if (body.lines !== undefined) {
+          // TASK-066: inactive roles only where the lineup already has them.
+          const existing = await tx.lineupLine.findMany({ where: { templateId: id }, select: { type: true } });
+          await assertLineupLineTypes(tx, body.lines, existing);
         }
         const data = {
           ...(body.name !== undefined && body.name !== lineup.name && { name: body.name }),
