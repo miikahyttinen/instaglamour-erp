@@ -5,7 +5,7 @@ import { PARTNER_COLORS, type PartnerColor } from '../../api/enums';
 import type { Person } from '../../api/types';
 import { InlineAnnouncer, InlineStateIcon, useInlineSave } from '../../components/inline';
 import { PartnerBadge } from '../../components/PartnerBadge';
-import { partnerBadgeClass } from '../../components/partnerBadgeClass';
+import { fixedPartnerColor, partnerBadgeClass } from '../../components/partnerBadgeClass';
 import { usePatchPartnerColor } from './queries';
 
 /** Swatch values: the eight colours, then "none" (neutral grey). */
@@ -39,6 +39,10 @@ export function PartnerColorField({ person, isMe, disabled }: Props) {
   });
   const error = state.status === 'error' ? state.error : null;
   const label = t('people.partnerColor.label');
+  // A colour fixed in code for this first name wins over the stored one (owner decision
+  // 2026-12-07): the picker still saves, the preview and every badge show the fixed colour.
+  const fixed = fixedPartnerColor(person.name);
+  const fixedId = `${id}-fixed`;
   const nameOf = (color: PartnerColor | null) =>
     color ? t(`people.partnerColor.colors.${color}`) : t('people.partnerColor.none');
 
@@ -48,7 +52,7 @@ export function PartnerColorField({ person, isMe, disabled }: Props) {
         .filter(Boolean)
         .join(' ')}
       aria-invalid={error ? true : undefined}
-      aria-describedby={[error ? errorId : null, hintId].filter(Boolean).join(' ')}
+      aria-describedby={[error ? errorId : null, fixed ? fixedId : null, hintId].filter(Boolean).join(' ')}
       disabled={disabled}
       onKeyDown={(e) => {
         if (e.key === 'Escape' && state.status === 'error') {
@@ -86,9 +90,14 @@ export function PartnerColorField({ person, isMe, disabled }: Props) {
         </div>
         <p className="partner-color-preview">
           <span className="visually-hidden">{t('people.partnerColor.preview')}: </span>
-          <PartnerBadge color={state.draft}>{person.name}</PartnerBadge>
+          <PartnerBadge color={fixed ?? state.draft}>{person.name}</PartnerBadge>
         </p>
       </div>
+      {fixed && (
+        <p id={fixedId} className="small field-hint partner-color-fixed">
+          {t('people.partnerColor.fixed')}
+        </p>
+      )}
       <p id={hintId} className="muted small field-hint">
         {t('people.partnerColor.hint')}
       </p>

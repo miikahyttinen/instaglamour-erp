@@ -100,6 +100,7 @@ export const fi = {
       label: 'Väri',
       hint: 'Nimi näkyy tämän värisenä merkkinä kaikkialla sovelluksessa.',
       preview: 'Esikatselu',
+      fixed: 'Väri on määritetty koodissa',
       none: 'Ei väriä (harmaa)',
       colors: {
         RED: 'Punainen',
@@ -210,6 +211,7 @@ export const en: typeof fi = {
       label: 'Colour',
       hint: 'The name is shown as a badge in this colour everywhere in the app.',
       preview: 'Preview',
+      fixed: 'Colour is set in code',
       none: 'No colour (grey)',
       colors: {
         RED: 'Red',

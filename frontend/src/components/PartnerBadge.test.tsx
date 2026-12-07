@@ -11,7 +11,8 @@ import { partnerToken, partnerTokensToText, splitPartnerTokens } from '../lib/pa
 import { createQueryClient } from '../queryClient';
 import { referenceKey } from '../reference/useReference';
 import { PartnerBadge, PartnerRef, PersonName, TextWithPartners } from './PartnerBadge';
-import { partnerBadgeClass, partnerSelectClass } from './partnerBadgeClass';
+import { fixedPartnerColor, partnerBadgeClass, partnerColorOf, partnerSelectClass } from './partnerBadgeClass';
+import { PARTNER_NAME_COLORS } from './partnerColors';
 
 const partner = (id: string, name: string, color: Partner['color']): Partner => ({
   id,
@@ -102,6 +103,34 @@ describe('PartnerBadge', () => {
     expect(partnerTokensToText(`${partnerToken('zz')} x`, PARTNERS)).toBe('– x');
     expect(splitPartnerTokens('plain')).toEqual(['plain']);
     expect(splitPartnerTokens(`${partnerToken('pa')}!`)).toEqual([{ partnerId: 'pa' }, '!']);
+  });
+});
+
+describe('colours fixed in code (owner decision 2026-12-07)', () => {
+  // Synthetic injected map: the committed map's real names never appear in tests (BR-090).
+  const MAP = { partner: 'RED', person: 'TEAL' } as const;
+
+  it('first word of the name, case-insensitive; map → stored colour → grey', () => {
+    expect(fixedPartnerColor('Partner A', MAP)).toBe('RED');
+    expect(fixedPartnerColor('  PARTNER   b ', MAP)).toBe('RED');
+    expect(fixedPartnerColor('Venue Partner', MAP)).toBeNull();
+    expect(fixedPartnerColor('', MAP)).toBeNull();
+    expect(fixedPartnerColor('toString', MAP)).toBeNull();
+    expect(partnerColorOf({ name: 'Partner A', color: 'BLUE' }, MAP)).toBe('RED');
+    expect(partnerColorOf({ name: 'Other A', color: 'BLUE' }, MAP)).toBe('BLUE');
+    expect(partnerColorOf({ name: 'Other A', color: null }, MAP)).toBeNull();
+    expect(partnerColorOf({ name: 'Other A' }, MAP)).toBeNull();
+    expect(partnerColorOf(undefined, MAP)).toBeNull();
+  });
+
+  it('the committed map: lower-case single first names → valid colours; synthetic names do not match', () => {
+    for (const [name, color] of Object.entries(PARTNER_NAME_COLORS)) {
+      expect(name).toMatch(/^\p{Ll}+$/u);
+      expect(PARTNER_COLORS).toContain(color);
+    }
+    for (const name of ['Partner A', 'Partner B', 'Partner C', 'Accountant A', 'Person 1']) {
+      expect(fixedPartnerColor(name)).toBeNull();
+    }
   });
 });
 

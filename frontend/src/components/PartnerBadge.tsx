@@ -3,7 +3,7 @@ import type { PartnerColor } from '../api/enums';
 import type { Id, Partner, Person } from '../api/types';
 import { splitPartnerTokens } from '../lib/partnerTokens';
 import { usePartner, useReference } from '../reference/useReference';
-import { partnerBadgeClass, partnerById } from './partnerBadgeClass';
+import { partnerBadgeClass, partnerById, partnerColorOf } from './partnerBadgeClass';
 
 export interface PartnerBadgeProps {
   /** The partner's name (or other content, e.g. a link with the name). */
@@ -42,7 +42,7 @@ export interface PartnerBadgeOfProps {
 export function PartnerBadgeOf({ partner, fallback = '–', className }: PartnerBadgeOfProps) {
   if (!partner) return <>{fallback}</>;
   return (
-    <PartnerBadge color={partner.color} className={className}>
+    <PartnerBadge color={partnerColorOf(partner)} className={className}>
       {partner.name}
     </PartnerBadge>
   );
@@ -76,7 +76,7 @@ export function PersonName({ person, children, className }: PersonNameProps) {
   const content = children ?? person.name;
   if (!person.partner) return <>{content}</>;
   return (
-    <PartnerBadge color={person.partner.color} className={className}>
+    <PartnerBadge color={partnerColorOf({ name: person.name, color: person.partner.color })} className={className}>
       {content}
     </PartnerBadge>
   );

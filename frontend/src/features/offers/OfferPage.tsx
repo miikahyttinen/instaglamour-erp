@@ -26,7 +26,7 @@ import { apiErrorMessage } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
 import { formatDateTime, formatDateWithWeekday } from '../../lib/format';
 import { partnerOptions } from '../../reference/partners';
-import { partnerById, partnerSelectClass } from '../../components/partnerBadgeClass';
+import { partnerById, partnerColorOf, partnerSelectClass } from '../../components/partnerBadgeClass';
 import { useReference } from '../../reference/useReference';
 import { InlineClientSelect } from '../clients/ClientSelect';
 import { ConvertDialog } from './ConvertDialog';
@@ -322,7 +322,7 @@ function OfferDetailFields({ offer, readOnly }: { offer: OfferDetail; readOnly: 
           onSave={(city) => patch({ city })}
         />
         <InlineSelect
-          className={partnerSelectClass(partnerById(reference?.partners, offer.sellerId)?.color)}
+          className={partnerSelectClass(partnerColorOf(partnerById(reference?.partners, offer.sellerId)))}
           label={t('offer.fields.seller')}
           value={offer.sellerId}
           field="sellerId"
