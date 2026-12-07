@@ -786,7 +786,14 @@ No API change. UI only, **Keikat** (`/events`) and **Tarjoukset** (`/offers`) li
 - Ctrl/Cmd-click or middle-click on the row opens the item in a new tab. No navigation when the user has selected text in the row (drag-select). Pointer cursor + existing hover style on rows. Keyboard: the item's name link stays the keyboard way in (rows do not become extra tab stops).
 - Deleted view: rows open the (read-only) item the same way.
 
+## Compact partner badges and selects (owner request 2026-12-07)
+No API change. UI only:
+- **Badge shows the first name only** (first word of the person's name), full name in a tooltip (`title`) and in the accessible name. **Fixed size:** every badge has the same height (22 px) and the same width (one token, `--partner-badge-width`, wide enough for typical first names, ~9 characters); a longer first name is cut with "…". Text centred.
+- Exception: the **people list and person page** keep the full name (auto width), since there the name is the row's identity.
+- **Partner selects** (event page, offer page, task owner, Keikat/Tarjoukset lists): compact — same height as the badge (22–24 px), same font size, first name only in the closed state, fixed width = badge width + a small chevron, smaller padding. The open option list may still show full names. Rows in the lists return to normal row height.
+
 ## Change log
+- 2026-12-07 – Compact partner badges (first name, fixed size) and compact partner selects (PM, UI only)
 - 2026-12-07 – Whole-row click opens the event/offer in the Keikat and Tarjoukset lists (PM, UI only)
 - 2026-12-07 – Seller/producer inline selects in the Keikat and Tarjoukset lists; producer counts caption removed (PM, UI only)
 - 2026-12-07 – Partner colour badges: Partner.color, PATCH /api/people/{id}/partner (PM)
