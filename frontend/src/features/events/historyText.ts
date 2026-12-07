@@ -11,12 +11,18 @@ import type {
 } from '../../api/types';
 import { costTypeLabel, eventHistoryTypeLabel } from '../../i18n/labels';
 import { formatDateRange, formatMoney } from '../../lib/format';
+import { partnerToken } from '../../lib/partnerTokens';
 
 export interface HistoryContext {
   partners: Partner[] | undefined;
   people: Person[] | undefined;
   /** Active clients (a deleted client shows as –). */
   clients?: ClientListItem[] | undefined;
+  /**
+   * Partner values as tokens (`partnerToken`) for the UI to draw as badges (`TextWithPartners`);
+   * false / missing = plain names.
+   */
+  partnerBadges?: boolean;
 }
 
 export type HistoryFilter = 'all' | 'status' | 'details' | 'costs';
@@ -77,6 +83,7 @@ export function formatValue(
   if (value === null || value === undefined || value === '') return '–';
   if (MONEY_FIELDS.has(field) && typeof value === 'number') return formatMoney(value, lang);
   if (PARTNER_FIELDS.has(field) && typeof value === 'string') {
+    if (ctx.partnerBadges) return partnerToken(value);
     return ctx.partners?.find((p) => p.id === value)?.name ?? '–';
   }
   if (field === 'clientId' && typeof value === 'string') {

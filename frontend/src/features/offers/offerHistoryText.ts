@@ -3,10 +3,13 @@ import type { Language, OfferDisposition, OfferEventType, OfferSource } from '..
 import type { ClientListItem, OfferEvent, Partner } from '../../api/types';
 import { offerDispositionLabel, offerEventTypeLabel, offerSourceLabel } from '../../i18n/labels';
 import { formatDate, formatMoney } from '../../lib/format';
+import { partnerToken } from '../../lib/partnerTokens';
 
 export interface Ctx {
   partners: Partner[] | undefined;
   clients: ClientListItem[] | undefined;
+  /** Seller values as tokens for badges (`TextWithPartners`); false / missing = plain names. */
+  partnerBadges?: boolean;
 }
 
 /** Human-readable value of a changed offer field (BR-103). */
@@ -20,6 +23,7 @@ export function formatOfferValue(t: TFunction, lang: Language, field: string, va
     case 'eventDate':
       return formatDate(String(value), lang);
     case 'sellerId':
+      if (ctx.partnerBadges && typeof value === 'string') return partnerToken(value);
       return ctx.partners?.find((p) => p.id === value)?.name ?? '–';
     case 'clientId':
       return ctx.clients?.find((c) => c.id === value)?.name ?? '–';

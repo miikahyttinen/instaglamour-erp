@@ -89,7 +89,10 @@ describe('settings: parameters tab', () => {
     await waitFor(() =>
       expect(patches).toEqual([{ url: '/api/settings/parameters/fees.load_in_deduction', body: { value: 2550 } }]),
     );
-    expect(await screen.findByText(/^Muutettu .+ · Partner A$/)).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector('.parameter-changed')).toHaveTextContent(/^Muutettu .+ · Partner A$/));
+    // The partner is a badge in its colour (api-contract "Partner colour badges").
+    const changed = document.querySelector<HTMLElement>('.parameter-changed')!;
+    expect(within(changed).getByText('Partner A')).toHaveClass('partner-badge', 'partner-badge-blue');
     expect(field).toHaveValue('25,50');
     expect(db.reference.settings.loadInDeductionCents).toBe(2550);
     await waitFor(() =>

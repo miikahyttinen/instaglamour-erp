@@ -13,8 +13,10 @@ import { Notice as NoticeMessage } from '../../components/Notice';
 import { StatusTag } from '../../components/StatusTag';
 import { allowedEmailDomain } from '../../config';
 import { apiErrorMessage } from '../../i18n/labels';
+import { isAccountant } from '../../reference/partners';
 import type { Notice } from './Notices';
 import { checkPartnerEmail, EMAIL_MAX, hasSignIn, isAccountantPerson } from './partnerRules';
+import { PartnerColorField } from './PartnerColorField';
 import { useRemovePartner, useSetPartner } from './queries';
 
 /** "Osakas" tag for the people list and the person page header. */
@@ -146,6 +148,10 @@ export function PartnerStatus({ person, onNotice }: Props) {
           onSave={(next) => setPartner.mutateAsync({ id: person.id, email: person.partner!.email, role: next })}
         />
       )}
+
+      {/* Badge colour of any partner record (active or removed, partner or accountant). The PATCH is
+          not allowed for accountants, who can't open this page anyway. */}
+      {person.partner && !isAccountant(me) && <PartnerColorField person={person} isMe={isMe} />}
 
       {dialog === 'grant' && (
         <GrantDialog

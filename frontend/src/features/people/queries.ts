@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { rootKeys } from '../../api/cache';
 import { peopleApi } from '../../api/endpoints';
-import type { MusicianRole, PartnerRole } from '../../api/enums';
+import type { MusicianRole, PartnerColor, PartnerRole } from '../../api/enums';
 import type { Id, PeopleActiveFilter, PeoplePartnerFilter, PersonUpdate } from '../../api/types';
 import { meKey } from '../../auth/useMe';
 import { referenceKey } from '../../reference/useReference';
@@ -85,5 +85,17 @@ export function useRemovePartner() {
   return useMutation({
     mutationFn: (id: Id) => peopleApi.removePartner(id),
     onSuccess: (person) => invalidate(person.id, false),
+  });
+}
+
+/**
+ * PATCH /api/people/{id}/partner: the partner's badge colour (api-contract "Partner colour
+ * badges"). Refreshes the people lists, the reference partners (every badge) and `me` for one's own.
+ */
+export function usePatchPartnerColor(isMe: boolean) {
+  const invalidate = usePartnerInvalidation();
+  return useMutation({
+    mutationFn: ({ id, color }: { id: Id; color: PartnerColor | null }) => peopleApi.patchPartner(id, { color }),
+    onSuccess: (person) => invalidate(person.id, isMe),
   });
 }

@@ -279,7 +279,10 @@ describe('event page (UC-004, UC-007)', () => {
     expect(total('Lähettämättä')).toHaveTextContent(/400,00\s€/);
     // A row added by hand has no "automaattinen" hint.
     expect(within(row).queryByText('automaattinen')).not.toBeInTheDocument();
-    expect(within(row).getByText(new RegExp(`^${partnerA().name} \\d+\\.\\d+\\.\\d{4} klo `))).toBeInTheDocument();
+    // Who / when: the partner as a badge (api-contract "Partner colour badges").
+    const changed = row.querySelector('.invoice-row-changed')!;
+    expect(changed).toHaveTextContent(new RegExp(`^${partnerA().name} \\d+\\.\\d+\\.\\d{4} klo `));
+    expect(within(changed as HTMLElement).getByText(partnerA().name)).toHaveClass('partner-badge');
     await waitFor(() => expect(historyItems()[0]).toHaveTextContent(/Laskurivi lisätty.*Ennakko · 400,00\s€ · Lähettämättä/));
 
     // Status → Lähetetty: green; sent total follows, Laskuttamatta = total − sent.
@@ -393,7 +396,7 @@ describe('event page (UC-004, UC-007)', () => {
     expect(within(row).getByText('Lähetetty', { selector: '.tag' })).toHaveClass('tag-ok');
     expect(within(row).queryByRole('combobox')).not.toBeInTheDocument();
     expect(within(row).queryByRole('button')).not.toBeInTheDocument();
-    expect(within(row).getByText(new RegExp(`^${partnerA().name} 2\\.6\\.2030 klo `))).toBeInTheDocument();
+    expect(row.querySelector('.invoice-row-changed')).toHaveTextContent(new RegExp(`^${partnerA().name} 2\\.6\\.2030 klo `));
     expect(card.queryByRole('button', { name: '+ Lisää laskurivi' })).not.toBeInTheDocument();
     expect(card.getByRole('group', { name: 'Laskuttamatta' })).toHaveTextContent(/0,00\s€/);
   });

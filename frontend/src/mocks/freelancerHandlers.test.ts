@@ -278,6 +278,7 @@ describe('public freelancer mock', () => {
       selectedYear: 2026,
       active: true,
       role: 'PARTNER',
+      color: null,
     });
     const link = await fetch(`${base}/people/${fx.person.id}/freelancer-link`);
     expect(link.status).toBe(409);

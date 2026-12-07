@@ -13,6 +13,7 @@ import type {
   InvoiceState,
   Language,
   MusicianRole,
+  PartnerColor,
   PartnerRole,
   ExpenseCategory,
   OfferDisposition,
@@ -77,6 +78,11 @@ export interface Partner {
    * offered as seller / producer / task owner (api-contract "Accountant role").
    */
   role: PartnerRole;
+  /**
+   * Badge colour (api-contract "Partner colour badges"); null = neutral grey. Per-partner data,
+   * never derived from the name (BR-090). Missing (older backend) is treated as null.
+   */
+  color: PartnerColor | null;
 }
 
 /** Partner status of a person (UC-032). */
@@ -86,6 +92,8 @@ export interface PersonPartner {
   email: string;
   active: boolean;
   role: PartnerRole;
+  /** Badge colour (same as Partner.color); null = neutral grey. */
+  color: PartnerColor | null;
 }
 
 export interface Person {
@@ -634,6 +642,11 @@ export interface CostLinePayRequest {
 export type PeopleActiveFilter = 'true' | 'false' | 'all';
 /** `?partner=` of GET /api/people (UC-032); undefined = not sent (everyone). */
 export type PeoplePartnerFilter = 'true' | 'false';
+
+/** PATCH /api/people/{id}/partner (api-contract "Partner colour badges"). */
+export interface PersonPartnerPatch {
+  color: PartnerColor | null;
+}
 
 /** PUT /api/people/{id}/partner */
 export interface PersonPartnerUpdate {

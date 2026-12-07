@@ -2,12 +2,22 @@
 // live in the event mock store (db.events.people) so the event pickers and the people register share
 // one list; `person.partner` is derived from db.partners (linked by personId).
 import { http, HttpResponse } from 'msw';
-import { isMusicianRole, PARTNER_ROLES, PERSON_ROLES, type FieldCode, type MusicianRole, type PartnerRole } from '../api/enums';
+import {
+  isMusicianRole,
+  PARTNER_COLORS,
+  PARTNER_ROLES,
+  PERSON_ROLES,
+  type FieldCode,
+  type MusicianRole,
+  type PartnerColor,
+  type PartnerRole,
+} from '../api/enums';
 import type {
   Person,
   PersonCostLine,
   PersonCostLinesResponse,
   PersonCreate,
+  PersonPartnerPatch,
   PersonPartnerUpdate,
   PersonUpdate,
   PersonWithWarnings,
@@ -92,7 +102,7 @@ function toPerson(stored: MockPerson): Person {
     ...stored,
     roles: [...stored.roles],
     partner: partner
-      ? { id: partner.id, email: partner.email, active: partner.active, role: partner.role }
+      ? { id: partner.id, email: partner.email, active: partner.active, role: partner.role, color: partner.color }
       : null,
     eventCount: eventCountOf(stored.id),
   };
@@ -114,6 +124,13 @@ function checkPartnerEmail(value: unknown, personId: string): { email?: string; 
 function checkRole(value: unknown): { role?: PartnerRole; error?: FieldCode } {
   if (value === undefined || value === null) return { role: 'PARTNER' };
   return (PARTNER_ROLES as readonly unknown[]).includes(value) ? { role: value as PartnerRole } : { error: 'INVALID_VALUE' };
+}
+
+/** `color` of PATCH …/partner: one of PARTNER_COLORS or null; missing → REQUIRED, other → INVALID_VALUE. */
+function checkColor(value: unknown): { color?: PartnerColor | null; error?: FieldCode } {
+  if (value === undefined) return { error: 'REQUIRED' };
+  if (value === null) return { color: null };
+  return (PARTNER_COLORS as readonly unknown[]).includes(value) ? { color: value as PartnerColor } : { error: 'INVALID_VALUE' };
 }
 
 /** Active PARTNER-role partners (LAST_PARTNER counts only these). */
@@ -227,8 +244,23 @@ export const peopleHandlers = [
         selectedYear: new Date().getFullYear(),
         active: true,
         role,
+        color: null,
       });
     }
+    return HttpResponse.json(toPerson(person));
+  }),
+
+  // Partner badge colour (api-contract "Partner colour badges"): any partner record, active or not;
+  // no uniqueness. Accountant sessions get 403 from accountantGuard.ts before this runs.
+  http.patch('/api/people/:id/partner', async ({ request, params }) => {
+    if (!currentPartner()) return unauthenticated();
+    const body = await readJson<PersonPartnerPatch>(request);
+    const { color, error } = checkColor(body.color);
+    if (error || color === undefined) return validationError({ color: error ?? 'INVALID_VALUE' });
+    const person = findPerson(params.id);
+    const partner = person && partnerOf(person.id);
+    if (!person || !partner) return notFound();
+    partner.color = color;
     return HttpResponse.json(toPerson(person));
   }),
 

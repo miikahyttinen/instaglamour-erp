@@ -48,7 +48,8 @@
   --doc-max: 880px; /* reading width of customer documents (public offer page) */
 
   /* Shape */
-  --radius: 2px; /* maximum radius anywhere */
+  --radius: 2px; /* maximum radius anywhere, except partner badges */
+  --radius-badge: 6px; /* partner badges only: deliberately rounder than the 2 px status tags */
   --hairline: 1px;
 
   /* Sizes */
@@ -162,6 +163,36 @@
   --danger-fg: #f87171;
   --danger-bg: #2a1212;
   --danger-border: #5c1f1f;
+  /* Partner badges (api-contract "Partner colour badges"): pastel fill + same-hue dark text, one
+     set per PartnerColor + NONE (null). Text contrast on its fill ≥ 8:1 here. Slightly deeper
+     fills than in light so they don't glare on the dark surfaces. */
+  --partner-red-bg: #fca5a5;
+  --partner-red-fg: #450a0a;
+  --partner-red-border: #f87171;
+  --partner-orange-bg: #fdba74;
+  --partner-orange-fg: #431407;
+  --partner-orange-border: #fb923c;
+  --partner-yellow-bg: #fde047;
+  --partner-yellow-fg: #422006;
+  --partner-yellow-border: #facc15;
+  --partner-green-bg: #86efac;
+  --partner-green-fg: #052e16;
+  --partner-green-border: #4ade80;
+  --partner-blue-bg: #93c5fd;
+  --partner-blue-fg: #172554;
+  --partner-blue-border: #60a5fa;
+  --partner-purple-bg: #c4b5fd;
+  --partner-purple-fg: #2e1065;
+  --partner-purple-border: #a78bfa;
+  --partner-pink-bg: #f9a8d4;
+  --partner-pink-fg: #500724;
+  --partner-pink-border: #f472b6;
+  --partner-teal-bg: #5eead4;
+  --partner-teal-fg: #042f2e;
+  --partner-teal-border: #2dd4bf;
+  --partner-none-bg: #d4d4d4;
+  --partner-none-fg: #171717;
+  --partner-none-border: #a3a3a3;
   --backdrop: rgb(0 0 0 / 70%);
 }
 
@@ -208,5 +239,33 @@
   --danger-fg: #b91c1c;
   --danger-bg: #fdecec;
   --danger-border: #f0b4b4;
+  /* Partner badges: pastel fill + same-hue dark text; text contrast on its fill ≥ 6.9:1. */
+  --partner-red-bg: #fecaca;
+  --partner-red-fg: #7f1d1d;
+  --partner-red-border: #fca5a5;
+  --partner-orange-bg: #fed7aa;
+  --partner-orange-fg: #7c2d12;
+  --partner-orange-border: #fdba74;
+  --partner-yellow-bg: #fef08a;
+  --partner-yellow-fg: #713f12;
+  --partner-yellow-border: #facc15;
+  --partner-green-bg: #bbf7d0;
+  --partner-green-fg: #14532d;
+  --partner-green-border: #86efac;
+  --partner-blue-bg: #bfdbfe;
+  --partner-blue-fg: #1e3a8a;
+  --partner-blue-border: #93c5fd;
+  --partner-purple-bg: #ddd6fe;
+  --partner-purple-fg: #4c1d95;
+  --partner-purple-border: #c4b5fd;
+  --partner-pink-bg: #fbcfe8;
+  --partner-pink-fg: #831843;
+  --partner-pink-border: #f9a8d4;
+  --partner-teal-bg: #99f6e4;
+  --partner-teal-fg: #134e4a;
+  --partner-teal-border: #5eead4;
+  --partner-none-bg: #e5e5e5;
+  --partner-none-fg: #262626;
+  --partner-none-border: #d4d4d4;
   --backdrop: rgb(10 10 10 / 40%);
 }

@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import type { MusicianRole } from '../../api/enums';
 import type { PeopleActiveFilter, Person } from '../../api/types';
 import { Button } from '../../components/Button';
+import { PersonName } from '../../components/PartnerBadge';
 import { DataTable, type DataTableColumn } from '../../components/DataTable';
 import { PEOPLE_PAGE_SIZE, useUrlPaging } from '../../components/pagination';
 import { nextSort, readTableParams, type SortDir } from '../../components/excelTableState';
@@ -143,13 +144,15 @@ export function PeoplePage() {
       cell: (person) => {
         const label = nameOf(person);
         return (
-          <Link
-            to={person.id}
-            className="people-name-link"
-            aria-label={label === person.name ? undefined : label}
-          >
-            {person.name}
-          </Link>
+          <PersonName person={person}>
+            <Link
+              to={person.id}
+              className="people-name-link"
+              aria-label={label === person.name ? undefined : label}
+            >
+              {person.name}
+            </Link>
+          </PersonName>
         );
       },
     },

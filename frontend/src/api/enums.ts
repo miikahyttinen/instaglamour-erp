@@ -9,6 +9,10 @@ export type Language = (typeof LANGUAGES)[number];
 export const PARTNER_ROLES = ['PARTNER', 'ACCOUNTANT'] as const;
 export type PartnerRole = (typeof PARTNER_ROLES)[number];
 
+/** Badge colour of a partner (api-contract "Partner colour badges"); null on the partner = none. */
+export const PARTNER_COLORS = ['RED', 'ORANGE', 'YELLOW', 'GREEN', 'BLUE', 'PURPLE', 'PINK', 'TEAL'] as const;
+export type PartnerColor = (typeof PARTNER_COLORS)[number];
+
 export const MUSICIAN_ROLES = [
   'VOC',
   'BACKING_VOC',

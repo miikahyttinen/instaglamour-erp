@@ -28,6 +28,7 @@ describe('partner status mock (contract → Partner status, UC-032)', () => {
       email: 'partner.b@example.com',
       active: true,
       role: 'PARTNER',
+      color: 'GREEN',
     });
     expect(all.find((p) => p.name === 'Person 1')!.partner).toBeNull();
     expect((await peopleApi.list('true', 'true')).map((p) => p.name)).toEqual(['Partner A', 'Partner B', 'Partner C']);
@@ -75,7 +76,7 @@ describe('partner status mock (contract → Partner status, UC-032)', () => {
 
     // Re-activating keeps the same partner.
     const again = await peopleApi.setPartner(id, { email: 'person.1@example.com' });
-    expect(again.partner).toEqual({ id: newPartner.id, email: 'person.1@example.com', active: true, role: 'PARTNER' });
+    expect(again.partner).toEqual({ id: newPartner.id, email: 'person.1@example.com', active: true, role: 'PARTNER', color: null });
   });
 
   // LAST_PARTNER can't happen while the caller is an active partner other than the target; the

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Id, Person } from '../../api/types';
 import { Notice } from '../../components/Notice';
+import { PartnerBadgeOf, TextWithPartners } from '../../components/PartnerBadge';
+import { partnerById } from '../../components/partnerBadgeClass';
 import { apiErrorMessage } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
 import { formatDateTime } from '../../lib/format';
@@ -28,7 +30,7 @@ export function History({ eventId, people }: { eventId: Id; people: Person[] | u
     );
   }
   const entries = history.data.filter((e) => matchesFilter(e, filter));
-  const ctx = { partners: reference?.partners, people, clients };
+  const ctx = { partners: reference?.partners, people, clients, partnerBadges: true };
 
   return (
     <div className="history">
@@ -54,9 +56,11 @@ export function History({ eventId, people }: { eventId: Id; people: Person[] | u
             const { title, lines } = describeEntry(t, lang, entry, ctx);
             // No partner = done automatically (the automatic final invoice).
             const partner =
-              entry.partnerId === null
-                ? t('history.autoActor')
-                : (reference?.partners.find((p) => p.id === entry.partnerId)?.name ?? '–');
+              entry.partnerId === null ? (
+                t('history.autoActor')
+              ) : (
+                <PartnerBadgeOf partner={partnerById(reference?.partners, entry.partnerId)} />
+              );
             return (
               <li key={entry.id} className="history-item">
                 <div className="history-title">
@@ -67,7 +71,7 @@ export function History({ eventId, people }: { eventId: Id; people: Person[] | u
                 </div>
                 {lines.map((line, i) => (
                   <p key={i} className="history-line">
-                    {line}
+                    <TextWithPartners text={line} />
                   </p>
                 ))}
               </li>

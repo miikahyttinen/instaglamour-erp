@@ -10,6 +10,7 @@ import { apiErrorMessage } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
 import { formatDate } from '../../lib/format';
 import { partnerOptions } from '../../reference/partners';
+import { partnerById, partnerSelectClass } from '../../components/partnerBadgeClass';
 import { useDeleteTask, useUpdateTask } from './hooks';
 
 interface Props {
@@ -91,7 +92,7 @@ export function TaskRow({ task, partners }: Props) {
           <span className="task-due-short">{formatDate(task.dueDate, lang)}</span>
         )}
         <InlineSelect
-          className="task-owner"
+          className={partnerSelectClass(partnerById(partners, task.ownerId)?.color, 'task-owner')}
           label={t('tasks.field.owner')}
           value={task.ownerId}
           field="ownerId"

@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { isApiError } from '../../api/client';
 import { IMPORT_DATA_TYPES, type ImportDataType, type ImportRun, type ImportSummary } from '../../api/types';
 import { Button } from '../../components/Button';
+import { PartnerBadgeOf } from '../../components/PartnerBadge';
+import { partnerById } from '../../components/partnerBadgeClass';
 import { buttonClass } from '../../components/buttonClass';
 import { DataTable, type DataTableColumn } from '../../components/DataTable';
 import { Dialog } from '../../components/Dialog';
@@ -306,11 +308,10 @@ function ImportHistory() {
       return next;
     });
 
-  const partnerName = (id: string) => reference.data?.partners.find((p) => p.id === id)?.name ?? '–';
 
   const columns: DataTableColumn<ImportRun>[] = [
     { key: 'at', label: t('dataImport.history.at'), primary: true, cell: (r) => formatDateTime(r.at, lang) },
-    { key: 'partner', label: t('dataImport.history.partner'), cell: (r) => partnerName(r.partnerId) },
+    { key: 'partner', label: t('dataImport.history.partner'), cell: (r) => <PartnerBadgeOf partner={partnerById(reference.data?.partners, r.partnerId)} /> },
     {
       key: 'filename',
       label: t('dataImport.history.filename'),
