@@ -527,6 +527,7 @@ function OfferTable(props: OfferTableProps) {
       tieBreak={offerTieBreak}
       paging={props.paging}
       rowClassName={(o) => `offer-row-${o.status.toLowerCase()}${o.expired ? ' offer-row-expired' : ''}`}
+      rowHref={(o) => `/offers/${o.id}`}
     />
   );
 }
@@ -584,6 +585,7 @@ function DeletedTable({
       columns={columns}
       rows={offers}
       rowKey={(o) => o.id}
+      rowHref={(o) => `/offers/${o.id}`}
     />
   );
 }

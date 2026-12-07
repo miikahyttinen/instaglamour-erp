@@ -1670,6 +1670,14 @@ label.switch.inline-switch {
 .data-table tbody tr:hover td {
   background: var(--surface-2);
 }
+/* Whole-row click (TASK-207, `rowHref` / `useRowLink`): the row opens its item; controls in it keep
+   their own cursor and action. The existing hover style above marks the row. */
+.is-row-link {
+  cursor: pointer;
+}
+.is-row-link :is(input, textarea, [contenteditable]) {
+  cursor: auto;
+}
 .data-table td {
   height: var(--row-h);
 }

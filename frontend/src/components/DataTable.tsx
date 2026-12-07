@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { useRef, type ReactNode } from 'react';
+import { LinkedRow } from './LinkedRow';
 import { Pager } from './Pager';
 import { pageSlice, scrollToTable, type Paging } from './pagination';
 
@@ -57,6 +58,9 @@ export interface DataTableProps<T> {
    */
   cardsBelow?: CardsBreakpoint;
   rowClassName?: (row: T) => string | undefined;
+  /** Whole-row click (TASK-207): a click on a row outside its links / controls opens this path
+   *  (Ctrl/Cmd / middle click: new tab). The row's own link stays the keyboard way in. */
+  rowHref?: (row: T) => string | undefined;
   /** Optional <tr> elements for a totals footer. Give each <td> a `data-label` for phones. */
   footer?: ReactNode;
   /** Client-side paging (TASK-193) of the given (already filtered + sorted) rows; a pager is shown
@@ -82,6 +86,7 @@ export function DataTable<T>({
   cardsOnPhone = true,
   cardsBelow = 'sm',
   rowClassName,
+  rowHref,
   footer,
   paging,
   className,
@@ -146,15 +151,23 @@ export function DataTable<T>({
             </tr>
           </thead>
           <tbody>
-            {pageRows.map((row) => (
-              <tr key={rowKey(row)} className={rowClassName?.(row)}>
-                {columns.map((col) => (
-                  <td key={col.key} className={cellClass(col)} data-label={col.label}>
-                    {col.cell(row)}
-                  </td>
-                ))}
-              </tr>
-            ))}
+            {pageRows.map((row) => {
+              const cells = columns.map((col) => (
+                <td key={col.key} className={cellClass(col)} data-label={col.label}>
+                  {col.cell(row)}
+                </td>
+              ));
+              const href = rowHref?.(row);
+              return href ? (
+                <LinkedRow key={rowKey(row)} href={href} className={rowClassName?.(row)}>
+                  {cells}
+                </LinkedRow>
+              ) : (
+                <tr key={rowKey(row)} className={rowClassName?.(row)}>
+                  {cells}
+                </tr>
+              );
+            })}
           </tbody>
           {footer && <tfoot>{footer}</tfoot>}
         </table>
