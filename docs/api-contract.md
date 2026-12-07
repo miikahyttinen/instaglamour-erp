@@ -763,6 +763,7 @@ Every partner name in the UI is shown as a **coloured badge**. The colour is per
 **Data / API**
 - `Partner` gains `color`: `PartnerColor | null`, `PartnerColor` = `RED` \| `ORANGE` \| `YELLOW` \| `GREEN` \| `BLUE` \| `PURPLE` \| `PINK` \| `TEAL`. Migration adds a nullable column (existing rows null). Included in the `Partner` DTO (`/api/me`, `/api/reference.partners`) and `Person.partner`.
 - **`PATCH /api/people/{id}/partner`** `{ color: PartnerColor | null }` → 200 `Person`. Unknown value → 400 `color: INVALID_VALUE`; person without a partner record → 404. Works for any role and for inactive partners. Not allowed for accountants (falls under the accountant 403 rule). Two partners may share a colour (no uniqueness).
+- Missing `color` key → 400 `color: REQUIRED`. Unknown/malformed person id → 404. A local seed with colours overwrites colours picked in the app on every re-run (TASK-065).
 - Seed/import: optional `color` per partner; applied on create **and** on re-run when given (so a local seed can set colours for existing partners). `seed.example.json` gives the synthetic partners different colours.
 
 **UI**
