@@ -11,21 +11,25 @@ import { renderApp, signInMock } from '../test/renderApp';
 
 const WIDE = { [TABLET_QUERY]: true, [DESKTOP_QUERY]: true, [WIDE_QUERY]: true };
 const badge = (scope: HTMLElement, name: string) => within(scope).getByText(name, { selector: '.partner-badge' });
+/** The inline partner select in a cell (TASK-206): its field carries the badge colour class. */
+const partnerField = (scope: HTMLElement) => within(scope).getByRole('combobox').closest('.inline-field')!;
 
 describe('partner badges on pages (TASK-205)', () => {
   beforeEach(() => {
     signInMock().selectedYear = TEST_YEAR;
   });
 
-  it('event list: seller and producer cells and the Tuottajat rows are badges in the partner colour', async () => {
+  it('event list: seller and producer selects and the Tuottajat rows are in the partner colour', async () => {
     addMockEvent({ venue: 'Venue X', startDate: `${TEST_YEAR}-05-01`, sellerId: partnerA().id, producerId: partnerB().id });
     installMatchMedia(WIDE);
     renderApp('/gigs');
     const table = await screen.findByRole('table', { name: 'Keikkalista' });
     const row = (await within(table).findByRole('link', { name: /Venue X/ })).closest('tr')!;
     const cell = (label: string) => row.querySelector<HTMLElement>(`td[data-label="${label}"]`)!;
-    expect(badge(cell('Myyjä'), 'Partner A')).toHaveClass('partner-badge-blue');
-    expect(badge(cell('Tuottaja'), 'Partner B')).toHaveClass('partner-badge-green');
+    // TASK-206: the cells are inline partner selects drawn as the badge.
+    expect(within(cell('Myyjä')).getByRole('combobox')).toHaveDisplayValue('Partner A');
+    expect(partnerField(cell('Myyjä'))).toHaveClass('partner-select', 'partner-badge-blue');
+    expect(partnerField(cell('Tuottaja'))).toHaveClass('partner-select', 'partner-badge-green');
     // Sort and filter still use the names: the filter popover lists plain names.
     const producers = screen.getByRole('table', { name: 'Tuottajat' });
     expect(badge(producers, 'Partner A')).toHaveClass('partner-badge-blue');
@@ -42,11 +46,13 @@ describe('partner badges on pages (TASK-205)', () => {
     renderApp('/gigs');
     const table = await screen.findByRole('table', { name: 'Keikkalista' });
     const row = (await within(table).findByRole('link', { name: /Venue X/ })).closest('tr')!;
-    expect(badge(row, 'Partner A')).toHaveAttribute('data-partner-color', 'NONE');
-    expect(badge(row, 'Partner B')).toHaveClass('partner-badge-purple');
+    const cell = (label: string) => row.querySelector<HTMLElement>(`td[data-label="${label}"]`)!;
+    expect(partnerField(cell('Myyjä')).className).not.toMatch(/partner-badge-/);
+    expect(partnerField(cell('Myyjä'))).toHaveClass('partner-select');
+    expect(partnerField(cell('Tuottaja'))).toHaveClass('partner-badge-purple');
   });
 
-  it('offer list: seller badge', async () => {
+  it('offer list: seller select in the partner colour', async () => {
     signInMock().selectedYear = TEST_YEAR - 10;
     const client = addMockClient('Client X');
     addMockOffer({ clientId: client.id, eventName: 'Offer X', sellerId: partnerB().id });
@@ -54,7 +60,9 @@ describe('partner badges on pages (TASK-205)', () => {
     renderApp('/offers');
     const table = await screen.findByRole('table', { name: 'Tarjoukset' });
     const row = (await within(table).findByText('Client X')).closest('tr')!;
-    expect(badge(row, 'Partner B')).toHaveClass('partner-badge-green');
+    const seller = row.querySelector<HTMLElement>('td[data-label="Myyjä"]')!;
+    expect(within(seller).getByRole('combobox')).toHaveDisplayValue('Partner B');
+    expect(partnerField(seller)).toHaveClass('partner-select', 'partner-badge-green');
   });
 
   it('event page: seller / producer selects drawn in the partner colour, history actor badge', async () => {

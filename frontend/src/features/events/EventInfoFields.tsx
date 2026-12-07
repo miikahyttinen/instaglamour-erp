@@ -15,8 +15,7 @@ import { Card } from '../../components/Card';
 import { FieldList, FieldPair } from '../../components/FieldList';
 import { useLang } from '../../i18n/useLang';
 import { formatMoney } from '../../lib/format';
-import { partnerOptions } from '../../reference/partners';
-import { partnerById, partnerColorOf, partnerSelectClass } from '../../components/partnerBadgeClass';
+import { InlinePartnerSelect } from '../../components/PartnerSelect';
 import { useReference } from '../../reference/useReference';
 import { InlineClientSelect } from '../clients/ClientSelect';
 import { NONE_LABEL, useLogisticsOptions, useTechnicalSetupOptions } from './eventOptions';
@@ -63,9 +62,6 @@ export function EventBasicFields({
   const technicalSetupOptions = useTechnicalSetupOptions(reference);
   const logisticsOptions = useLogisticsOptions(reference);
 
-  // Active partners only (BR-111), plus the event's current one if removed so it still shows.
-  const sellerOptions = partnerOptions(reference?.partners, event.sellerId);
-  const producerOptions = partnerOptions(reference?.partners, event.producerId);
   const savePartner = (body: EventUpdate) => {
     const before = event;
     return patch(body).then((result) => onPartnerSaved(result, before));
@@ -131,22 +127,21 @@ export function EventBasicFields({
           onSave={(contractDone) => patch({ contractDone })}
         />
         <FieldPair>
-          <InlineSelect
-            className={partnerSelectClass(partnerColorOf(partnerById(reference?.partners, event.sellerId)))}
+          {/* Active partners only (BR-111), plus the event's current one if removed. */}
+          <InlinePartnerSelect
             label={t('eventForm.seller')}
             value={event.sellerId}
+            partners={reference?.partners}
             field="sellerId"
             disabled={readOnly}
-            options={sellerOptions}
             onSave={(sellerId) => savePartner({ sellerId })}
           />
-          <InlineSelect
-            className={partnerSelectClass(partnerColorOf(partnerById(reference?.partners, event.producerId)))}
+          <InlinePartnerSelect
             label={t('eventForm.producer')}
             value={event.producerId}
+            partners={reference?.partners}
             field="producerId"
             disabled={readOnly}
-            options={producerOptions}
             onSave={(producerId) => savePartner({ producerId })}
           />
         </FieldPair>

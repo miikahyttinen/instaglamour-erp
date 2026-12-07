@@ -939,6 +939,14 @@ label.switch.inline-switch {
   color: var(--text);
   background: var(--surface);
 }
+/* In a table cell (Keikat seller / producer, Tarjoukset seller; TASK-206): sized to the name
+   like the badge it replaces, never wider than the cell — a long name truncates instead of
+   widening the column. */
+.excel-table-grid td .partner-select select.inline-input {
+  flex: 0 1 auto;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
 
 .notice {
   margin: var(--space-2) 0;

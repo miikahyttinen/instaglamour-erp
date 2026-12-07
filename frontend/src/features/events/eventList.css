@@ -92,6 +92,21 @@
   align-items: center;
   gap: var(--space-2);
 }
+/* Lines moved by a seller / producer change in the table (BR-027, TASK-206): text + dismiss. */
+.event-list-page .event-moved-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+.event-list-page .event-moved-notice-text {
+  flex: 1 1 calc(var(--label-w) * 1.5);
+  min-width: 0;
+}
+.event-list-page .event-moved-notice-text > :last-child {
+  margin-bottom: 0;
+}
 .event-list-page .event-empty {
   display: flex;
   flex-direction: column;

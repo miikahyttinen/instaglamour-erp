@@ -25,8 +25,7 @@ import { StatusTag } from '../../components/StatusTag';
 import { apiErrorMessage } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
 import { formatDateTime, formatDateWithWeekday } from '../../lib/format';
-import { partnerOptions } from '../../reference/partners';
-import { partnerById, partnerColorOf, partnerSelectClass } from '../../components/partnerBadgeClass';
+import { InlinePartnerSelect } from '../../components/PartnerSelect';
 import { useReference } from '../../reference/useReference';
 import { InlineClientSelect } from '../clients/ClientSelect';
 import { ConvertDialog } from './ConvertDialog';
@@ -270,8 +269,6 @@ function OfferDetailFields({ offer, readOnly }: { offer: OfferDetail; readOnly: 
   const { t } = useTranslation();
   const { data: reference } = useReference();
   const patch = useOfferPatch(offer);
-  // Active partners + the current seller even if removed (UC-032).
-  const sellerOptions = partnerOptions(reference?.partners, offer.sellerId);
   return (
     <Card as="div" className="offer-fields">
       <FieldList>
@@ -321,12 +318,12 @@ function OfferDetailFields({ offer, readOnly }: { offer: OfferDetail; readOnly: 
           disabled={readOnly}
           onSave={(city) => patch({ city })}
         />
-        <InlineSelect
-          className={partnerSelectClass(partnerColorOf(partnerById(reference?.partners, offer.sellerId)))}
+        {/* Active partners + the current seller even if removed (UC-032). */}
+        <InlinePartnerSelect
           label={t('offer.fields.seller')}
           value={offer.sellerId}
+          partners={reference?.partners}
           field="sellerId"
-          options={sellerOptions}
           disabled={readOnly}
           onSave={(sellerId) => patch({ sellerId })}
         />

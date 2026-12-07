@@ -5,7 +5,7 @@ import { Plus, RotateCcw, Search } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { INVOICE_STATES, type EventDisplayStatus, type InvoiceState } from '../../api/enums';
 import { eventsApi } from '../../api/endpoints';
-import type { EventListQuery, EventSummary, Partner, ProducerCounts, YearEventTotals } from '../../api/types';
+import type { EventListQuery, EventSummary, EventUpdate, Partner, ProducerCounts, YearEventTotals } from '../../api/types';
 import { useSelectedYear } from '../../auth/SignedInContext';
 import { Button } from '../../components/Button';
 import { buttonClass } from '../../components/buttonClass';
@@ -20,6 +20,7 @@ import { Notice } from '../../components/Notice';
 import { PageHead } from '../../components/PageHead';
 import { PageYearSelector } from '../../components/PageYearSelector';
 import { PartnerBadgeOf } from '../../components/PartnerBadge';
+import { InlinePartnerSelect } from '../../components/PartnerSelect';
 import { partnerById } from '../../components/partnerBadgeClass';
 import { SectionLabel } from '../../components/SectionLabel';
 import { StatGrid, StatTile } from '../../components/StatTile';
@@ -30,6 +31,7 @@ import { useLang } from '../../i18n/useLang';
 import { formatDate, formatDateRange, formatMoney, formatPercent } from '../../lib/format';
 import { useReference } from '../../reference/useReference';
 import { EventStatusTag, InvoiceStateTag } from './EventStatusTag';
+import { listMovedLineTexts } from './movedLines';
 import { useApplyEvent, useEventList } from './queries';
 import './eventList.css';
 
@@ -114,6 +116,17 @@ export function EventListPage() {
   });
   const filtered = Boolean(q);
 
+  // Seller / producer changed in the table (TASK-206): one PATCH; the list (incl. the producer
+  // counts), the event page cache and history follow. Moved Sales / Production lines (BR-027) are
+  // named in a notice, as on the event page; errors show in the cell.
+  const [movedNotice, setMovedNotice] = useState<{ event: string; lines: string[] } | null>(null);
+  const savePartner = async (event: EventSummary, body: Pick<EventUpdate, 'sellerId' | 'producerId'>) => {
+    const result = await eventsApi.update(event.id, body);
+    applyEvent(result.event, event.id);
+    const lines = listMovedLineTexts(t, result, event, reference?.partners);
+    if (lines.length > 0) setMovedNotice({ event: `${event.lineupName} · ${event.venue}`, lines });
+  };
+
   const newEventLink = (
     <Link to="/gigs/new" className={buttonClass({ className: 'event-new-link' })}>
       <Plus className="btn-icon" />
@@ -175,6 +188,23 @@ export function EventListPage() {
         </Notice>
       )}
 
+      {!deletedView && movedNotice && (
+        <Notice tone="ok" role="status" className="event-moved-notice">
+          <div className="event-moved-notice-text">
+            <p>{t('events.partnerSaved', { event: movedNotice.event })}</p>
+            <p>{t('event.movedLines')}</p>
+            <ul>
+              {movedNotice.lines.map((text) => (
+                <li key={text}>{text}</li>
+              ))}
+            </ul>
+          </div>
+          <Button size="sm" onClick={() => setMovedNotice(null)}>
+            {t('common.dismiss')}
+          </Button>
+        </Notice>
+      )}
+
       {list.isPending && (
         <p role="status" className="meta">
           {t('app.loading')}
@@ -203,7 +233,14 @@ export function EventListPage() {
         ) : deletedView ? (
           <DeletedList events={list.data.events} onRestore={(id) => restore.mutate(id)} pending={restore.isPending} />
         ) : (
-          <EventTable events={list.data.events} partners={reference?.partners} lang={lang} tableState={tableState} paging={paging} />
+          <EventTable
+            events={list.data.events}
+            partners={reference?.partners}
+            lang={lang}
+            tableState={tableState}
+            paging={paging}
+            onPartnerSave={savePartner}
+          />
         ))}
     </section>
   );
@@ -292,8 +329,8 @@ function ProducerCountsTable({ counts, partners }: { counts: ProducerCounts; par
   const cell = (n: number | undefined) => String(n ?? 0);
   return (
     <div className="table-wrap event-producer-counts">
-      <table className="data-table">
-        <caption className="table-caption">{t('events.producerCounts.title')}</caption>
+      {/* No visible caption (owner request 2026-12-07); the table keeps its name. */}
+      <table className="data-table" aria-label={t('events.producerCounts.title')}>
         <thead>
           <tr>
             <th scope="col">{t('events.producer')}</th>
@@ -353,6 +390,8 @@ interface EventTableProps {
   lang: 'fi' | 'en';
   tableState: ExcelTableState;
   paging: Paging;
+  /** Seller / producer picked in a row (PATCH; rejects with the API error). */
+  onPartnerSave: (event: EventSummary, body: Pick<EventUpdate, 'sellerId' | 'producerId'>) => Promise<void>;
 }
 
 /**
@@ -378,13 +417,31 @@ function TableDateRange({ start, end, lang }: { start: string; end: string | nul
  * seller, staffing · 3 producer, budgeted, actual costs; TASK-192: no balance column, it is on the gig page). Phones (< 600 px): one compact
  * row per event (line 1: lineup, status tag … invoicing tag, total at the right edge; line 2: date, venue, client, staffing, margin values without a label) + the "Suodattimet" sheet.
  */
-function EventTable({ events, partners, lang, tableState, paging }: EventTableProps) {
+function EventTable({ events, partners, lang, tableState, paging, onPartnerSave }: EventTableProps) {
   const { t } = useTranslation();
   const clientNames = useMemo(
     () => new Map(events.filter((g) => g.clientId).map((g) => [g.clientId!, g.clientName ?? '–'])),
     [events],
   );
   const statusLabel = (s: EventDisplayStatus) => t(`eventStatus.${s}`);
+  /**
+   * Seller / producer cell (TASK-206): the event page's inline partner select (badge look, active
+   * partners); a deleted event shows the plain badge. Sort and filter use the saved value.
+   */
+  const partnerCell = (g: EventSummary, field: 'sellerId' | 'producerId', label: string) =>
+    g.deletedAt ? (
+      <PartnerBadgeOf partner={partnerById(partners, g[field])} />
+    ) : (
+      <InlinePartnerSelect
+        className="event-partner-select"
+        label={`${label}: ${g.lineupName} · ${g.venue}`}
+        hideLabel
+        value={g[field]}
+        partners={partners}
+        field={field}
+        onSave={(next) => onPartnerSave(g, field === 'sellerId' ? { sellerId: next } : { producerId: next })}
+      />
+    );
 
   const columns: ExcelColumn<EventSummary>[] = [
     {
@@ -481,7 +538,8 @@ function EventTable({ events, partners, lang, tableState, paging }: EventTablePr
       sortValue: (g) => partnerName(partners, g.sellerId),
       filterValue: (g) => g.sellerId,
       filterLabel: (id) => partnerName(partners, id),
-      cell: (g) => <PartnerBadgeOf partner={partnerById(partners, g.sellerId)} />,
+      className: 'event-col-partner',
+      cell: (g) => partnerCell(g, 'sellerId', t('events.seller')),
     },
     {
       key: 'producer',
@@ -491,7 +549,8 @@ function EventTable({ events, partners, lang, tableState, paging }: EventTablePr
       sortValue: (g) => partnerName(partners, g.producerId),
       filterValue: (g) => g.producerId,
       filterLabel: (id) => partnerName(partners, id),
-      cell: (g) => <PartnerBadgeOf partner={partnerById(partners, g.producerId)} />,
+      className: 'event-col-partner',
+      cell: (g) => partnerCell(g, 'producerId', t('events.producer')),
     },
     {
       key: 'total',

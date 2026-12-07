@@ -14,6 +14,12 @@ export type InlineSelectProps<V extends InlineOptionValue> = InlineBaseProps<V> 
   value: V;
   /** Must include the current value. Use `{ value: null, label: '–' }` for "none". */
   options: readonly InlineSelectOption<V>[];
+  /**
+   * Class of the field for the value shown in the control (the picked value, also while saving or
+   * after an error), e.g. a partner select drawn in the picked partner's colour. Wins over
+   * `className`.
+   */
+  classNameFor?: (shown: V) => string | undefined;
 };
 
 const optionKey = (value: InlineOptionValue) => (value === null ? '' : String(value));
@@ -33,7 +39,7 @@ export function InlineSelect<V extends InlineOptionValue>(props: InlineSelectPro
       label={props.label}
       hideLabel={props.hideLabel}
       hint={props.hint}
-      className={props.className}
+      className={props.classNameFor ? props.classNameFor(state.draft) : props.className}
       status={state.status}
       error={state.error}
       disabled={props.disabled}
