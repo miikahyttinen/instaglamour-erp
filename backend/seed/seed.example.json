@@ -1,11 +1,11 @@
 {
   "partners": [
-    { "name": "Partner A", "email": "partner.a@example.com", "phone": "+358 40 000 0001", "language": "fi" },
-    { "name": "Partner B", "email": "partner.b@example.com", "phone": "+358 40 000 0002", "language": "en" },
-    { "name": "Partner C", "email": "partner.c@example.com", "phone": "+358 40 000 0003", "language": "fi" },
-    { "name": "Partner D", "email": "partner.d@example.com", "language": "fi" },
-    { "name": "Partner E", "email": "partner.e@example.com", "language": "en" },
-    { "name": "Accountant A", "email": "accountant@example.com", "language": "fi", "role": "ACCOUNTANT" }
+    { "name": "Partner A", "email": "partner.a@example.com", "phone": "+358 40 000 0001", "language": "fi", "color": "BLUE" },
+    { "name": "Partner B", "email": "partner.b@example.com", "phone": "+358 40 000 0002", "language": "en", "color": "GREEN" },
+    { "name": "Partner C", "email": "partner.c@example.com", "phone": "+358 40 000 0003", "language": "fi", "color": "ORANGE" },
+    { "name": "Partner D", "email": "partner.d@example.com", "language": "fi", "color": "PURPLE" },
+    { "name": "Partner E", "email": "partner.e@example.com", "language": "en", "color": "PINK" },
+    { "name": "Accountant A", "email": "accountant@example.com", "language": "fi", "role": "ACCOUNTANT", "color": "TEAL" }
   ],
   "people": [
     { "name": "Person 1", "roles": ["VOC", "BACKING_VOC"] },

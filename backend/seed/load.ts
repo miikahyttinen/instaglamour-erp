@@ -9,7 +9,8 @@
  *   app, 2026-11-06). Legacy `roles` are converted to lines by validateSeed.
  * - Partners (email, case-insensitive) are insert-only: created active when missing; an existing
  *   partner and its person are never changed (partner status is managed in the app, UC-032) —
- *   except the person's `roles`, see below.
+ *   except the person's `roles` (see below) and the partner's `color` (TASK-065): when the file
+ *   gives a colour it is applied on create and on every re-run (counted as `updated` if it changed).
  * - Person roles (partners and people, TASK-027) are set from the file only when the person has no
  *   roles yet, so app edits are never overwritten; filling them counts as `updated`.
  * - Business data is only inserted when its natural key is not in the database yet, so data
@@ -308,16 +309,16 @@ async function applySeed(
     if (existing) {
       // Insert-only (UC-032): partners are managed in the app. An existing partner and its person are
       // never changed — in particular a partner removed in the app is never re-activated by a re-run.
-      // The one exception (TASK-027): the person's roles are filled from the file when still empty.
+      // Exceptions: the person's roles are filled from the file when still empty (TASK-027), and a
+      // colour given in the file is applied (TASK-065; a local seed can colour existing partners).
       partner = existing;
       const person = await tx.person.findUniqueOrThrow({ where: { id: existing.personId }, select: { roles: true } });
       const fill = rolesToFill(person.roles, p.roles);
-      if (fill) {
-        await tx.person.update({ where: { id: existing.personId }, data: { roles: fill } });
-        summary.partners.updated++;
-      } else {
-        summary.partners.skipped++;
-      }
+      if (fill) await tx.person.update({ where: { id: existing.personId }, data: { roles: fill } });
+      const recolor = p.color !== undefined && p.color !== existing.color;
+      if (recolor) await tx.partner.update({ where: { id: existing.id }, data: { color: p.color } });
+      if (fill || recolor) summary.partners.updated++;
+      else summary.partners.skipped++;
     } else {
       const unlinked = await tx.person.findFirst({ where: { name: p.name, partner: null } });
       let personId: string;
@@ -331,7 +332,15 @@ async function applySeed(
       // New partners are active. Language is a personal preference and the role (TASK-064) is
       // managed in the app: both are only set when the partner is created.
       partner = await tx.partner.create({
-        data: { email: p.email, personId, language: p.language, phone: p.phone ?? null, role: p.role, active: true },
+        data: {
+          email: p.email,
+          personId,
+          language: p.language,
+          phone: p.phone ?? null,
+          role: p.role,
+          color: p.color ?? null,
+          active: true,
+        },
       });
       summary.partners.created++;
     }
