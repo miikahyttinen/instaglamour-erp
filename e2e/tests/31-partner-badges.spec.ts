@@ -26,7 +26,7 @@ test('person page colour → the partner is a badge in that colour on the event 
   const patch = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith(`/api/people/${me.personId}/partner`));
   // The radio is visually hidden; the swatch (its label) is what a user clicks.
   const radio = group.getByRole('radio', { name: COLOURS[target], exact: true });
-  await group.locator('label', { has: radio }).click();
+  await group.getByTitle(COLOURS[target], { exact: true }).click();
   await expect(radio).toBeChecked();
   expect((await patch).postDataJSON()).toEqual({ color: target });
   const preview = group.locator('.partner-color-preview .partner-badge');
