@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { peopleApi } from '../../api/endpoints';
 import { Button } from '../../components/Button';
 import { InlineFieldFrame, useInlineSave } from '../../components/inline';
-import { isPartnerOnlyType, type CostType, type MusicianRole } from '../../api/enums';
+import { isPartnerOnlyType, type CostType, type RoleKey } from '../../api/enums';
 import type { Id, Person } from '../../api/types';
 import { apiErrorMessage, apiFieldErrors } from '../../i18n/labels';
 import { peopleKeys } from '../people/queries';
@@ -48,7 +48,7 @@ function NewPersonForm({
   onCreated,
   onCancel,
 }: {
-  role: MusicianRole | null;
+  role: RoleKey | null;
   onCreated: (id: Id, roleError: string | null) => void;
   onCancel: () => void;
 }) {

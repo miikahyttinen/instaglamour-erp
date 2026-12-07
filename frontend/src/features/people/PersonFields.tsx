@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import type { MusicianRole } from '../../api/enums';
+import type { RoleKey } from '../../api/enums';
 import type { Person } from '../../api/types';
 import { InlineCheckboxGroup, InlineSwitch, InlineText } from '../../components/inline';
-import { costTypeLabel, warningMessage } from '../../i18n/labels';
+import { warningMessage } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
-import { usePersonRoles } from '../../reference/usePersonRoles';
+import { useMusicianRoles, usePersonRoles, useRoleName, withCurrentRoles } from '../../reference/roleNames';
 import type { Notice } from './Notices';
 import { useUpdatePerson } from './queries';
 
@@ -70,16 +70,19 @@ export function PersonActiveSwitch({ person, label, hideLabel, className, onNoti
 }
 
 /**
- * Roles the person can play (`reference.costTypes.personRoles`, no "Oma rooli"): a checkbox list; every change saves the whole list
- * with one PATCH `{ roles }` (NFR-8), Esc after a failed save restores the saved roles.
+ * Roles the person can play: a checkbox list of the active roles in configured order
+ * (`reference.costTypes.personRoles`, no "Oma rooli") plus the person's roles that are now
+ * inactive (so they still show and can be removed). Every change saves the whole list with one
+ * PATCH `{ roles }` (NFR-8), Esc after a failed save restores the saved roles.
  */
 export function PersonRolesField({ person, label, hideLabel, className, hint }: Omit<FieldProps, 'onNotice'> & { hint?: string }) {
-  const { t } = useTranslation();
   const update = useUpdatePerson();
-  const personRoles = usePersonRoles();
-  const options = personRoles.map((role) => ({ value: role, label: costTypeLabel(t, role) }));
+  const roleName = useRoleName();
+  const offered = usePersonRoles();
+  const roles = useMusicianRoles();
+  const options = withCurrentRoles(offered, person.roles, roles).map((role) => ({ value: role, label: roleName(role) }));
   return (
-    <InlineCheckboxGroup<MusicianRole>
+    <InlineCheckboxGroup<RoleKey>
       label={label}
       hideLabel={hideLabel}
       className={['person-roles-field', className].filter(Boolean).join(' ')}

@@ -1,21 +1,25 @@
 import type { TFunction } from 'i18next';
-import { LEGACY_COST_TYPES, type EventHistoryType, type Language, type LegacyCostType } from '../../api/enums';
+import type { EventHistoryType, Language } from '../../api/enums';
 import type {
   ClientListItem,
   DateRange,
   FieldChange,
   EventHistoryEntry,
   HistoryCostType,
+  MusicianRole,
   Partner,
   Person,
 } from '../../api/types';
-import { costTypeLabel, eventHistoryTypeLabel } from '../../i18n/labels';
+import { eventHistoryTypeLabel } from '../../i18n/labels';
 import { formatDateRange, formatMoney } from '../../lib/format';
 import { partnerToken } from '../../lib/partnerTokens';
+import { costTypeName } from '../../reference/roleNames';
 
 export interface HistoryContext {
   partners: Partner[] | undefined;
   people: Person[] | undefined;
+  /** `reference.musicianRoles`: role names (unknown key → the key). */
+  musicianRoles?: readonly MusicianRole[] | undefined;
   /** Active clients (a deleted client shows as –). */
   clients?: ClientListItem[] | undefined;
   /**
@@ -130,9 +134,6 @@ function changeLines(
   );
 }
 
-const isLegacyCostType = (code: string): code is LegacyCostType =>
-  (LEGACY_COST_TYPES as readonly string[]).includes(code);
-
 const range = (r: DateRange, lang: Language) => formatDateRange(r.startDate, r.endDate, lang);
 
 /** Title + detail lines for one history entry, in the user's language (UC-013). */
@@ -144,9 +145,9 @@ export function describeEntry(
 ): { title: string; lines: string[] } {
   const title = eventHistoryTypeLabel(t, entry.type);
   const lines: string[] = [];
-  // Old entries may hold a removed role code (HORN_1, HORN_2, TECHNICIAN, PIANO): labelled from legacyCostType.
-  const type = (code: HistoryCostType) =>
-    isLegacyCostType(code) ? t(`legacyCostType.${code}`) : costTypeLabel(t, code);
+  // Role names from the configured roles; old entries may hold a removed role code (HORN_1, HORN_2,
+  // TECHNICIAN, PIANO), labelled from legacyCostType (costTypeName).
+  const type = (code: HistoryCostType) => costTypeName(t, ctx.musicianRoles, code, lang);
   switch (entry.type) {
     case 'UPDATED':
       lines.push(...changeLines(t, lang, entry.details.changes, ctx));

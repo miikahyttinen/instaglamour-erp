@@ -31,6 +31,9 @@ export const rootKeys = {
   budget: ['budget'],
   /** Lineup list on the settings page (gig counts): ['lineup-templates']. */
   lineups: ['lineup-templates'],
+  /** Roles tab on the settings page (with usage counts): ['musician-roles']. Role names elsewhere
+   *  come from the reference data (['reference']), refetched after every role change. */
+  musicianRoles: ['musician-roles'],
   /** Parameters tab on the settings page: ['settings', 'parameters']. */
   parameters: ['settings', 'parameters'],
 } as const satisfies Record<string, QueryKey>;
@@ -51,6 +54,8 @@ const affectedLists: Record<YearDataChange, readonly QueryKey[]> = {
     rootKeys.clients,
     rootKeys.offers,
     rootKeys.lineups,
+    // Role usage counts (cost lines per role).
+    rootKeys.musicianRoles,
   ],
   hours: [rootKeys.hours],
   budget: [rootKeys.budget],

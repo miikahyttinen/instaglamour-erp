@@ -1,10 +1,10 @@
-import { isMusicianRole, isPartnerOnlyType, type CostType, type MusicianRole } from '../../api/enums';
+import { isConfiguredRole, isPartnerOnlyType, type CostType, type RoleKey } from '../../api/enums';
 import type { Id, Person } from '../../api/types';
 import { isPartner } from '../people/partnerRules';
 
 /** Line type whose picker lists only people with that role (every musician role but OTHER_ROLE). */
-export const roleFilterOf = (type: CostType | '' | null | undefined): MusicianRole | null =>
-  type && isMusicianRole(type) && type !== 'OTHER_ROLE' ? type : null;
+export const roleFilterOf = (type: CostType | '' | null | undefined): RoleKey | null =>
+  type && isConfiguredRole(type) ? type : null;
 
 /**
  * People offered on a cost line of `type` (TASK-185): active people, narrowed by the type —

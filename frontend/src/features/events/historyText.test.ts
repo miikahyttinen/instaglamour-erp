@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EVENT_HISTORY_TYPES } from '../../api/enums';
 import type { EventHistoryEntry, Partner, Person } from '../../api/types';
 import i18n from '../../i18n';
+import { seedMusicianRoles } from '../../mocks/musicianRoleSeed';
 import { describeEntry, matchesFilter } from './historyText';
 
 const partners = [
@@ -9,7 +10,7 @@ const partners = [
   { id: 'pb', personId: 'p-b', name: 'Partner B' },
 ] as Partner[];
 const people: Person[] = [{ id: 'p1', name: 'Person 1', active: true, partner: null, roles: [], eventCount: 0 }];
-const ctx = { partners, people };
+const ctx = { partners, people, musicianRoles: seedMusicianRoles() };
 
 const base = { id: 'e', eventId: 'g', partnerId: 'pa', at: '2030-06-01T10:00:00.000Z', reason: null };
 const entries: EventHistoryEntry[] = [

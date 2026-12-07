@@ -10,6 +10,7 @@ import { SectionLabel } from '../../components/SectionLabel';
 import { StatusTag } from '../../components/StatusTag';
 import { apiErrorMessage } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
+import { useRoleName } from '../../reference/roleNames';
 import { myEventDate, myRoleLabel } from './myEventText';
 import { MyOffersSection } from './MyOffersSection';
 import { MyTasksSection } from './MyTasksSection';
@@ -27,6 +28,7 @@ import './myEvents.css';
 export function MyEventsPage() {
   const { t } = useTranslation();
   const lang = useLang();
+  const roleName = useRoleName();
   const query = useMyEvents();
   const title = t('pages.forMe');
   const gigsTitle = t('myEvents.title');
@@ -77,7 +79,7 @@ export function MyEventsPage() {
           {event.roles.map((role, i) => (
             // The producer chip is red (owner request 2026-11-09); musician chips stay neutral.
             <StatusTag key={i} tone={role.kind === 'PRODUCER' ? 'danger' : 'muted'} className="my-events-role">
-              {myRoleLabel(t, role)}
+              {myRoleLabel(t, roleName, role)}
             </StatusTag>
           ))}
         </span>

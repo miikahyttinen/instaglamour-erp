@@ -2,10 +2,11 @@
 // db.reference.lineupTemplates (all of them; the reference endpoint lists the active ones).
 // Synthetic data only (BR-090).
 import { http, HttpResponse } from 'msw';
-import { COST_TYPES, type CostType, type FieldCode } from '../api/enums';
+import type { CostType, FieldCode } from '../api/enums';
 import type { LineupLine, LineupTemplate, LineupTemplateCreate, LineupTemplateUpdate } from '../api/types';
 import { db, type MockLineup } from './data';
 import { mockId } from './eventStore';
+import { findRole, isTypeAllowed } from './musicianRoleStore';
 import { currentPartner, errorResponse, unauthenticated, validationError } from './util';
 
 const NAME_MAX = 500;
@@ -53,8 +54,9 @@ function checkName(fields: Fields, value: unknown, exceptId?: string): string | 
 /**
  * Validates `lines`; field keys are `lines` (not a list / too many) or `lines[i].<field>`
  * (the contract doesn't name the per-line key; the UI shows the first field error either way).
+ * A role type must be active, unless the lineup already has a line of that type (kept).
  */
-function checkLines(fields: Fields, value: unknown): LineupLine[] | undefined {
+function checkLines(fields: Fields, value: unknown, existing: readonly LineupLine[] = []): LineupLine[] | undefined {
   if (!Array.isArray(value) || value.length > LINES_MAX) {
     fields.lines = 'INVALID_VALUE';
     return undefined;
@@ -63,7 +65,8 @@ function checkLines(fields: Fields, value: unknown): LineupLine[] | undefined {
   value.forEach((raw: unknown, i) => {
     const line = (typeof raw === 'object' && raw !== null ? raw : {}) as Partial<LineupLine>;
     const key = (f: string) => `lines[${i}].${f}`;
-    if (!(COST_TYPES as readonly string[]).includes(line.type as string)) {
+    const kept = existing.some((l) => l.type === line.type) && findRole(String(line.type)) !== undefined;
+    if (!kept && !isTypeAllowed(line.type)) {
       fields[key('type')] = line.type == null ? 'REQUIRED' : 'INVALID_VALUE';
       return;
     }
@@ -118,9 +121,9 @@ export const lineupHandlers = [
     const fields: Fields = {};
     const name = body.name === undefined ? undefined : checkName(fields, body.name, String(params.id));
     if (body.active !== undefined && typeof body.active !== 'boolean') fields.active = 'INVALID_VALUE';
-    const lines = body.lines === undefined ? undefined : checkLines(fields, body.lines);
-    if (Object.keys(fields).length > 0) return validationError(fields);
     const lineup = db.reference.lineupTemplates.find((l) => l.id === params.id);
+    const lines = body.lines === undefined ? undefined : checkLines(fields, body.lines, lineup?.lines);
+    if (Object.keys(fields).length > 0) return validationError(fields);
     if (!lineup) return notFound();
     if (name !== undefined) lineup.name = name;
     if (body.active !== undefined) lineup.active = body.active;

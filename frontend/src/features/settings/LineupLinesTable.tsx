@@ -6,10 +6,11 @@ import { isMusicianRole } from '../../api/enums';
 import type { LineupLine } from '../../api/types';
 import { Button, IconButton } from '../../components/Button';
 import { InlineFieldFrame, InlineMoney, InlineText, useInlineSave } from '../../components/inline';
-import { apiErrorMessage, apiFieldErrors, costTypeLabel } from '../../i18n/labels';
+import { apiErrorMessage, apiFieldErrors } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
 import { formatMoney } from '../../lib/format';
 import { parseMoneyField } from '../../lib/moneyField';
+import { useRoleName } from '../../reference/roleNames';
 import { useReference } from '../../reference/useReference';
 import {
   costTypeGroups,
@@ -158,7 +159,8 @@ interface RowProps {
 
 function LineRow({ line, index, last, saveLines, onAction }: RowProps) {
   const { t } = useTranslation();
-  const label = lineupLineLabel(t, line);
+  const roleName = useRoleName();
+  const label = lineupLineLabel(roleName, line);
   // Each field changes only its own key of the line at this position (the newest list is used).
   const patch = (fields: Partial<LineupLine>) =>
     saveLines((current) => replaceAt(current, index, { ...current[index]!, ...fields }));
@@ -219,16 +221,18 @@ function LineRow({ line, index, last, saveLines, onAction }: RowProps) {
   );
 }
 
-function TypeOptions() {
+/** Active types only; `current` (an existing line's type) is kept even when its role is inactive. */
+function TypeOptions({ current }: { current?: CostType }) {
   const { t } = useTranslation();
   const { data: reference } = useReference();
+  const roleName = useRoleName();
   return (
     <>
-      {costTypeGroups(t, reference).map(([groupLabel, codes]) => (
+      {costTypeGroups(t, reference, current).map(([groupLabel, codes]) => (
         <optgroup key={groupLabel} label={groupLabel}>
           {codes.map((code) => (
             <option key={code} value={code}>
-              {costTypeLabel(t, code)}
+              {roleName(code)}
             </option>
           ))}
         </optgroup>
@@ -264,7 +268,7 @@ function TypeSelect({
             if (e.key === 'Escape') state.revert();
           }}
         >
-          <TypeOptions />
+          <TypeOptions current={value} />
         </select>
       )}
     </InlineFieldFrame>

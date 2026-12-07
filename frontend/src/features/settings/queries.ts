@@ -1,11 +1,26 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { rootKeys } from '../../api/cache';
-import { lineupsApi, parametersApi } from '../../api/endpoints';
-import type { Id, LineupTemplate, LineupTemplateCreate, LineupTemplateUpdate, Parameter } from '../../api/types';
+import { lineupsApi, musicianRolesApi, parametersApi } from '../../api/endpoints';
+import type { RoleKey } from '../../api/enums';
+import type {
+  Id,
+  LineupTemplate,
+  LineupTemplateCreate,
+  LineupTemplateUpdate,
+  MusicianRole,
+  MusicianRoleCreate,
+  MusicianRoleUpdate,
+  MusicianRoleWithUsage,
+  Parameter,
+} from '../../api/types';
 import { referenceKey } from '../../reference/useReference';
 
 export const lineupKeys = {
   list: rootKeys.lineups,
+};
+
+export const musicianRoleKeys = {
+  list: rootKeys.musicianRoles,
 };
 
 export const parameterKeys = {
@@ -79,5 +94,78 @@ export function useUpdateParameter() {
       );
       return queryClient.invalidateQueries({ queryKey: referenceKey });
     },
+  });
+}
+
+// ---------- Roles tab (api-contract "Role configuration") ----------
+
+/** All roles incl. inactive, in configured order, with usage counts. */
+export function useMusicianRoleList() {
+  return useQuery({ queryKey: musicianRoleKeys.list, queryFn: musicianRolesApi.list });
+}
+
+/**
+ * Puts changed roles (without usage) into the cached list, keeping each row's usage and, with
+ * `reorder`, the new order; then refetches the reference (role names / active roles everywhere).
+ */
+function applyRoles(queryClient: QueryClient, roles: MusicianRole[], reorder = false) {
+  queryClient.setQueryData<MusicianRoleWithUsage[]>(musicianRoleKeys.list, (prev) => {
+    if (!prev) return prev;
+    const usageOf = (key: RoleKey) =>
+      prev.find((r) => r.key === key)?.usage ?? { costLines: 0, lineups: 0, people: 0 };
+    if (reorder) return roles.map((r) => ({ ...r, usage: usageOf(r.key) }));
+    const changed = new Map(roles.map((r) => [r.key, r]));
+    const next = prev.map((r) => {
+      const role = changed.get(r.key);
+      return role ? { ...role, usage: r.usage } : r;
+    });
+    const added = roles.filter((r) => !prev.some((p) => p.key === r.key)).map((r) => ({ ...r, usage: usageOf(r.key) }));
+    return [...next, ...added];
+  });
+  return queryClient.invalidateQueries({ queryKey: referenceKey });
+}
+
+export function useCreateMusicianRole() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: MusicianRoleCreate) => musicianRolesApi.create(body),
+    onSuccess: (role) => applyRoles(queryClient, [role]),
+  });
+}
+
+export function useUpdateMusicianRole() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ key, body }: { key: RoleKey; body: MusicianRoleUpdate }) => musicianRolesApi.update(key, body),
+    onSuccess: (role) => applyRoles(queryClient, [role]),
+  });
+}
+
+/** Saves the whole order (`keys` = every role key once). */
+export function useReorderMusicianRoles() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (keys: RoleKey[]) => musicianRolesApi.reorder({ keys }),
+    onSuccess: (roles) => applyRoles(queryClient, roles, true),
+    // INVALID_VALUE: the list changed meanwhile (another partner); reload it.
+    onError: () => queryClient.invalidateQueries({ queryKey: musicianRoleKeys.list }),
+  });
+}
+
+export function useDeleteMusicianRole() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (key: RoleKey) => musicianRolesApi.remove(key),
+    onSuccess: (_data, key) => {
+      queryClient.setQueryData<MusicianRoleWithUsage[]>(musicianRoleKeys.list, (prev) =>
+        prev?.filter((r) => r.key !== key),
+      );
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: musicianRoleKeys.list }),
+        queryClient.invalidateQueries({ queryKey: referenceKey }),
+      ]);
+    },
+    // ROLE_IN_USE: the role got used meanwhile; refresh the usage counts.
+    onError: () => queryClient.invalidateQueries({ queryKey: musicianRoleKeys.list }),
   });
 }

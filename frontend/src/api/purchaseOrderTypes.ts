@@ -139,6 +139,9 @@ export interface FreelancerLine {
   eventEndDate: IsoDate | null;
   venue: string;
   type: CostType;
+  /** Role names of a configured role (public pages have no reference); null for fixed types. */
+  typeNameFi: string | null;
+  typeNameEn: string | null;
   description: string | null;
   /** PO snapshot when ON_PO, actual when PAID, else budgeted. */
   amountCents: Cents;
@@ -154,6 +157,9 @@ export interface PublicPurchaseOrderLine {
   eventStartDate: IsoDate;
   venue: string;
   type: CostType;
+  /** Role names of a configured role; null for fixed types. */
+  typeNameFi: string | null;
+  typeNameEn: string | null;
   description: string | null;
   /** Fee excl. VAT. */
   baseCents: Cents;

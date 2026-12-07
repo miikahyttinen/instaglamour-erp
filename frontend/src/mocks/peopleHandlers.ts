@@ -6,10 +6,9 @@ import {
   isMusicianRole,
   PARTNER_COLORS,
   PARTNER_ROLES,
-  PERSON_ROLES,
   type FieldCode,
-  type MusicianRole,
   type PartnerColor,
+  type RoleKey,
   type PartnerRole,
 } from '../api/enums';
 import type {
@@ -25,6 +24,7 @@ import type {
 } from '../api/types';
 import { db } from './data';
 import { mockId, type MockPerson } from './eventStore';
+import { findRole, inRoleOrder, isActiveRole } from './musicianRoleStore';
 import { todayIso } from '../lib/format';
 import { currentPartner, errorResponse, isPartnerRole, unauthenticated, validationError } from './util';
 
@@ -83,16 +83,19 @@ function eventCountOf(personId: string): number {
   return eventIds.size;
 }
 
-/** `roles` of PATCH: unique person-role codes (no OTHER_ROLE), returned in MUSICIAN_ROLES order. */
-function checkRoles(value: unknown): { roles?: MusicianRole[]; error?: FieldCode } {
+/**
+ * `roles` of PATCH: unique configured role keys (no OTHER_ROLE), returned in configured order. A
+ * newly added role must be active; a role the person already has may stay even when inactive.
+ */
+function checkRoles(value: unknown, current: readonly RoleKey[]): { roles?: RoleKey[]; error?: FieldCode } {
   if (value === undefined) return {};
   if (!Array.isArray(value)) return { error: 'INVALID_VALUE' };
   const codes = value as unknown[];
   const valid = codes.every(
-    (c) => typeof c === 'string' && (PERSON_ROLES as readonly string[]).includes(c),
+    (c) => typeof c === 'string' && findRole(c) !== undefined && (current.includes(c) || isActiveRole(c)),
   );
   if (!valid || new Set(codes).size !== codes.length) return { error: 'INVALID_VALUE' };
-  return { roles: PERSON_ROLES.filter((r) => codes.includes(r)) };
+  return { roles: inRoleOrder(codes as RoleKey[]) };
 }
 
 /** API shape: the stored person + its partner status and event count. */
@@ -155,7 +158,8 @@ export const peopleHandlers = [
       return validationError({ partner: 'INVALID_VALUE' });
     }
     const role = params.get('role');
-    if (role !== null && !(PERSON_ROLES as readonly string[]).includes(role)) {
+    // Any existing role key (inactive too).
+    if (role !== null && findRole(role) === undefined) {
       return validationError({ role: 'INVALID_VALUE' });
     }
     const people: Person[] = db.events.people
@@ -191,7 +195,7 @@ export const peopleHandlers = [
     const { name, error } = checkName(body.name, false);
     if (error) fields.name = error;
     if (body.active !== undefined && typeof body.active !== 'boolean') fields.active = 'INVALID_VALUE';
-    const { roles, error: rolesError } = checkRoles(body.roles);
+    const { roles, error: rolesError } = checkRoles(body.roles, findPerson(params.id)?.roles ?? []);
     if (rolesError) fields.roles = rolesError;
     if (Object.keys(fields).length > 0) return validationError(fields);
     const person = findPerson(params.id);

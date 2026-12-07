@@ -1,18 +1,12 @@
 // Synthetic mock data only (BR-090): no real names, domains or business numbers.
-import {
-  EXPENSE_CATEGORIES,
-  INTERNAL_ROLES,
-  LOGISTICS,
-  MUSICIAN_ROLES,
-  PERSON_ROLES,
-  TECHNICAL_SETUPS,
-} from '../api/enums';
+import { EXPENSE_CATEGORIES, INTERNAL_ROLES, LOGISTICS, TECHNICAL_SETUPS } from '../api/enums';
 import type { LineupTemplate, Partner, ReferenceData } from '../api/types';
 import { seedBudget, type BudgetState } from './budgetStore';
 import { seedFreelancer, type FreelancerState } from './freelancerStore';
 import { seedEventState } from './eventSeed';
 import { emptyEventState, type EventState } from './eventStore';
 import { seedHours, type HoursState } from './hoursStore';
+import { seedMusicianRoles } from './musicianRoleSeed';
 import { resetImportStore } from './importStore';
 import { seedOffers } from './offerSeed';
 import { resetParameterStore } from './parameterStore';
@@ -25,8 +19,15 @@ export interface MockDb {
   partners: Partner[];
   /** Partner id of the signed-in mock user, or null. */
   sessionPartnerId: string | null;
-  /** Reference data; `lineupTemplates` holds every lineup (the reference endpoint lists the active ones). */
-  reference: Omit<ReferenceData, 'partners' | 'lineupTemplates'> & { lineupTemplates: MockLineup[] };
+  /**
+   * Reference data; `lineupTemplates` holds every lineup (the reference endpoint lists the active
+   * ones); `musicianRoles` every configured role (the endpoint derives `costTypes.musicianRoles` /
+   * `personRoles` from the active ones, musicianRoleStore.ts).
+   */
+  reference: Omit<ReferenceData, 'partners' | 'lineupTemplates' | 'costTypes'> & {
+    lineupTemplates: MockLineup[];
+    costTypes: Omit<ReferenceData['costTypes'], 'musicianRoles' | 'personRoles'>;
+  };
   /** Events, cost lines, invoice rows, history and people. */
   events: EventState;
   /** Offers, their history and the `offers.*` settings (UC-028…UC-031). */
@@ -139,9 +140,8 @@ function initialReference(): MockDb['reference'] {
     settings: {
       loadInDeductionCents: 1000,
     },
+    musicianRoles: seedMusicianRoles(),
     costTypes: {
-      musicianRoles: [...MUSICIAN_ROLES],
-      personRoles: [...PERSON_ROLES],
       internalRoles: [...INTERNAL_ROLES],
       expenseCategories: [...EXPENSE_CATEGORIES],
     },

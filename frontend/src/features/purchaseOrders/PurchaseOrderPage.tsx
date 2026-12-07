@@ -16,9 +16,10 @@ import { Field } from '../../components/fields';
 import { Notice } from '../../components/Notice';
 import { PageHead } from '../../components/PageHead';
 import { SectionLabel } from '../../components/SectionLabel';
-import { apiErrorMessage, apiFieldErrors, costTypeLabel } from '../../i18n/labels';
+import { apiErrorMessage, apiFieldErrors } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
 import { formatDate, formatMoney } from '../../lib/format';
+import { useRoleName } from '../../reference/roleNames';
 import { formatVatRate } from '../../lib/poAmounts';
 import { PurchaseOrderEventTable, PurchaseOrderStatusTag } from './poParts';
 import { poDateTime, poErrorMessage } from './poText';
@@ -184,6 +185,7 @@ function PurchaseOrderView({ po }: { po: PurchaseOrder }) {
 
 function LinesTable({ po }: { po: PurchaseOrder }) {
   const { t } = useTranslation();
+  const roleName = useRoleName();
   const lang = useLang();
   const accountant = useIsAccountant();
   const sum = (pick: (l: PurchaseOrderLine) => number) => po.lines.reduce((s, l) => s + pick(l), 0);
@@ -191,7 +193,7 @@ function LinesTable({ po }: { po: PurchaseOrder }) {
   const signed = (cents: number) =>
     cents === 0 ? '–' : `${cents < 0 ? '−' : '+'}${formatMoney(Math.abs(cents), lang)}`;
   const role = (l: PurchaseOrderLine) =>
-    l.description ? `${costTypeLabel(t, l.type)} · ${l.description}` : costTypeLabel(t, l.type);
+    l.description ? `${roleName(l.type)} · ${l.description}` : roleName(l.type);
   const columns: DataTableColumn<PurchaseOrderLine>[] = [
     {
       key: 'date',

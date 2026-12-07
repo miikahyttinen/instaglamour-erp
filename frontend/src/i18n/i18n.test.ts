@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  COST_TYPES,
-  MUSICIAN_ROLES,
-  PERSON_ROLES,
+  FIXED_COST_TYPES,
   LEGACY_COST_TYPES,
   ERROR_CODES,
   FIELD_CODES,
@@ -44,7 +42,7 @@ function flatten(tree: Tree, prefix = ''): Record<string, string> {
 const locales = { fi: flatten(fi as Tree), en: flatten(en as Tree) };
 
 const enumNamespaces: [string, readonly string[]][] = [
-  ['costType', COST_TYPES],
+  ['costType', FIXED_COST_TYPES],
   ['legacyCostType', LEGACY_COST_TYPES],
   ['technicalSetup', TECHNICAL_SETUPS],
   ['logistics', LOGISTICS],
@@ -131,26 +129,16 @@ describe('label helpers', () => {
   });
 });
 
-describe('Keys / Piano (TASK-187)', () => {
-  it('PIANO is no longer a cost type; KEYS keeps its label; PIANO is a legacy (history) label', () => {
-    expect(COST_TYPES as readonly string[]).not.toContain('PIANO');
-    expect(PERSON_ROLES).not.toContain('OTHER_ROLE');
-    expect(PERSON_ROLES).toEqual(MUSICIAN_ROLES.filter((r) => r !== 'OTHER_ROLE'));
-    expect(locales.fi['costType.KEYS']).toBe('Koskettimet');
-    expect(locales.en['costType.KEYS']).toBe('Keys');
-    expect(locales.fi['costType.PIANO']).toBeUndefined();
+describe('musician role labels are data (TASK-211)', () => {
+  it('the i18n files have only fixed cost type labels; removed role codes keep their history label', () => {
+    const roleKeys = ['VOC', 'BACKING_VOC', 'VOC_KEYS', 'BASS', 'GUITAR', 'DRUMS', 'KEYS', 'MIX', 'SAX', 'DJ'];
+    for (const lang of LANGUAGES) {
+      for (const key of roleKeys) expect(locales[lang][`costType.${key}`], `${lang}:${key}`).toBeUndefined();
+      const costTypeKeys = Object.keys(locales[lang]).filter((k) => k.startsWith('costType.'));
+      expect(costTypeKeys.map((k) => k.slice('costType.'.length)).sort()).toEqual([...FIXED_COST_TYPES].sort());
+    }
     expect(locales.fi['legacyCostType.PIANO']).toBe('Piano');
     expect(locales.en['legacyCostType.PIANO']).toBe('Piano');
-  });
-});
-
-describe('Vocal & Keys (TASK-188)', () => {
-  it('VOC_KEYS is a musician and person role right after BACKING_VOC, with FI/EN labels', () => {
-    expect(MUSICIAN_ROLES.indexOf('VOC_KEYS')).toBe(MUSICIAN_ROLES.indexOf('BACKING_VOC') + 1);
-    expect(PERSON_ROLES).toContain('VOC_KEYS');
-    expect(COST_TYPES as readonly string[]).toContain('VOC_KEYS');
-    expect(locales.fi['costType.VOC_KEYS']).toBe('Laulu & koskettimet');
-    expect(locales.en['costType.VOC_KEYS']).toBe('Vocal & Keys');
   });
 });
 

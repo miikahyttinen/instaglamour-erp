@@ -12,7 +12,6 @@ import type {
   InvoiceRowStatus,
   InvoiceState,
   Language,
-  MusicianRole,
   PartnerColor,
   PartnerRole,
   ExpenseCategory,
@@ -22,6 +21,7 @@ import type {
   OfferSource,
   OfferStatus,
   OfferStatusFilter,
+  RoleKey,
   TaskStatus,
   TechnicalSetup,
   Logistics,
@@ -102,8 +102,8 @@ export interface Person {
   active: boolean;
   /** null = never a partner; `active: false` = partner status removed. */
   partner: PersonPartner | null;
-  /** Roles the person can play: unique, in MUSICIAN_ROLES order. */
-  roles: MusicianRole[];
+  /** Role keys the person can play: unique, in configured role order (may include inactive roles). */
+  roles: RoleKey[];
   /** Distinct played events (SOLD, past, not deleted, all years) with a musician-role line. */
   eventCount: number;
 }
@@ -453,15 +453,60 @@ export interface BudgetCategoryInput {
   name: string;
 }
 
+// ---------- Musician roles (api-contract "Role configuration") ----------
+
+/** A configured musician (person) role. `key` is immutable (`[A-Z0-9_]`, ≤ 40). */
+export interface MusicianRole {
+  key: RoleKey;
+  nameFi: string;
+  /** null = the FI name is shown in English too. */
+  nameEn: string | null;
+  sortOrder: number;
+  active: boolean;
+}
+
+export interface MusicianRoleUsage {
+  /** Cost lines on all gigs incl. deleted ones. */
+  costLines: number;
+  lineups: number;
+  people: number;
+}
+
+/** `GET /api/musician-roles` row. */
+export interface MusicianRoleWithUsage extends MusicianRole {
+  usage: MusicianRoleUsage;
+}
+
+/** `POST /api/musician-roles`. */
+export interface MusicianRoleCreate {
+  nameFi: string;
+  nameEn?: string | null;
+}
+
+/** `PATCH /api/musician-roles/{key}`. */
+export interface MusicianRoleUpdate {
+  nameFi?: string;
+  nameEn?: string | null;
+  active?: boolean;
+}
+
+/** `PUT /api/musician-roles/order`: every role key exactly once. */
+export interface MusicianRoleOrder {
+  keys: RoleKey[];
+}
+
 export interface ReferenceData {
   partners: Partner[];
   /** Active lineups only. */
   lineupTemplates: ReferenceLineup[];
   settings: Settings;
+  /** Every configured musician role incl. inactive, by `sortOrder`: the UI's single source of role names. */
+  musicianRoles: MusicianRole[];
   costTypes: {
-    musicianRoles: MusicianRole[];
-    /** Roles a person can have: `musicianRoles` without OTHER_ROLE (people page choices/filter). */
-    personRoles: MusicianRole[];
+    /** What new choices offer: active role keys in order + OTHER_ROLE. */
+    musicianRoles: RoleKey[];
+    /** Roles a person can newly get: active role keys in order (no OTHER_ROLE). */
+    personRoles: RoleKey[];
     internalRoles: InternalRole[];
     expenseCategories: ExpenseCategory[];
   };
@@ -662,8 +707,8 @@ export interface PersonCreate {
 export interface PersonUpdate {
   name?: string;
   active?: boolean;
-  /** Replaces the list; duplicates or non-musician codes → 400 `roles: INVALID_VALUE`. */
-  roles?: MusicianRole[];
+  /** Replaces the list; duplicates, unknown keys or newly added inactive roles → 400 `roles: INVALID_VALUE`. */
+  roles?: RoleKey[];
 }
 
 export interface PersonWithWarnings {

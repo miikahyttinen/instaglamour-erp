@@ -70,6 +70,7 @@ VITE_API_PROXY_TARGET=http://localhost:3100 VITE_PORT=5273 npm run dev
 | `src/auth/` | `me` query, auth guard, sign-in page, `useSignedInPartner()` / `useSelectedYear()` |
 | `src/layout/` | App shell (Layout v2.1): collapsible sidebar, phone drawer, sticky top bar with year selector + language / theme / sign out (desktop), `.page-container` |
 | `src/reference/useReference.ts` | Reference data, loaded once per session and cached |
+| `src/reference/roleNames.ts` | Role / cost type names and the role choices (see "Conventions") |
 | `src/reference/partners.ts` | Partner pickers (UC-032): `activePartners(partners)` for new choices, `partnerOptions(partners, currentId)` = active partners + the record's current (possibly removed) partner by name. `reference.partners` itself keeps everyone, so names on old records still resolve. |
 | `src/i18n/` | `fi.ts` / `en.ts` texts (glossary terms), label helpers for codes and errors |
 | `src/lib/format.ts` | Money (cents), date, hours and percent formatting per language |
@@ -94,8 +95,17 @@ VITE_API_PROXY_TARGET=http://localhost:3100 VITE_PORT=5273 npm run dev
 
 - **Never** show the server's `message`; translate `error.code` and field codes with
   `apiErrorMessage()` / `apiFieldErrors()` from `src/i18n/labels.ts`.
-- Code labels: `t('costType.BASS')`, `t('technicalSetup.SET_A')`, `t('logistics.OWN_VAN')`, `t('eventStatus.PLAYED')`,
+- Code labels: `t('technicalSetup.SET_A')`, `t('logistics.OWN_VAN')`, `t('eventStatus.PLAYED')`,
   `t('eventHistoryType.MOVED')`, … A test fails if any code is missing in FI or EN.
+- **Role / cost type names** (TASK-211, musician roles are data): always through
+  `src/reference/roleNames.ts` — `const roleName = useRoleName(); roleName(type)` in components
+  (configured roles from `reference.musicianRoles`, FI/EN by UI language, EN falls back to FI;
+  fixed types OTHER_ROLE / internal / expense from `costType.*`; removed codes in old history from
+  `legacyCostType.*`; unknown key → the key). Pure helpers take a `RoleNamer` (or `costTypeName(t,
+  roles, code, lang)`). Public pages (no reference) use `publicTypeName` with the line's
+  `typeNameFi/En`. New choices offer only active roles (`reference.costTypes.musicianRoles` /
+  `personRoles`); a field's current inactive value stays listed via `withCurrentRoles`. Role keys
+  are plain strings (`RoleKey`); `isMusicianRole` = anything but an internal role / expense.
 - Money is integer cents end to end; format with `formatMoney(cents, lang)` and parse input
   with `parseMoneyToCents(text, lang)`.
 - Pages below the guard read the year with `useSelectedYear()`; change it only through
@@ -651,7 +661,8 @@ partner status"; a 409 shows as an `alert` inside the dialog. Success notices: "
 ### Settings (`src/features/settings/`, TASK-186)
 
 - **Nav:** "Asetukset / Settings" (icon `Settings`, cog), the last menu item; `/settings` →
-  `/settings/lineups`. Tabs: **Kokoonpanot / Lineups**, **Parametrit / Parameters**, **Referenssit / References**
+  `/settings/lineups`. Tabs: **Kokoonpanot / Lineups**, **Roolit / Roles** (`/settings/roles`, see below),
+  **Parametrit / Parameters**, **Referenssit / References**
   (`/settings/references`, `offers/ReferencesPage`; old `/offers/references` redirects) and
   **Tietojen tuonti / Data import** (`/settings/import`, the page below; always last). The old
   `/import` URL redirects there.
@@ -668,6 +679,16 @@ partner status"; a 409 shows as an `alert` inside the dialog. Success notices: "
 - **Mock:** `mocks/lineupHandlers.ts`; lineups live in `db.reference.lineupTemplates` (all, incl.
   inactive); `/api/reference` lists the active ones. Gig create follows BR-020/021 (revised).
   Line field errors use keys `lines[i].<field>` (the UI shows the first field error).
+- **Roles tab** (`RolesPage.tsx`, TASK-211): `GET /api/musician-roles` (all roles with usage) —
+  ↑ / ↓ (`PUT /api/musician-roles/order` with every key; focus stays on the moved role), inline FI /
+  EN names (`PATCH`, DUPLICATE / REQUIRED / TOO_LONG inline; empty EN → `null`), usage counts,
+  Aktiivinen switch (`PATCH active`, inactive rows muted), Poista only when unused (confirm dialog,
+  409 `ROLE_IN_USE` shown there), add form (`POST`, FI required). Every change refetches
+  `['reference']`, so names and the offered roles follow everywhere; cost line changes refetch the
+  usage counts (`rootKeys.musicianRoles` in `invalidateYearData('events')`). Mock:
+  `mocks/musicianRoleHandlers.ts` + `musicianRoleStore.ts` (roles in `db.reference.musicianRoles`,
+  seed `musicianRoleSeed.ts` = the 13 former code-list roles; `/api/reference.costTypes` derives
+  the active keys; cost line / lineup / person role validation requires active roles for new uses).
 
 ### Data import (`src/features/dataImport/`, UC-035, BR-120/121)
 

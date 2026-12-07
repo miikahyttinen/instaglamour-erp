@@ -14,10 +14,11 @@ import { Field, MoneyInput } from '../../components/fields';
 import { Notice } from '../../components/Notice';
 import { PageHead } from '../../components/PageHead';
 import { SectionLabel } from '../../components/SectionLabel';
-import { apiErrorMessage, apiFieldErrors, costTypeLabel } from '../../i18n/labels';
+import { apiErrorMessage, apiFieldErrors } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
 import { parseMoneyField } from '../../lib/moneyField';
 import { activePartners } from '../../reference/partners';
+import { useRoleName } from '../../reference/roleNames';
 import { useReference } from '../../reference/useReference';
 import { ClientSelect } from '../clients/ClientSelect';
 import { PartnerOptions } from '../events/formParts';
@@ -74,6 +75,7 @@ export function NewOfferPage() {
   const navigate = useNavigate();
   const applyOffer = useApplyOffer();
   const { data: reference } = useReference();
+  const roleName = useRoleName();
   const options = useOfferOptions();
   const [form, setForm] = useState<FormState>({
     clientId: null,
@@ -116,7 +118,7 @@ export function NewOfferPage() {
       set(
         'lineup',
         performers
-          .map((line) => (line.type === 'OTHER_ROLE' && line.description ? line.description : costTypeLabel(t, line.type)))
+          .map((line) => (line.type === 'OTHER_ROLE' && line.description ? line.description : roleName(line.type)))
           .join('\n'),
       );
     }

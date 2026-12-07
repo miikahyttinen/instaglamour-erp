@@ -68,9 +68,23 @@ describe('public freelancer mock', () => {
         'purchaseOrderNumber',
         'state',
         'type',
+        'typeNameEn',
+        'typeNameFi',
         'venue',
       ].sort(),
     );
+  });
+
+  it('public lines carry the configured role names; null for fixed types (TASK-211)', async () => {
+    const view = (await (await getView(fx.token)).json()) as FreelancerView;
+    for (const line of view.lines) {
+      const role = db.reference.musicianRoles.find((r) => r.key === line.type);
+      expect([line.typeNameFi, line.typeNameEn]).toEqual(role ? [role.nameFi, role.nameEn] : [null, null]);
+    }
+    expect(view.lines.some((l) => l.typeNameFi !== null)).toBe(true);
+    await create(fx.token, [fx.lines.played1.id]);
+    const po = ((await (await getView(fx.token)).json()) as FreelancerView).purchaseOrders[0]!;
+    expect(po.lines[0]!.typeNameFi).toBe(db.reference.musicianRoles.find((r) => r.key === po.lines[0]!.type)?.nameFi ?? null);
   });
 
   it('creates one PO from several events and puts the lines ON_PO; numbers are global', async () => {

@@ -1,6 +1,6 @@
 // Synthetic demo events for `npm run dev:mock` and tests (BR-090: no real names or numbers).
 // Dates are in the current year so the default event list shows something.
-import type { MusicianRole } from '../api/enums';
+import type { RoleKey } from '../api/enums';
 import type { Partner } from '../api/types';
 import { todayIso } from '../lib/format';
 import type { EventState, LineupForCreate, MockClient, MockPerson, NewEventInput } from './eventStore';
@@ -21,8 +21,8 @@ export const PERSON_IDS = Array.from(
   (_, i) => `00000000-0000-4000-8000-0000000003${String(i + 1).padStart(2, '0')}`,
 );
 
-/** Synthetic roles per seeded person (Person 1…9); in MUSICIAN_ROLES order. The last has none. */
-const PERSON_ROLES: MusicianRole[][] = [
+/** Synthetic roles per seeded person (Person 1…9); in configured role order. The last has none. */
+const PERSON_ROLES: RoleKey[][] = [
   ['VOC', 'BACKING_VOC'],
   ['BASS'],
   ['GUITAR', 'BACKING_VOC'],
@@ -34,7 +34,7 @@ const PERSON_ROLES: MusicianRole[][] = [
   [],
 ];
 /** Synthetic roles for the seeded partners (Partner A, B…). */
-const PARTNER_ROLES: MusicianRole[][] = [['VOC'], ['GUITAR', 'KEYS']];
+const PARTNER_ROLES: RoleKey[][] = [['VOC'], ['GUITAR', 'KEYS']];
 
 export function seedPeople(partners: Partner[]): MockPerson[] {
   return [

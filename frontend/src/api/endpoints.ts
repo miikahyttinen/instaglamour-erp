@@ -1,6 +1,6 @@
 // Typed functions for every endpoint in docs/api-contract.md.
 import { apiRequest, buildUrl } from './client';
-import type { MusicianRole } from './enums';
+import type { RoleKey } from './enums';
 import type {
   LineupTemplate,
   LineupTemplateCreate,
@@ -66,6 +66,11 @@ import type {
   PurchaseOrderListResponse,
   ReasonRequest,
   ReferenceData,
+  MusicianRole,
+  MusicianRoleCreate,
+  MusicianRoleOrder,
+  MusicianRoleUpdate,
+  MusicianRoleWithUsage,
   Task,
   TaskCreate,
   TaskListQuery,
@@ -195,7 +200,7 @@ export const invoiceRowsApi = {
 // ---------- People ----------
 
 export const peopleApi = {
-  list: (active: PeopleActiveFilter = 'true', partner?: PeoplePartnerFilter, role?: MusicianRole) =>
+  list: (active: PeopleActiveFilter = 'true', partner?: PeoplePartnerFilter, role?: RoleKey) =>
     apiRequest<Person[]>('/people', { query: { active, partner, role } }),
   create: (body: PersonCreate) =>
     apiRequest<PersonWithWarnings>('/people', { method: 'POST', body }),
@@ -244,6 +249,22 @@ export const lineupsApi = {
     apiRequest<LineupTemplate>(`/lineup-templates/${id}`, { method: 'PATCH', body }),
   /** 409 `LINEUP_IN_USE` when gigs link to it. */
   remove: (id: Id) => apiRequest<void>(`/lineup-templates/${id}`, { method: 'DELETE' }),
+};
+
+// ---------- Settings: musician roles (api-contract "Role configuration") ----------
+
+export const musicianRolesApi = {
+  /** Every role incl. inactive, by `sortOrder`, with usage counts. */
+  list: () => apiRequest<MusicianRoleWithUsage[]>('/musician-roles'),
+  /** 400 `nameFi: REQUIRED | TOO_LONG | DUPLICATE`, `nameEn: TOO_LONG`. New role: active, last. */
+  create: (body: MusicianRoleCreate) => apiRequest<MusicianRole>('/musician-roles', { method: 'POST', body }),
+  update: (key: RoleKey, body: MusicianRoleUpdate) =>
+    apiRequest<MusicianRole>(`/musician-roles/${encodeURIComponent(key)}`, { method: 'PATCH', body }),
+  /** Every role key exactly once (else 400 `keys: INVALID_VALUE`). */
+  reorder: (body: MusicianRoleOrder) =>
+    apiRequest<MusicianRole[]>('/musician-roles/order', { method: 'PUT', body }),
+  /** 409 `ROLE_IN_USE` unless every usage count is 0. */
+  remove: (key: RoleKey) => apiRequest<void>(`/musician-roles/${encodeURIComponent(key)}`, { method: 'DELETE' }),
 };
 
 // ---------- Settings: parameters ----------

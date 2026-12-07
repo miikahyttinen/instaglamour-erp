@@ -107,7 +107,8 @@ export const freelancerHandlers = [
     const person = publicPerson(String(params.token));
     if (!person) return notFound();
     const deduction = db.reference.settings.loadInDeductionCents;
-    return HttpResponse.json(freelancerView(db.freelancer, db.events, person, deduction), { headers: NOINDEX });
+    const view = freelancerView(db.freelancer, db.events, person, deduction, undefined, db.reference.musicianRoles);
+    return HttpResponse.json(view, { headers: NOINDEX });
   }),
 
   http.post('/api/public/freelancers/:token/purchase-orders', async ({ params, request }) => {
@@ -134,7 +135,8 @@ export const freelancerHandlers = [
       };
       return HttpResponse.json(error, { status: 409, headers: NOINDEX });
     }
-    return HttpResponse.json(toPublicPurchaseOrder(result.purchaseOrder), { status: 201, headers: NOINDEX });
+    const body = toPublicPurchaseOrder(result.purchaseOrder, db.reference.musicianRoles);
+    return HttpResponse.json(body, { status: 201, headers: NOINDEX });
   }),
 
   http.get('/api/people/:id/freelancer-link', ({ params }) => {

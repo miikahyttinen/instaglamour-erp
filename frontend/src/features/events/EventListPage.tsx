@@ -30,6 +30,7 @@ import { StatusTag } from '../../components/StatusTag';
 import { apiErrorMessage, eventDisplayStatus, invoiceStateLabel } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
 import { formatDate, formatDateRange, formatMoney, formatPercent } from '../../lib/format';
+import { useRoleName } from '../../reference/roleNames';
 import { useReference } from '../../reference/useReference';
 import { EventStatusTag, InvoiceStateTag } from './EventStatusTag';
 import { listMovedLineTexts } from './movedLines';
@@ -63,6 +64,7 @@ function partnerName(partners: Partner[] | undefined, id: string): string {
  */
 export function EventListPage() {
   const { t } = useTranslation();
+  const roleName = useRoleName();
   const lang = useLang();
   const year = useSelectedYear();
   const { data: reference } = useReference();
@@ -124,7 +126,7 @@ export function EventListPage() {
   const savePartner = async (event: EventSummary, body: Pick<EventUpdate, 'sellerId' | 'producerId'>) => {
     const result = await eventsApi.update(event.id, body);
     applyEvent(result.event, event.id);
-    const lines = listMovedLineTexts(t, result, event, reference?.partners);
+    const lines = listMovedLineTexts(t, roleName, result, event, reference?.partners);
     if (lines.length > 0) setMovedNotice({ event: `${event.lineupName} · ${event.venue}`, lines });
   };
 
