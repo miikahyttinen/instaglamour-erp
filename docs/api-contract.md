@@ -772,7 +772,15 @@ Every partner name in the UI is shown as a **coloured badge**. The colour is per
 - Person page partner section: a colour picker (8 swatches + "none") that saves via the PATCH; shows the badge preview.
 - **Hard-coded colours (owner decision 2026-12-07, explicit exception to BR-090):** the frontend has one committed constant mapping partner **first names** (first word of the person's name, case-insensitive) to colours. It **wins** over the stored `color`; stored `color` is used for partners not in the map; otherwise grey. The person page picker stays but shows a note when the colour is fixed in code. The map is the only place real names may appear in the repo.
 
+## Seller / producer editable in list tables (owner request 2026-12-07)
+No API change. UI only:
+- **Keikat list** (`/events`): the Myyjä and Tuottaja cells become inline partner selects (same component/look as on the event page: drawn as the partner's colour badge, options = active PARTNER-role users) that save via `PATCH /api/events/{id}` `{ sellerId }` / `{ producerId }` with the usual saving / saved / error states. BR-027 applies as on the event page (SALES/PRODUCTION lines move; lines on an open/paid PO stay, errors shown). Read-only (badge) in the deleted view and for deleted events. After a change the list, `yearSummary` (producer counts) and the event's cached detail refresh.
+- **Tarjoukset list** (`/offers`): the Myyjä cell becomes the same inline select, saving via the offer PATCH `{ sellerId }`. Read-only for deleted offers.
+- Clicking the select must not open the row/gig link; sorting and filters on these columns keep working on the saved value. Phone rows unchanged (the columns are not shown there). No column gets wider; no sideways scroll at 600–1920.
+- **Producer counts table:** the visible caption "Tuottajat / Producer counts" above the table is removed (the table keeps an accessible name via `aria-label`); the header row (Tuottaja, Q1…Q4, Yhteensä) stays.
+
 ## Change log
+- 2026-12-07 – Seller/producer inline selects in the Keikat and Tarjoukset lists; producer counts caption removed (PM, UI only)
 - 2026-12-07 – Partner colour badges: Partner.color, PATCH /api/people/{id}/partner (PM)
 - 2026-12-06 – Accountant role (Partner.role), access allowlist, invoice status on the Laskutus page (PM)
 - 2026-12-06 – yearSummary.producerCounts (SOLD events per producer per quarter); table on the Keikat page (PM)
