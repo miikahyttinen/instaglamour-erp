@@ -36,7 +36,7 @@ test('person page colour → the partner is a badge in that colour on the event 
   const after = (await api(page).get('/reference')) as { partners: { id: string; color: string | null }[] };
   expect(after.partners.find((p) => p.id === me.id)?.color).toBe(target);
 
-  // Event list: the Tuottajat row (all widths) and, from 1100 px, the Myyjä cell are badges.
+  // Event list: the Tuottajat row (all widths) is a badge and, from 1100 px, the Myyjä cell a select in the colour.
   await page.goto('/gigs');
   const producers = page.getByRole('table', { name: 'Tuottajat', exact: true });
   const producerBadge = producers.getByRole('rowheader', { name: me.name, exact: true }).locator('.partner-badge');
@@ -60,8 +60,10 @@ test('person page colour → the partner is a badge in that colour on the event 
   if (!isMobile(testInfo)) {
     await page.setViewportSize({ width: 1440, height: 900 });
     const row = page.getByRole('table', { name: 'Keikkalista', exact: true }).getByRole('row').filter({ hasText: `Venue ${s}` });
-    await expect(row.locator('td[data-label="Myyjä"] .partner-badge')).toHaveAttribute('data-partner-color', target);
-    await expect(row.locator('td[data-label="Myyjä"] .partner-badge')).toHaveText(me.name);
+    // TASK-206: the Myyjä cell is an inline partner select drawn in the partner's badge colour.
+    const seller = row.locator('td[data-label="Myyjä"] .partner-select');
+    await expect(seller).toHaveClass(new RegExp(`partner-badge-${target.toLowerCase()}`));
+    await expect(seller.locator('option:checked')).toHaveText(me.name);
     for (const width of [600, 1100, 1280, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       await expectNoHorizontalScroll(page, `Keikat ${width} px`);

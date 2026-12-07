@@ -17,6 +17,7 @@ import { InlineSelect } from '../../components/inline';
 import { Notice } from '../../components/Notice';
 import { PageHead } from '../../components/PageHead';
 import { PartnerBadgeOf } from '../../components/PartnerBadge';
+import { InlinePartnerSelect } from '../../components/PartnerSelect';
 import { partnerById } from '../../components/partnerBadgeClass';
 import {
   apiErrorMessage,
@@ -398,12 +399,26 @@ function OfferTable(props: OfferTableProps) {
       key: 'seller',
       hideOnPhone: true,
       label: t('offers.columns.seller'),
-      className: 'offer-col-text',
+      className: 'offer-col-partner',
       priority: 2,
       sortValue: (o) => partnerName(partners, o.sellerId),
       filterValue: (o) => o.sellerId,
       filterLabel: (id) => partnerName(partners, id),
-      cell: (o) => <PartnerBadgeOf partner={partnerById(partners, o.sellerId)} />,
+      // TASK-206: the offer page's inline partner select (badge look, active partners); a deleted
+      // offer shows the plain badge. Sort and filter use the saved value.
+      cell: (o) =>
+        o.deletedAt ? (
+          <PartnerBadgeOf partner={partnerById(partners, o.sellerId)} />
+        ) : (
+          <InlinePartnerSelect
+            label={`${t('offers.columns.seller')}: ${o.eventName}`}
+            hideLabel
+            value={o.sellerId}
+            partners={partners}
+            field="sellerId"
+            onSave={(sellerId) => onPatch(o, { sellerId })}
+          />
+        ),
     },
     {
       key: 'source',
