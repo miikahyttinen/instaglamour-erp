@@ -1,7 +1,7 @@
 # TASK-209: Compact partner badges and selects
 
 - **owner:** ui
-- **status:** todo
+- **status:** done
 - **spec:** docs/api-contract.md "Compact partner badges and selects (owner request 2026-12-07)"
 - **depends on:** none (no API change)
 
