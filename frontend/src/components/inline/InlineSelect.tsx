@@ -20,6 +20,8 @@ export type InlineSelectProps<V extends InlineOptionValue> = InlineBaseProps<V> 
    * `className`.
    */
   classNameFor?: (shown: V) => string | undefined;
+  /** Tooltip of the control for the value shown (e.g. a partner's full name when the option is short). */
+  titleFor?: (shown: V) => string | undefined;
 };
 
 const optionKey = (value: InlineOptionValue) => (value === null ? '' : String(value));
@@ -48,6 +50,7 @@ export function InlineSelect<V extends InlineOptionValue>(props: InlineSelectPro
         <select
           {...control}
           value={optionKey(state.draft)}
+          title={props.titleFor?.(state.draft)}
           disabled={props.disabled}
           onChange={(e) => {
             const option = props.options.find((o) => optionKey(o.value) === e.target.value);

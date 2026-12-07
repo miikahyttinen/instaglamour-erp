@@ -18,6 +18,26 @@ export function partnerSelectClass(color: PartnerColor | null | undefined, class
   return ['partner-select', color && `partner-badge-${color.toLowerCase()}`, className].filter(Boolean).join(' ');
 }
 
+/** First word of a name (trimmed); '' for an empty name. */
+export function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0] ?? '';
+}
+
+/**
+ * Text of a compact partner badge / partner select (api-contract "Compact partner badges and
+ * selects"): the first name. When another partner in `partners` (the whole reference list:
+ * active, removed, accountants) has the same first name (case-insensitive), the full name instead,
+ * so two partners never read the same. Empty name → ''.
+ */
+export function partnerShortName(name: string, partners?: readonly Pick<Partner, 'name'>[]): string {
+  const full = name.trim();
+  const first = firstName(full);
+  if (!first) return full;
+  const key = first.toLocaleLowerCase();
+  const clash = partners?.some((p) => p.name.trim() !== full && firstName(p.name).toLocaleLowerCase() === key);
+  return clash ? full : first;
+}
+
 /** The colour fixed in code for this name (first word, case-insensitive), or null. */
 export function fixedPartnerColor(
   name: string,

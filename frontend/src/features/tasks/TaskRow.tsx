@@ -4,13 +4,12 @@ import { useTranslation } from 'react-i18next';
 import type { Partner, Task, TaskUpdate } from '../../api/types';
 import { Button, IconButton } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
-import { InlineDate, InlineSelect, InlineText, InlineTextarea } from '../../components/inline';
+import { InlineDate, InlineText, InlineTextarea } from '../../components/inline';
 import { StatusTag } from '../../components/StatusTag';
 import { apiErrorMessage } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
 import { formatDate } from '../../lib/format';
-import { partnerOptions } from '../../reference/partners';
-import { partnerById, partnerColorOf, partnerSelectClass } from '../../components/partnerBadgeClass';
+import { InlinePartnerSelect } from '../../components/PartnerSelect';
 import { useDeleteTask, useUpdateTask } from './hooks';
 
 interface Props {
@@ -35,9 +34,6 @@ export function TaskRow({ task, partners }: Props) {
   const done = task.status === 'DONE';
 
   const patch = (body: TaskUpdate) => update.mutateAsync({ id: task.id, body });
-
-  // Active partners + the current owner even if removed (UC-032) or missing from the list.
-  const ownerOptions = partnerOptions(partners, task.ownerId);
 
   const detailsId = `task-details-${task.id}`;
 
@@ -91,12 +87,12 @@ export function TaskRow({ task, partners }: Props) {
         {task.dueDate && (
           <span className="task-due-short">{formatDate(task.dueDate, lang)}</span>
         )}
-        <InlineSelect
-          className={partnerSelectClass(partnerColorOf(partnerById(partners, task.ownerId)), 'task-owner')}
+        <InlinePartnerSelect
+          className="task-owner"
           label={t('tasks.field.owner')}
           value={task.ownerId}
           field="ownerId"
-          options={ownerOptions}
+          partners={partners}
           onSave={(ownerId) => patch({ ownerId })}
         />
         <InlineDate

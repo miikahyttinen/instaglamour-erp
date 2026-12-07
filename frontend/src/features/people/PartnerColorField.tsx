@@ -90,7 +90,7 @@ export function PartnerColorField({ person, isMe, disabled }: Props) {
         </div>
         <p className="partner-color-preview">
           <span className="visually-hidden">{t('people.partnerColor.preview')}: </span>
-          <PartnerBadge color={fixed ?? state.draft}>{person.name}</PartnerBadge>
+          <PartnerBadge name={person.name} color={fixed ?? state.draft} full />
         </p>
       </div>
       {fixed && (
