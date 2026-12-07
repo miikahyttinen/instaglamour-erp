@@ -73,7 +73,7 @@ VITE_API_PROXY_TARGET=http://localhost:3100 VITE_PORT=5273 npm run dev
 | `src/reference/partners.ts` | Partner pickers (UC-032): `activePartners(partners)` for new choices, `partnerOptions(partners, currentId)` = active partners + the record's current (possibly removed) partner by name. `reference.partners` itself keeps everyone, so names on old records still resolve. |
 | `src/i18n/` | `fi.ts` / `en.ts` texts (glossary terms), label helpers for codes and errors |
 | `src/lib/format.ts` | Money (cents), date, hours and percent formatting per language |
-| `src/mocks/` | MSW handlers and synthetic data (browser worker + Node server for tests). All state is in `db` (`data.ts`); `resetMockDb()` resets every store. Event rules live in `eventStore.ts`, demo events in `eventSeed.ts`; tasks, hours and budget in `tasksStore.ts`, `hoursStore.ts`, `budgetStore.ts`; offers (with history, `offers.*` settings and partner phones) in `offerStore.ts` / `offerSeed.ts` (`db.offers`, seeded offers have fixed ids `…000601`–`…000608`). Budget rows (`/api/budget-categories`, `budgetCategoryHandlers` in `budgetHandlers.ts`) live in `db.reference.budgetCategories` (active rows only; removing drops the row there and keeps its amounts in `db.budget`). My gigs (`myEventsHandlers.ts`, GET /api/me/events) is derived from the event store |
+| `src/mocks/` | MSW handlers and synthetic data (browser worker + Node server for tests). All state is in `db` (`data.ts`); `resetMockDb()` resets every store. Event rules live in `eventStore.ts`, demo events in `eventSeed.ts`; tasks, hours and budget in `tasksStore.ts`, `hoursStore.ts`, `budgetStore.ts`; offers (with history, `offers.*` settings and partner phones) in `offerStore.ts` / `offerSeed.ts` (`db.offers`, seeded offers have fixed ids `…000601`–`…000608`). Budget rows (`/api/budget-categories`, `budgetCategoryHandlers` in `budgetHandlers.ts`) live in `db.reference.budgetCategories` (active rows only; removing drops the row there and keeps its amounts in `db.budget`). Omat / For me (`myEventsHandlers.ts`, GET /api/me/events) is derived from the event store |
 | `src/features/<feature>/` | One folder per feature: `myEvents`, `events`, `clients`, `people`, `tasks`, `hours`, `budget`; pages, query hooks and the feature texts in `i18n.ts` (event texts are still in `src/i18n/fi.ts` / `en.ts`) |
 | `src/features/offers/` | Offers (UC-028, UC-029, UC-031, see "Offers"): list `/offers`, new offer `/offers/new`, offer page `/offers/:id`, convert dialog; plus `OfferPreview` (shared customer view) and the public page `/o/:token` (see "Offer preview") |
 | `src/features/events/` | Event list, new event, event page (costs, attachments, history, move/cancel/delete dialogs). Routes `/gigs`, `/gigs/new`, `/gigs/:id` (UI says "Keikat / Gigs"; API and code stay `event`); old `/events…` URLs redirect there with the query string and hash (`LegacyEventsRedirect`) |
@@ -458,10 +458,19 @@ any other token is not found. The mocks return the synthetic placeholder `MOCK_S
 fields with `toPublicOffer` (`src/mocks/publicOfferHandlers.ts`), so a regenerated or deleted
 offer's link is not found there either.
 
-### My gigs (`src/features/myEvents/`, start page)
+### Omat / For me (`src/features/myEvents/`, start page)
 
-- **Omat keikat / My gigs** (`/my-gigs`, first menu item) replaced the Year page on 2026-11-08;
-  `/` and `/year` redirect there and sign-in lands there. No year selector.
+- **Omat / For me** (`/for-me`, first menu item, `User` icon; was "Omat keikat / My gigs" at
+  `/my-gigs`, renamed in TASK-210) replaced the Year page on 2026-11-08; `/`, `/my-gigs` and `/year`
+  redirect there and sign-in lands there (partners; accountants land on `/invoicing`). No year
+  selector. Sections: Omat keikat (below), Omat tehtävät (`MyTasksSection.tsx`), Tarjoukset
+  (`MyOffersSection.tsx`).
+- **Omat tehtävät / My tasks** (TASK-210): `useTasks({ status: 'OPEN', ownerId: me })`, the same
+  query key as the Tasks page with "only mine", so both share one cache; rows are `TaskRow` with
+  `titleHref="/tasks"` (title as a link); the tasks CSS is scoped to `.tasks-scope` for both pages.
+- **Tasks owner sort** (TASK-210, `src/features/tasks/taskSort.ts`): client-side on top of the API
+  order; header button (≥ 600 px) cycles A–Ö → Ö–A → default, phones get a "Järjestys" select;
+  stored in localStorage (`instaglamour.tasks.sort`).
 - `GET /api/me/events` (`myEventsApi.list`, `useMyEvents`, key `['my-events']`, invalidated by every
   event / cost line change via `invalidateYearData('events')`). One `DataTable`: date (weekday,
   end date for multi-day gigs), gig link, venue · client, role chips (`myRoleLabel`: Tuottaja, cost
@@ -470,7 +479,7 @@ offer's link is not found there either.
 
 ### Offers (`src/features/offers/`, UC-028 / UC-029 / UC-031)
 
-- **Menu:** Tarjoukset / Offers is the second item (`/offers`), after Omat keikat / My gigs.
+- **Menu:** Tarjoukset / Offers is the second item (`/offers`), after Omat / For me.
 - **KPI cards** (`OfferKpis.tsx`, `offerKpis.css`, BR-122, TASK-157): "Tarjoustilastot / Offer
   statistics" above the table, from `GET /api/offers/stats?year=` (`offersApi.stats`,
   `useOfferStats`; all years, ignore the table filters; invalidated with every offer change).
