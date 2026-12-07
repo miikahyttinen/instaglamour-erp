@@ -1,7 +1,7 @@
 # TASK-210: Tasks sortable by owner; "Omat / For me" page with my tasks
 
 - **owner:** ui
-- **status:** todo
+- **status:** done
 - **spec:** docs/api-contract.md "Tasks sort by owner; "Omat / For me" page (owner request 2026-12-07)"
 - **depends on:** none (no API change)
 
