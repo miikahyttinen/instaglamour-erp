@@ -398,6 +398,7 @@ const columns: ExcelColumn<Event>[] = [
 | `sort`, `onSortChange`, `filters`, `onFiltersChange` | The state: spread `useUrlTableState()` / `useLocalTableState()`. `filters` = `{ [columnKey]: string[] }`, `BLANK` = `''`. |
 | `tieBreak?(a, b)` | Ties in the sorted column, and the order with no sort. |
 | `rowClassName?(row)`, `className?` | Row class; class on the wrapper `.excel-table`. |
+| `rowHref?(row)` | Whole-row click (TASK-207; also on `DataTable`): a click on the row outside its links / controls (`a, button, input, select, label, .inline-field, [data-row-click="ignore"]`…) navigates there; Ctrl / Cmd / Shift / middle click opens a new tab; no navigation while text in the row is selected; rows get `is-row-link` (pointer cursor), no tab stop. Hand-written rows: `useRowLink()` from `components/rowLink.ts`. |
 | `footer?(visibleRows)` | `<tr>`s for `<tfoot>` from the filtered rows (totals). |
 | `empty?` | Shown when `rows` is empty. |
 | `emptyFiltered?` | Text when the filters hide every row (default "Ei suodattimia vastaavia rivejä."). |

@@ -233,6 +233,9 @@
 .event-list-page .event-deleted-row:last-child {
   border-bottom: 0;
 }
+.event-list-page .event-deleted-row.is-row-link:hover {
+  background: var(--surface-2);
+}
 .event-list-page .event-deleted-row .event-date,
 .event-list-page .event-deleted-row .event-main,
 .event-list-page .event-deleted-row .event-restore {

@@ -5,6 +5,7 @@ import { TABLET_QUERY, useMediaQuery } from '../lib/useMediaQuery';
 import { Button } from './Button';
 import { ColumnFilterPanel, ColumnFilterPopover } from './ColumnFilter';
 import { Dialog } from './Dialog';
+import { LinkedRow } from './LinkedRow';
 import { Pager } from './Pager';
 import { pageSlice, scrollToTable, type Paging } from './pagination';
 import {
@@ -29,6 +30,9 @@ export interface ExcelTableProps<T> extends ExcelTableState {
   /** Ties within the sorted column (and the order without a sort). */
   tieBreak?: (a: T, b: T) => number;
   rowClassName?: (row: T) => string | undefined;
+  /** Whole-row click (TASK-207): a click on a row outside its links / controls opens this path
+   *  (Ctrl/Cmd / middle click: new tab). The row's own link stays the keyboard way in. */
+  rowHref?: (row: T) => string | undefined;
   /** Footer `<tr>`s, given the visible (filtered) rows, e.g. totals. `data-label` on each `<td>`. */
   footer?: (visibleRows: readonly T[]) => ReactNode;
   /** Shown when `rows` is empty (default: the empty table). */
@@ -71,7 +75,7 @@ function cellClass<T>(col: ExcelColumn<T>): string | undefined {
  * `useLocalTableState()`). See frontend/README.md → "ExcelTable".
  */
 export function ExcelTable<T>(props: ExcelTableProps<T>) {
-  const { columns, rows, rowKey, caption, tieBreak, rowClassName, footer, empty, emptyFiltered, paging, className } = props;
+  const { columns, rows, rowKey, caption, tieBreak, rowClassName, rowHref, footer, empty, emptyFiltered, paging, className } = props;
   const { sort, onSortChange, filters, onFiltersChange } = props;
   const { t } = useTranslation();
   const wide = useMediaQuery(TABLET_QUERY);
@@ -188,15 +192,23 @@ export function ExcelTable<T>(props: ExcelTableProps<T>) {
               </tr>
             </thead>
             <tbody>
-              {pageRows.map((row) => (
-                <tr key={rowKey(row)} className={rowClassName?.(row)}>
-                  {shown.map((col) => (
-                    <td key={col.key} className={cellClass(col)} data-label={col.label} data-priority={col.priority ?? 1}>
-                      {col.cell(row)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
+              {pageRows.map((row) => {
+                const cells = shown.map((col) => (
+                  <td key={col.key} className={cellClass(col)} data-label={col.label} data-priority={col.priority ?? 1}>
+                    {col.cell(row)}
+                  </td>
+                ));
+                const href = rowHref?.(row);
+                return href ? (
+                  <LinkedRow key={rowKey(row)} href={href} className={rowClassName?.(row)}>
+                    {cells}
+                  </LinkedRow>
+                ) : (
+                  <tr key={rowKey(row)} className={rowClassName?.(row)}>
+                    {cells}
+                  </tr>
+                );
+              })}
             </tbody>
             {footer && <tfoot>{footer(visible)}</tfoot>}
           </table>

@@ -20,6 +20,7 @@ import { Notice } from '../../components/Notice';
 import { PageHead } from '../../components/PageHead';
 import { PageYearSelector } from '../../components/PageYearSelector';
 import { PartnerBadgeOf } from '../../components/PartnerBadge';
+import { useRowLink } from '../../components/rowLink';
 import { InlinePartnerSelect } from '../../components/PartnerSelect';
 import { partnerById } from '../../components/partnerBadgeClass';
 import { SectionLabel } from '../../components/SectionLabel';
@@ -618,6 +619,7 @@ function EventTable({ events, partners, lang, tableState, paging, onPartnerSave 
         paging={paging}
         emptyFiltered={t('events.emptyColumnFiltered')}
         rowClassName={(g) => `status-${eventDisplayStatus(g).toLowerCase()}`}
+        rowHref={(g) => `/gigs/${g.id}`}
       />
     </div>
   );
@@ -634,32 +636,37 @@ function DeletedList({
 }) {
   const { t } = useTranslation();
   const lang = useLang();
+  const rowLink = useRowLink();
   return (
     <ul className="event-deleted-list" aria-label={t('events.views.deleted')}>
-      {events.map((event) => (
-        <li key={event.id} className="event-deleted-row">
-          <span className="event-date">{formatDateRange(event.startDate, event.endDate, lang)}</span>
-          <span className="event-main">
-            <Link to={`/gigs/${event.id}`} className="event-link">
-              {event.lineupName} · {event.venue}
-            </Link>
-            <span className="event-deleted-meta">
-              <EventStatusTag status={eventDisplayStatus(event)} />
-              <span className="meta">{t('events.deletedAt', { date: formatDate(event.deletedAt, lang) })}</span>
+      {events.map((event) => {
+        // Whole-row click opens the (read-only) deleted gig (TASK-207); Restore keeps its own click.
+        const link = rowLink(`/gigs/${event.id}`)!;
+        return (
+          <li key={event.id} {...link} className={`event-deleted-row ${link.className}`}>
+            <span className="event-date">{formatDateRange(event.startDate, event.endDate, lang)}</span>
+            <span className="event-main">
+              <Link to={`/gigs/${event.id}`} className="event-link">
+                {event.lineupName} · {event.venue}
+              </Link>
+              <span className="event-deleted-meta">
+                <EventStatusTag status={eventDisplayStatus(event)} />
+                <span className="meta">{t('events.deletedAt', { date: formatDate(event.deletedAt, lang) })}</span>
+              </span>
             </span>
-          </span>
-          <Button
-            size="sm"
-            icon={RotateCcw}
-            className="event-restore"
-            disabled={pending}
-            onClick={() => onRestore(event.id)}
-            aria-label={`${t('events.restore')}: ${event.lineupName} · ${event.venue}`}
-          >
-            {t('events.restore')}
-          </Button>
-        </li>
-      ))}
+            <Button
+              size="sm"
+              icon={RotateCcw}
+              className="event-restore"
+              disabled={pending}
+              onClick={() => onRestore(event.id)}
+              aria-label={`${t('events.restore')}: ${event.lineupName} · ${event.venue}`}
+            >
+              {t('events.restore')}
+            </Button>
+          </li>
+        );
+      })}
     </ul>
   );
 }
