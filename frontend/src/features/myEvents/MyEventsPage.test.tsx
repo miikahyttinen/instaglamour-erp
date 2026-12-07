@@ -256,6 +256,24 @@ describe('My gigs page', () => {
       expect(within(cellOf('Follow-up tehty')).getByRole('checkbox', { name: 'Follow-up tehty' })).toBeInTheDocument();
     });
 
+    it('narrow tables (TASK-208): Tila and Paikka carry their tier classes; event, client and venue may break long words', async () => {
+      const client = addMockClient('Client A Oy');
+      addMockOffer({ clientId: client.id, eventName: 'Open O' });
+      renderApp('/my-gigs');
+      await screen.findByRole('table', { name: 'Tarjoukset' });
+      const header = (label: string) => within(offersTable()).getByRole('columnheader', { name: label });
+      const cellOf = (label: string) => offerRows()[0]!.querySelector<HTMLElement>(`td[data-label="${label}"]`)!;
+      for (const el of [header('Tila'), cellOf('Tila')]) expect(el).toHaveClass('my-offers-status');
+      for (const el of [header('Paikka'), cellOf('Paikka')]) expect(el).toHaveClass('my-offers-venue');
+      for (const label of ['Tapahtuma', 'Asiakas', 'Paikka']) {
+        expect(cellOf(label), label).toHaveClass('my-offers-text');
+      }
+      // The one-line columns don't break inside words.
+      for (const label of ['Päivä', 'Tila', 'Toimenpide', 'Follow-up tehty']) {
+        expect(cellOf(label), label).not.toHaveClass('my-offers-text');
+      }
+    });
+
     it('ticking "Follow-up tehty" PATCHes followUpDone: true (logged) and the row disappears', async () => {
       const client = addMockClient('Client A Oy');
       const open = addMockOffer({ clientId: client.id, eventName: 'Open O' });

@@ -67,6 +67,43 @@ async function expectCollapsed(page: Page): Promise<void> {
 }
 const storedMode = (page: Page) => page.evaluate((key) => window.localStorage.getItem(key), SIDEBAR_KEY);
 
+/**
+ * TASK-208: the My gigs "Tarjoukset" table was wider than its frame at 600 px once 16-offers had
+ * created offers of both kinds. So this spec doesn't depend on run order (and stays read-only), the
+ * real `GET /api/me/offers` answer gets synthetic rows added in the browser. They are what made it
+ * overflow (604 px in a 574 px frame before the fix): both tags (Sopimus tekemättä, and Follow-up?
+ * with its checkbox), code-like words that can't be hyphenated ("Client T-ynqbv-race",
+ * "Layout208zjd98qx"), a long single word, and the longest weekday date (Keskiviikko 20.11.2030).
+ */
+async function withLongMyOffers(page: Page): Promise<void> {
+  const row = (n: number, eventName: string, clientName: string, venue: string, city: string | null) => ({
+    offerId: `00000000-0000-4000-8000-0000000208${String(n).padStart(2, '0')}`,
+    eventName,
+    eventDate: '2030-11-20', // a Wednesday
+    clientName,
+    venue,
+    city,
+    priceCents: null,
+    eventId: null,
+  });
+  const contractMissing = [
+    row(1, 'Juhla T-0p8ot-ccc', 'Client T-ynqbv-race', 'Venue Q', null),
+    row(2, 'Layout208zjd98qx anniversary celebration gala 1', 'Client T-4x897qz-layout', 'Venue Extraordinarylongname', 'City Y'),
+  ];
+  const followUp = [
+    row(3, 'Tbmhcm Delta', 'Client Tbmhcm-list', 'Venue Q', null),
+    row(4, 'Layout208zjd98qx anniversary celebration gala 2', 'Client Extraordinarilylongcompanyname Oy', 'Venue Extraordinarylongname', 'City Y'),
+  ];
+  await page.route('**/api/me/offers', async (route) => {
+    const res = await route.fetch();
+    const body = (await res.json()) as { contractMissing: unknown[]; followUp: unknown[] };
+    await route.fulfill({
+      response: res,
+      json: { contractMissing: [...body.contractMissing, ...contractMissing], followUp: [...body.followUp, ...followUp] },
+    });
+  });
+}
+
 /** Is the element the one that has focus, or inside it? */
 const containsFocus = (el: Locator) => el.evaluate((e) => e.contains(document.activeElement));
 
@@ -302,6 +339,7 @@ test.describe('desktop sidebar', () => {
   // bar), and the DataTable pages fill it without scrolling sideways at any desktop/tablet width.
   test('full-width pages: tables fill the content width, no sideways scroll at 600–1920 px', async ({ page }) => {
     const { clientId, personId } = await busyIds(page);
+    await withLongMyOffers(page);
     const measure = () =>
       page.evaluate(() => {
         const main = document.querySelector<HTMLElement>('main')!;
@@ -367,6 +405,7 @@ test.describe('desktop sidebar', () => {
     for (const name of MAIN_PAGE_NAMES) {
       test(name, async ({ page }) => {
         const path = new Map(mainPages(ids!)).get(name)!;
+        if (path === '/my-gigs') await withLongMyOffers(page);
         for (const mode of ['expanded', 'collapsed'] as const) {
           await page.addInitScript(([key, value]) => window.localStorage.setItem(key, value), [SIDEBAR_KEY, mode]);
           for (const w of [900, 1280, 1440]) {

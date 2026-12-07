@@ -24,9 +24,10 @@ import { useMyOffers } from './queries';
  * 2026-11-09, the only place it is shown): ticking it PATCHes `followUpDone: true` at once and the
  * refetched list drops the row; a failed save shows an inline error. Phone rows like the gig
  * table (TASK-199): line 1 = event name + tag, status tag in the top-right corner; line 2 = date ·
- * client · venue · checkbox (above the row link). Narrow tables (600 px+ viewports with a section
- * under 760 px, e.g. 600–799 px or 900–1000 px next to the expanded sidebar) hide the Tila column
- * (the Toimenpide tag already implies it) and let the date wrap, so the table never scrolls sideways.
+ * client · venue · checkbox (above the row link). Narrower tables (600 px+ viewports, by section
+ * width, see myEvents.css; TASK-208) hide the Tila column under 920 px (the Toimenpide tag already
+ * implies it, the date wraps) and Paikka too under 700 px; event, client and venue may break inside
+ * a long word as a last resort, so the table never scrolls sideways.
  */
 export function MyOffersSection() {
   const { t } = useTranslation();
@@ -52,6 +53,7 @@ export function MyOffersSection() {
       key: 'event',
       label: t('myEvents.offers.columns.event'),
       primary: true,
+      className: 'my-offers-text',
       cell: (row) => (
         <Link to={myOfferHref(row)} className="my-events-link" title={row.offer.eventName}>
           {row.offer.eventName}
@@ -62,12 +64,14 @@ export function MyOffersSection() {
       key: 'client',
       phoneBare: true,
       label: t('myEvents.offers.columns.client'),
+      className: 'my-offers-text',
       cell: ({ offer }) => offer.clientName,
     },
     {
       key: 'venue',
       phoneBare: true,
       label: t('myEvents.offers.columns.venue'),
+      className: 'my-offers-text my-offers-venue',
       cell: ({ offer }) => [offer.venue, offer.city].filter(Boolean).join(', '),
     },
     {
