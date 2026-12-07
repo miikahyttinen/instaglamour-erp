@@ -792,7 +792,14 @@ No API change. UI only:
 - Exception: the **people list and person page** keep the full name (auto width), since there the name is the row's identity.
 - **Partner selects** (event page, offer page, task owner, Keikat/Tarjoukset lists): compact — same height as the badge (22–24 px), same font size, first name only in the closed state, fixed width = badge width + a small chevron, smaller padding. The open option list may still show full names. Rows in the lists return to normal row height.
 
+## Tasks sort by owner; "Omat / For me" page (owner request 2026-12-07)
+No API change. UI only:
+- **Tehtävät:** the owner column (Vastuuhenkilö / Owner) is sortable: click toggles owner name A→Ö, Ö→A, back to the default API order (overdue first, due date, created). Within one owner the default order is kept. Sort works together with the status filter and "only mine". Phones (owner column hidden): a small sort select in the filter bar ("Oletus / Default" · "Vastuuhenkilö / Owner"). Sort choice is per-viewer UI state (may be remembered in localStorage).
+- **"Omat keikat / My gigs" → "Omat / For me"** (menu item, page title, document title). Route becomes `/for-me`; `/my-gigs` (and the older `/year`) redirect to it; it stays the start page after sign-in for partners. Menu icon: a **single-person** icon (distinct from the People page icon).
+- New section **"Omat tehtävät / My tasks"** on that page, between the gigs and the offers sections: the signed-in partner's **open** tasks (`GET /api/tasks?status=OPEN&ownerId=<me>`), API order, rendered with the Tasks page row component (mark done, overdue tag, open details). Task title links to `/tasks`. Empty → "Ei avoimia tehtäviä / No open tasks". Cache shared with the Tasks page (changes on either page show on the other).
+
 ## Change log
+- 2026-12-07 – Tasks sortable by owner; My gigs renamed "Omat / For me" (/for-me) with My tasks section (PM, UI only)
 - 2026-12-07 – Compact partner badges (first name, fixed size) and compact partner selects (PM, UI only)
 - 2026-12-07 – Whole-row click opens the event/offer in the Keikat and Tarjoukset lists (PM, UI only)
 - 2026-12-07 – Seller/producer inline selects in the Keikat and Tarjoukset lists; producer counts caption removed (PM, UI only)
