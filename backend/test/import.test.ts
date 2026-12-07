@@ -82,8 +82,9 @@ describe('POST /api/import', () => {
     const summary = real.json().summary as SeedSummary;
     expect(Object.keys(summary).sort()).toEqual([...SEED_SUMMARY_KEYS].sort());
     const doc = example();
-    // The signed-in partner already exists, so it's skipped; everything else is new.
-    expect(summary.partners).toEqual({ created: doc.partners.length - 1, updated: 0, skipped: 1 });
+    // The signed-in partner already exists; the file's colour is applied to it (TASK-065), so it's
+    // counted as updated; everything else is new.
+    expect(summary.partners).toEqual({ created: doc.partners.length - 1, updated: 1, skipped: 0 });
     expect(summary.events).toEqual({ created: (doc.events as unknown[]).length, updated: 0, skipped: 0 });
     expect(summary.references).toEqual({ created: doc.references.length, updated: 0, skipped: 0 });
     expect((await snapshot()).event).toBeGreaterThan(0);

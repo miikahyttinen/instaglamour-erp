@@ -49,6 +49,8 @@ describe('GET /api/reference', () => {
       selectedYear: expect.any(Number),
       active: true,
       role: 'PARTNER',
+      // TASK-065: from seed.example.json.
+      color: 'BLUE',
     });
 
     expect(body.lineupTemplates.map((t: { name: string }) => t.name)).toEqual(['Template A', 'Template B', 'Template C']);

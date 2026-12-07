@@ -84,6 +84,11 @@ partner's email also ends its sessions (except the requester's own). The email m
 `AUTH_ALLOWED_DOMAIN` or listed in `AUTH_EXTRA_ALLOWED_EMAILS` (checked on the server) and is unique case-insensitively (DB index
 `partner_email_lower_key`). New seller/producer/owner choices must be active partners.
 
+Partner colour (TASK-065): `partner.color` is a nullable enum (`RED` … `TEAL`, not unique) shown as
+the partner's badge in the UI. `PATCH /api/people/{id}/partner` `{ color }` sets or clears it (any
+role, inactive too; nothing else changes, no lock needed). Accountants get 403 from the allowlist
+guard. The seed applies a given `color` on every run (see `seed/README.md`).
+
 Accountant role (TASK-064): `partner.role` is `PARTNER` (default) or `ACCOUNTANT`, set/changed with
 the same `PUT` (`role`). In business logic "partner" always means an active `PARTNER`-role row
 (`ACTIVE_PARTNER_WHERE` / `isActivePartner` in `src/partners/store.ts`). What an accountant session
