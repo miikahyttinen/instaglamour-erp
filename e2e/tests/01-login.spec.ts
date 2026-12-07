@@ -1,8 +1,9 @@
 import { CURRENT_YEAR, expect, expectNoHorizontalScroll, PARTNER_A, signIn, signOutFromHeader, test } from './helpers';
 
-// Flow 1: dev login → the start page "Omat keikat" (UC-001; My gigs replaced the Year page on
-// 2026-11-08). The page's list itself is checked in 25-my-gigs.
-test('dev login opens My gigs (start page); sign out', async ({ page, context }) => {
+// Flow 1: dev login → the start page "Omat" (UC-001; My gigs replaced the Year page on
+// 2026-11-08 and was renamed Omat / For me at /for-me in TASK-210). The page's lists are checked in
+// 25-my-gigs and 27-my-offers.
+test('dev login opens Omat (start page); sign out', async ({ page, context }) => {
   // Normalise Partner A's saved preferences, then start signed out.
   await signIn(page, PARTNER_A, { language: 'fi', selectedYear: CURRENT_YEAR });
   await context.clearCookies();
@@ -15,15 +16,16 @@ test('dev login opens My gigs (start page); sign out', async ({ page, context })
   await page.getByLabel('Sähköposti').fill(PARTNER_A);
   await page.getByRole('button', { name: 'Kirjaudu', exact: true }).click();
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Omat keikat' })).toBeVisible();
-  await expect(page).toHaveURL(/\/my-gigs$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Omat' })).toBeVisible();
+  await expect(page).toHaveURL(/\/for-me$/);
+  await expect(page).toHaveTitle('Omat – Instaglamour ERP');
   await expect(page.getByRole('combobox', { name: 'Valittu vuosi' })).toHaveCount(0);
 
-  // Old start page URLs land on My gigs too.
-  for (const path of ['/', '/year']) {
+  // Old start page URLs land on Omat too.
+  for (const path of ['/', '/year', '/my-gigs']) {
     await page.goto(path);
-    await expect(page).toHaveURL(/\/my-gigs$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Omat keikat' })).toBeVisible();
+    await expect(page).toHaveURL(/\/for-me$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Omat' })).toBeVisible();
   }
 
   // Sign out (UC-001 A2): back to the sign-in page, and the API refuses without a session.

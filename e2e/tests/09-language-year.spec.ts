@@ -21,12 +21,12 @@ test('switch language to English and change the year', async ({ page }) => {
   await signIn(page, PARTNER_C, { language: 'fi', selectedYear: CURRENT_YEAR });
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Omat keikat' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Omat' })).toBeVisible();
 
   await expectSignedInShown(page, 'Kirjautuneena: Partner C');
   await (await languageButton(page, 'Vaihda kieleksi English')).click();
 
-  await expect(page.getByRole('heading', { level: 1, name: 'My gigs' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'For me' })).toBeVisible();
   // One toggle: it now offers the other language (phones: the drawer stays open on the same page).
   await expect(await languageButton(page, 'Change language to Suomi')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Vaihda kieleksi English' })).toHaveCount(0);
@@ -34,9 +34,9 @@ test('switch language to English and change the year', async ({ page }) => {
     await page.keyboard.press('Escape');
     await expect(navDrawer(page)).toBeHidden();
   }
-  await expectNoHorizontalScroll(page, 'My gigs (EN)');
+  await expectNoHorizontalScroll(page, 'For me (EN)');
 
-  // Year switch with the page-level buttons and picker on Gigs (BR-081 revised; My gigs has no year).
+  // Year switch with the page-level buttons and picker on Gigs (BR-081 revised; For me has no year).
   await expect(page.getByRole('combobox', { name: 'Selected year' })).toHaveCount(0);
   await goNav(page, 'Gigs');
   await expect(page.getByRole('heading', { level: 1, name: `Gigs ${CURRENT_YEAR}` })).toBeVisible();

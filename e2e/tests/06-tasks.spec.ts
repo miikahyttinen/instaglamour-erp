@@ -8,6 +8,7 @@ import {
   expectNoEditSaveButtons,
   expectNoHorizontalScroll,
   goNav,
+  isMobile,
   selectInline,
   signIn,
   tagOf,
@@ -171,4 +172,83 @@ test('edit a task in place, Esc and an empty title are not saved, then delete it
   await expect(row).toHaveCount(0);
   const after = (await api(page).get('/tasks?status=ALL')) as ApiTask[];
   expect(after.some((t) => t.id === created.id)).toBe(false);
+});
+
+/** Titles of the listed tasks, top to bottom (Tasks page: field values; Omat: link texts). */
+async function listedTitles(page: Page): Promise<string[]> {
+  return page.getByTestId('task-item').evaluateAll((items) =>
+    items.map(
+      (li) =>
+        li.querySelector<HTMLInputElement>('.task-title input')?.value ?? li.querySelector('.task-title a')?.textContent ?? '',
+    ),
+  );
+}
+
+// TASK-210: the owner column sorts (A–Ö → Ö–A → default API order), stable within one owner, together
+// with the status filter and "only mine"; phones get a "Järjestys" select instead of the header.
+test('sort tasks by owner', async ({ page }, testInfo) => {
+  await signIn(page);
+  const s = `${tagOf(testInfo)}-${suffix()}`;
+  const partners = ((await api(page).get('/reference')) as { partners: { id: string; name: string }[] }).partners;
+  const idOf = (name: string) => partners.find((p) => p.name === name)!.id;
+  // Default API order (by due date): B1, A1, B2, A2. Far-future dates: never overdue.
+  const created = [
+    { title: `Synthetic sort ${s} B1`, ownerId: idOf('Partner B'), dueDate: '2031-01-01' },
+    { title: `Synthetic sort ${s} A1`, ownerId: idOf('Partner A'), dueDate: '2031-01-02' },
+    { title: `Synthetic sort ${s} B2`, ownerId: idOf('Partner B'), dueDate: '2031-01-03' },
+    { title: `Synthetic sort ${s} A2`, ownerId: idOf('Partner A'), dueDate: '2031-01-04' },
+  ];
+  for (const body of created) await api(page).post('/tasks', body);
+  const mine = async () => (await listedTitles(page)).filter((t) => t.includes(s)).map((t) => t.slice(-2));
+
+  await page.goto('/tasks');
+  await expect(page.getByRole('heading', { level: 1, name: 'Tehtävät' })).toBeVisible();
+  await expect.poll(mine).toEqual(['B1', 'A1', 'B2', 'A2']);
+
+  if (isMobile(testInfo)) {
+    // Phones: the header row is hidden; the select in the filter bar sorts A–Ö.
+    await expect(page.getByRole('columnheader', { name: 'Vastuuhenkilö' })).toBeHidden();
+    const select = page.getByRole('combobox', { name: 'Järjestys' });
+    await expect(select.locator('option')).toHaveText(['Oletus', 'Vastuuhenkilö']);
+    await select.selectOption({ label: 'Vastuuhenkilö' });
+    await expect.poll(mine).toEqual(['A1', 'A2', 'B1', 'B2']);
+    await expectNoHorizontalScroll(page, 'tasks sorted by owner (phone)');
+    await page.getByRole('checkbox', { name: 'Vain omat tehtävät' }).check();
+    await expect.poll(mine).toEqual(['A1', 'A2']);
+    await page.getByRole('checkbox', { name: 'Vain omat tehtävät' }).uncheck();
+    await select.selectOption({ label: 'Oletus' });
+    await expect.poll(mine).toEqual(['B1', 'A1', 'B2', 'A2']);
+    return;
+  }
+
+  await expect(page.getByRole('combobox', { name: 'Järjestys' })).toHaveCount(0);
+  const header = page.getByRole('columnheader', { name: 'Vastuuhenkilö' });
+  const sortButton = header.getByRole('button', { name: 'Vastuuhenkilö' });
+  await expect(header).toHaveAttribute('aria-sort', 'none');
+  await sortButton.click();
+  await expect(header).toHaveAttribute('aria-sort', 'ascending');
+  await expect.poll(mine).toEqual(['A1', 'A2', 'B1', 'B2']);
+  await sortButton.click();
+  await expect(header).toHaveAttribute('aria-sort', 'descending');
+  await expect.poll(mine).toEqual(['B1', 'B2', 'A1', 'A2']);
+
+  // Remembered in this browser; works with "only mine" and the status filter.
+  await page.reload();
+  await expect(header).toHaveAttribute('aria-sort', 'descending');
+  await expect.poll(mine).toEqual(['B1', 'B2', 'A1', 'A2']);
+  await page.getByRole('checkbox', { name: 'Vain omat tehtävät' }).check();
+  await expect.poll(mine).toEqual(['A1', 'A2']);
+  await page.getByRole('checkbox', { name: 'Vain omat tehtävät' }).uncheck();
+  await page.getByRole('button', { name: 'Kaikki', exact: true }).click();
+  await expect.poll(mine).toEqual(['B1', 'B2', 'A1', 'A2']);
+  await page.getByRole('button', { name: 'Avoimet', exact: true }).click();
+  // The header row keeps the rows' columns and the page fits from 600 px.
+  for (const w of [600, 900, 1280]) {
+    await page.setViewportSize({ width: w, height: 800 });
+    await expectNoHorizontalScroll(page, `tasks sorted by owner, ${w} px`);
+  }
+
+  await sortButton.click();
+  await expect(header).toHaveAttribute('aria-sort', 'none');
+  await expect.poll(mine).toEqual(['B1', 'A1', 'B2', 'A2']);
 });

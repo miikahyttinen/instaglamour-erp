@@ -3,7 +3,7 @@ import { api, expect, expectNoHorizontalScroll, goNav, isMobile, PARTNER_A, sign
 import { suffix } from './events';
 import { createClientViaApi, createOfferViaApi, setDisposition } from './offers';
 
-// Contract done, follow-up done and the offers section of My gigs (owner request 2026-11-09,
+// Contract done, follow-up done and the offers section of My gigs, now Omat (owner request 2026-11-09,
 // TASK-196 / TASK-058). An accepted offer without a contract shows "Sopimus tekemättä" (yellow)
 // until "Sopimus tehty" is ticked on its gig; an open offer shows "Follow-up?" (blue) until
 // "Follow-up tehty" is ticked on its My gigs row (revised 2026-11-09: the only place with that
@@ -130,7 +130,7 @@ test('My gigs offers: contract not done until ticked on the gig; follow-up until
   expect([...before.contractMissing, ...before.followUp].map((o) => o.offerId)).not.toContain(others.id);
 
   // UI: the second section on My gigs, yellow and blue tags + status tags, links to the offers.
-  await page.goto('/my-gigs');
+  await page.goto('/for-me');
   await expect(page.getByRole('heading', { level: 2, name: 'Tarjoukset' })).toBeVisible();
   const wonRow = myOfferRow(page, won.eventName);
   await expect(wonRow.getByText('Sopimus tekemättä')).toHaveClass(/tag-warn/);
@@ -177,7 +177,7 @@ test('My gigs offers: contract not done until ticked on the gig; follow-up until
   expect(((await api(page).get(`/events/${gigId}`)) as { contractDone: boolean }).contractDone).toBe(false);
 
   // Still "Sopimus tekemättä", now linking to the gig.
-  await goNav(page, 'Omat keikat');
+  await goNav(page, 'Omat');
   await expect(myOfferRow(page, won.eventName).getByText('Sopimus tekemättä')).toBeVisible();
   await expect(myOfferRow(page, won.eventName).getByRole('link', { name: won.eventName })).toHaveAttribute(
     'href',
@@ -193,7 +193,7 @@ test('My gigs offers: contract not done until ticked on the gig; follow-up until
   await page.getByRole('checkbox', { name: 'Sopimus tehty' }).check();
   expect((await patch).status()).toBe(200);
   expect(((await api(page).get(`/events/${gigId}`)) as { contractDone: boolean }).contractDone).toBe(true);
-  await goNav(page, 'Omat keikat');
+  await goNav(page, 'Omat');
   await expect(myOfferRow(page, open.eventName)).toHaveCount(1);
   await expect(myOfferRow(page, won.eventName)).toHaveCount(0);
 
@@ -207,7 +207,7 @@ test('My gigs offers: contract not done until ticked on the gig; follow-up until
 
   // The open offer shows "Follow-up?" until "Follow-up tehty" is ticked on its My gigs row: saved
   // at once (one PATCH), the click does not open the offer, and the row disappears.
-  await goNav(page, 'Omat keikat');
+  await goNav(page, 'Omat');
   const followRow = myOfferRow(page, open.eventName);
   await expect(followRow.getByText('Follow-up?')).toBeVisible();
   const box = followRow.getByRole('checkbox', { name: 'Follow-up tehty' });
@@ -219,7 +219,7 @@ test('My gigs offers: contract not done until ticked on the gig; follow-up until
   const followRes = await followPatch;
   expect(followRes.status()).toBe(200);
   expect(followRes.request().postDataJSON()).toEqual({ followUpDone: true });
-  await expect(page).toHaveURL(/\/my-gigs$/);
+  await expect(page).toHaveURL(/\/for-me$/);
   await expect
     .poll(async () => ((await api(page).get(`/offers/${open.id}`)) as { followUpDone: boolean }).followUpDone)
     .toBe(true);
@@ -254,7 +254,7 @@ test('My gigs: the producer chip is red, musician chips stay neutral', async ({ 
     notes: null,
   })) as { id: string };
   await api(page).post(`/events/${gig.id}/cost-lines`, { type: 'KEYS', personId: me.personId, budgetedCents: 1000 });
-  await page.goto('/my-gigs');
+  await page.goto('/for-me');
   const row = page
     .getByRole('table', { name: 'Omat keikat' })
     .locator('tbody tr')

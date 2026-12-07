@@ -39,7 +39,7 @@ test('edit a budget row, copy it to the next year', async ({ page }, testInfo) =
   const before = await api(page).get(`/years/${year}`);
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Omat keikat' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Omat' })).toBeVisible();
   await goNav(page, 'Budjetti');
   await expect(page.getByRole('heading', { level: 1, name: `Budjetti ${year}` })).toBeVisible();
   await expectNoHorizontalScroll(page, 'budget');
