@@ -1,7 +1,7 @@
 # TASK-206: Seller/producer selects in list tables; producer counts caption removed
 
 - **owner:** ui
-- **status:** todo
+- **status:** done
 - **spec:** docs/api-contract.md "Seller / producer editable in list tables (owner request 2026-12-07)"
 - **depends on:** none (no API change)
 
