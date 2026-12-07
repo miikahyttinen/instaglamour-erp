@@ -21,10 +21,11 @@ import { busyIds, MAIN_PAGE_NAMES, mainPages, openLoaded, type BusyIds } from '.
 // on phones, the event list as one Excel-style table (TASK-144), compact cost rows by container width.
 // Read-only flows: nothing here changes the shared database.
 
-// Eleven items: Asiakkaat after Keikat (TASK-015…139); Omat keikat first (replaced Vuosi, 2026-11-08), then Tarjoukset (TASK-142);
+// Eleven items: Asiakkaat after Keikat (TASK-015…139); Omat first (replaced Vuosi as Omat keikat, 2026-11-08; renamed
+// TASK-210), then Tarjoukset (TASK-142);
 // Laskutus right after Keikat (TASK-202), then Ostotilaukset (TASK-152); Asetukset last (TASK-154, TASK-186).
 const NAV: { label: string; path: string }[] = [
-  { label: 'Omat keikat', path: '/my-gigs' },
+  { label: 'Omat', path: '/for-me' },
   { label: 'Tarjoukset', path: '/offers' },
   { label: 'Keikat', path: '/gigs' },
   { label: 'Laskutus', path: '/invoicing' },
@@ -68,7 +69,7 @@ async function expectCollapsed(page: Page): Promise<void> {
 const storedMode = (page: Page) => page.evaluate((key) => window.localStorage.getItem(key), SIDEBAR_KEY);
 
 /**
- * TASK-208: the My gigs "Tarjoukset" table was wider than its frame at 600 px once 16-offers had
+ * TASK-208: the My gigs (now Omat) "Tarjoukset" table was wider than its frame at 600 px once 16-offers had
  * created offers of both kinds. So this spec doesn't depend on run order (and stays read-only), the
  * real `GET /api/me/offers` answer gets synthetic rows added in the browser. They are what made it
  * overflow (604 px in a 574 px frame before the fix): both tags (Sopimus tekemättä, and Follow-up?
@@ -115,7 +116,7 @@ test.describe('desktop sidebar', () => {
 
   test('collapse and expand; the state persists across reload and in a new tab', async ({ page, context }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1, name: 'Omat keikat' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Omat' })).toBeVisible();
     // Default: expanded, labels visible; no phone controls.
     await expectExpanded(page);
     await expect(sidebarNav(page).getByText('Keikat', { exact: true })).toBeVisible();
@@ -127,7 +128,7 @@ test.describe('desktop sidebar', () => {
     expect(await storedMode(page)).toBe('collapsed');
 
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1, name: 'Omat keikat' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Omat' })).toBeVisible();
     await expectCollapsed(page);
 
     // Same browser, another tab: also collapsed.
@@ -188,7 +189,7 @@ test.describe('desktop sidebar', () => {
 
   test.fixme('collapsed: the hover / focus tooltip shows the label and keeps the accessible name (F-005)', async ({ page }) => {
     // F-005: the tooltip is CSS `::after { content: attr(data-tooltip) }`; Chromium adds generated
-    // content to the accessible name while it is visible ("Omat keikat Omat keikat").
+    // content to the accessible name while it is visible ("Omat Omat").
     await page.goto('/');
     await collapseButton(page).click();
     await expectCollapsed(page);
@@ -365,7 +366,7 @@ test.describe('desktop sidebar', () => {
         };
       });
     const pages: [string, string][] = [
-      ['my gigs', '/my-gigs'],
+      ['for me', '/for-me'],
       ['invoicing', '/invoicing'],
       ['clients', '/clients'],
       ['client page', `/clients/${clientId}`],
@@ -405,7 +406,7 @@ test.describe('desktop sidebar', () => {
     for (const name of MAIN_PAGE_NAMES) {
       test(name, async ({ page }) => {
         const path = new Map(mainPages(ids!)).get(name)!;
-        if (path === '/my-gigs') await withLongMyOffers(page);
+        if (path === '/for-me') await withLongMyOffers(page);
         for (const mode of ['expanded', 'collapsed'] as const) {
           await page.addInitScript(([key, value]) => window.localStorage.setItem(key, value), [SIDEBAR_KEY, mode]);
           for (const w of [900, 1280, 1440]) {
@@ -429,7 +430,7 @@ test.describe('phone drawer', () => {
 
   test('☰ opens the drawer; focus is trapped; Esc, backdrop, close and navigation close it', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1, name: 'Omat keikat' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Omat' })).toBeVisible();
     // No bottom nav, no header nav, no rail: the only navigation is behind ☰.
     await expect(sidebarNav(page)).toHaveCount(0);
     await expect(rail(page)).toHaveCount(0);
@@ -447,7 +448,7 @@ test.describe('phone drawer', () => {
     await expect(links).toHaveCount(NAV.length);
     await expect(links).toHaveText(NAV.map(({ label }) => label)); // menu order
     for (const { label } of NAV) await expect(drawer.getByRole('link', { name: label, exact: true })).toBeVisible();
-    await expect(drawer.getByRole('link', { name: 'Omat keikat', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(drawer.getByRole('link', { name: 'Omat', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(drawer.getByRole('button', { name: 'Vaihda kieleksi English' })).toBeVisible();
     await expect(drawer.getByRole('button', { name: /^Vaihda (tummaan|vaaleaan) teemaan$/ })).toBeVisible();
     await expect(drawer.getByRole('button', { name: 'Kirjaudu ulos', exact: true })).toBeVisible();
@@ -476,7 +477,7 @@ test.describe('phone drawer', () => {
     const vw = page.viewportSize()!.width;
     await page.getByTestId('drawer-backdrop').click({ position: { x: vw - 10, y: 400 } });
     await expect(drawer).toBeHidden();
-    await expect(page).toHaveURL((url) => url.pathname === '/my-gigs');
+    await expect(page).toHaveURL((url) => url.pathname === '/for-me');
 
     // The close button closes.
     await openDrawer(page);
@@ -498,7 +499,7 @@ test.describe('phone drawer', () => {
     // Browser back closes it too (the drawer belongs to the page it was opened on).
     await openDrawer(page);
     await page.goBack();
-    await expect(page).toHaveURL((url) => url.pathname === '/my-gigs');
+    await expect(page).toHaveURL((url) => url.pathname === '/for-me');
     await expect(drawer).toBeHidden();
   });
 
@@ -522,7 +523,7 @@ test.describe('phone drawer', () => {
 test('one theme toggle switches the theme and the choice survives a reload', async ({ page }) => {
   await signIn(page);
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Omat keikat' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Omat' })).toBeVisible();
   const theme = () => page.evaluate(() => document.documentElement.getAttribute('data-theme'));
   const before = await theme();
   expect(before === 'dark' || before === 'light', `data-theme is set (${before})`).toBe(true);
@@ -535,7 +536,7 @@ test('one theme toggle switches the theme and the choice survives a reload', asy
   await expect.poll(theme).toBe(after);
 
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1, name: 'Omat keikat' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Omat' })).toBeVisible();
   await expect.poll(theme).toBe(after);
   await expect(await themeButton(page)).toHaveAccessibleName(
     before === 'dark' ? 'Vaihda tummaan teemaan' : 'Vaihda vaaleaan teemaan',

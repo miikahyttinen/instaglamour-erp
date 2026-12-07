@@ -3,10 +3,13 @@ import { http } from 'msw';
 import { afterEach, describe, expect, it } from 'vitest';
 import { setLanguage } from '../../i18n';
 import { formatDate } from '../../lib/format';
+import { TABLET_QUERY } from '../../lib/useMediaQuery';
 import { errorResponse } from '../../mocks/util';
 import { db } from '../../mocks/data';
 import { server } from '../../mocks/server';
+import { installMatchMedia } from '../../test/matchMedia';
 import { renderApp, signInMock } from '../../test/renderApp';
+import { TASK_SORT_STORAGE_KEY } from './taskSort';
 
 const items = () => screen.getAllByTestId('task-item');
 const titleInput = (li: HTMLElement) => within(li).getByLabelText<HTMLInputElement>('Otsikko');
@@ -51,11 +54,16 @@ describe('tasks page', () => {
     expect(titles()).not.toContain('Task 4');
   });
 
-  it('keeps the column header row decorative: each field is still named by its own label', async () => {
+  it('header row: the fields are still named by their own labels; only the owner header is a control', async () => {
     await openPage();
-    const head = document.querySelector('.tasks-head')!;
-    expect(head).toHaveAttribute('aria-hidden', 'true');
-    expect(head).toHaveTextContent('OtsikkoVastuuhenkilöEräpäivä');
+    const head = screen.getByRole('table', { name: 'Tehtävälistan sarakkeet' });
+    expect(head).toHaveClass('tasks-head');
+    expect(within(head).getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
+      'Otsikko',
+      'Vastuuhenkilö',
+      'Eräpäivä',
+    ]);
+    expect(within(head).getAllByRole('button')).toHaveLength(1);
     // Exactly one control per name per row: the header adds no labels.
     for (const li of items()) {
       for (const name of ['Otsikko', 'Vastuuhenkilö', 'Eräpäivä']) {
@@ -63,6 +71,102 @@ describe('tasks page', () => {
       }
     }
     expect(screen.getAllByLabelText('Vastuuhenkilö', { exact: true })).toHaveLength(items().length);
+  });
+
+  describe('sort by owner (TASK-210)', () => {
+    const ownerHeader = () => screen.getByRole('columnheader', { name: 'Vastuuhenkilö' });
+    const ownerSortButton = () => within(ownerHeader()).getByRole('button', { name: 'Vastuuhenkilö' });
+
+    it('the owner header cycles A–Ö, Ö–A and the default order; one owner keeps the default order', async () => {
+      const { user } = await openPage();
+      expect(ownerHeader()).toHaveAttribute('aria-sort', 'none');
+      expect(titles()).toEqual(['Task 1', 'Task 2', 'Task 3']);
+
+      await user.click(ownerSortButton());
+      expect(ownerHeader()).toHaveAttribute('aria-sort', 'ascending');
+      // Partner A: Task 1 (overdue) before Task 3 (no due date), as in the default order.
+      expect(titles()).toEqual(['Task 1', 'Task 3', 'Task 2']);
+
+      await user.click(ownerSortButton());
+      expect(ownerHeader()).toHaveAttribute('aria-sort', 'descending');
+      expect(titles()).toEqual(['Task 2', 'Task 1', 'Task 3']);
+
+      await user.click(ownerSortButton());
+      expect(ownerHeader()).toHaveAttribute('aria-sort', 'none');
+      expect(titles()).toEqual(['Task 1', 'Task 2', 'Task 3']);
+    });
+
+    it('works with the status filter and "only mine"', async () => {
+      const { user } = await openPage();
+      await user.click(ownerSortButton());
+      await user.click(screen.getByRole('button', { name: 'Kaikki' }));
+      // Default (all): Task 1 (overdue), Task 4, Task 2 (by due date), Task 3 (none).
+      await waitFor(() => expect(titles()).toEqual(['Task 1', 'Task 3', 'Task 4', 'Task 2']));
+      await user.click(ownerSortButton());
+      expect(titles()).toEqual(['Task 4', 'Task 2', 'Task 1', 'Task 3']);
+
+      await user.click(screen.getByRole('checkbox', { name: 'Vain omat tehtävät' }));
+      await waitFor(() => expect(titles()).toEqual(['Task 1', 'Task 3']));
+      expect(ownerHeader()).toHaveAttribute('aria-sort', 'descending');
+    });
+
+    it('re-sorts when an owner changes', async () => {
+      const { user } = await openPage();
+      await user.click(ownerSortButton());
+      await user.selectOptions(within(itemFor('Task 1')).getByLabelText('Vastuuhenkilö'), 'Partner C');
+      await waitFor(() => expect(titles()).toEqual(['Task 3', 'Task 2', 'Task 1']));
+    });
+
+    it('phones: a "Järjestys" select (Oletus · Vastuuhenkilö) sorts by owner A–Ö', async () => {
+      const { user } = await openPage();
+      const select = screen.getByRole('combobox', { name: 'Järjestys' });
+      expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Oletus', 'Vastuuhenkilö']);
+      expect(select).toHaveDisplayValue('Oletus');
+
+      await user.selectOptions(select, 'Vastuuhenkilö');
+      expect(titles()).toEqual(['Task 1', 'Task 3', 'Task 2']);
+      expect(ownerHeader()).toHaveAttribute('aria-sort', 'ascending');
+
+      // Ö–A (set from the header on a wider screen) still reads "Vastuuhenkilö" here.
+      await user.click(ownerSortButton());
+      expect(select).toHaveDisplayValue('Vastuuhenkilö');
+
+      await user.selectOptions(select, 'Oletus');
+      expect(titles()).toEqual(['Task 1', 'Task 2', 'Task 3']);
+      expect(ownerHeader()).toHaveAttribute('aria-sort', 'none');
+    });
+
+    it('from 600 px there is no sort select (the header sorts)', async () => {
+      installMatchMedia({ [TABLET_QUERY]: true });
+      await openPage();
+      expect(screen.queryByRole('combobox', { name: 'Järjestys' })).not.toBeInTheDocument();
+      expect(ownerSortButton()).toBeInTheDocument();
+    });
+
+    it('the choice is remembered in this browser', async () => {
+      const { user, unmount } = await openPage();
+      await user.click(ownerSortButton());
+      await user.click(ownerSortButton());
+      expect(window.localStorage.getItem(TASK_SORT_STORAGE_KEY)).toBe('desc');
+      unmount();
+
+      const again = await openPage();
+      expect(ownerHeader()).toHaveAttribute('aria-sort', 'descending');
+      expect(titles()).toEqual(['Task 2', 'Task 1', 'Task 3']);
+      await again.user.click(ownerSortButton());
+      expect(window.localStorage.getItem(TASK_SORT_STORAGE_KEY)).toBeNull();
+    });
+
+    it('English labels', async () => {
+      setLanguage('en');
+      db.partners[0]!.language = 'en';
+      signInMock();
+      renderApp('/tasks');
+      await screen.findByDisplayValue('Task 1');
+      expect(screen.getByRole('columnheader', { name: 'Owner' })).toHaveAttribute('aria-sort', 'none');
+      const select = screen.getByRole('combobox', { name: 'Sort by' });
+      expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Default', 'Owner']);
+    });
   });
 
   it('shows each task on one line: title with full-title tooltip, description only when opened', async () => {

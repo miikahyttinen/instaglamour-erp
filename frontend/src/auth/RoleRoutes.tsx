@@ -1,7 +1,7 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { ACCOUNTANT_HOME, homePath, useIsAccountant, useSignedInPartner } from './SignedInContext';
 
-/** `/` → the signed-in user's start page (My gigs, or Laskutus for an accountant). */
+/** `/` → the signed-in user's start page (Omat / For me, or Laskutus for an accountant). */
 export function HomeRedirect() {
   return <Navigate to={homePath(useSignedInPartner())} replace />;
 }

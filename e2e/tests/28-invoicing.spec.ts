@@ -67,7 +67,7 @@ test('Laskutus: rows of two gigs in API order, status tags, gig link, pager only
     expect(index(sent)).toBe(list.filter((r) => r.status === 'NOT_SENT').length);
 
     // Menu item right after Keikat.
-    await page.goto('/my-gigs');
+    await page.goto('/for-me');
     await goNav(page, 'Laskutus');
     await expect(page).toHaveURL(/\/invoicing$/);
     await expect(pageHead(page).getByRole('heading', { name: 'Laskutus', level: 1 })).toBeVisible();

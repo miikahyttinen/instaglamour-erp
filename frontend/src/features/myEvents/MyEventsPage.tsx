@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import type { MyEvent } from '../../api/types';
@@ -5,24 +6,31 @@ import { Button } from '../../components/Button';
 import { DataTable, type DataTableColumn } from '../../components/DataTable';
 import { Notice } from '../../components/Notice';
 import { PageHead } from '../../components/PageHead';
+import { SectionLabel } from '../../components/SectionLabel';
 import { StatusTag } from '../../components/StatusTag';
 import { apiErrorMessage } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
 import { myEventDate, myRoleLabel } from './myEventText';
 import { MyOffersSection } from './MyOffersSection';
+import { MyTasksSection } from './MyTasksSection';
 import { useMyEvents } from './queries';
 import './myEvents.css';
 
 /**
- * My gigs (owner request 2026-11-08): the signed-in partner's upcoming gigs where they are the
- * producer or play, soonest first; below them their offers needing attention (MyOffersSection).
- * Start page (`/my-gigs`); no year selector. Phone rows (TASK-199): line 1 = gig name + "Miehitys
- * kesken" tag, role chips in the top-right corner; line 2 = date · client · venue.
+ * Omat / For me (was My gigs, owner request 2026-11-08; renamed in TASK-210): the signed-in
+ * partner's upcoming gigs where they are the producer or play, soonest first ("Omat keikat"); then
+ * their open tasks (MyTasksSection) and their offers needing attention (MyOffersSection). Partner
+ * start page (`/for-me`; `/my-gigs` and `/year` redirect here); no year selector. Phone rows
+ * (TASK-199): line 1 = gig name + "Miehitys kesken" tag, role chips in the top-right corner;
+ * line 2 = date · client · venue.
  */
 export function MyEventsPage() {
   const { t } = useTranslation();
   const lang = useLang();
   const query = useMyEvents();
+  const title = t('pages.forMe');
+  const gigsTitle = t('myEvents.title');
+  useDocumentTitle(`${title} – ${t('app.name')}`);
 
   const columns: DataTableColumn<MyEvent>[] = [
     {
@@ -87,31 +95,46 @@ export function MyEventsPage() {
 
   return (
     <section className="page my-events-page">
-      <PageHead title={t('pages.myEvents')} subtitle={t('myEvents.subtitle')} />
-      {query.isPending && (
-        <p className="meta" role="status">
-          {t('app.loading')}
-        </p>
-      )}
-      {query.isError && (
-        <Notice tone="danger" role="alert">
-          <p>{apiErrorMessage(t, query.error)}</p>
-          <Button size="sm" onClick={() => void query.refetch()}>
-            {t('app.retry')}
-          </Button>
-        </Notice>
-      )}
-      {query.data && (
-        <DataTable
-          columns={columns}
-          rows={query.data}
-          rowKey={(event) => event.eventId}
-          caption={t('pages.myEvents')}
-          empty={t('myEvents.empty')}
-          className="my-events-table"
-        />
-      )}
+      <PageHead title={title} />
+      <section className="my-gigs" aria-labelledby="my-gigs-title">
+        <SectionLabel id="my-gigs-title">{gigsTitle}</SectionLabel>
+        {query.isPending && (
+          <p className="meta" role="status">
+            {t('app.loading')}
+          </p>
+        )}
+        {query.isError && (
+          <Notice tone="danger" role="alert">
+            <p>{apiErrorMessage(t, query.error)}</p>
+            <Button size="sm" onClick={() => void query.refetch()}>
+              {t('app.retry')}
+            </Button>
+          </Notice>
+        )}
+        {query.data && (
+          <DataTable
+            columns={columns}
+            rows={query.data}
+            rowKey={(event) => event.eventId}
+            caption={gigsTitle}
+            empty={t('myEvents.empty')}
+            className="my-events-table"
+          />
+        )}
+      </section>
+      <MyTasksSection />
       <MyOffersSection />
     </section>
   );
+}
+
+/** The browser tab reads the page name while it is open (the previous title comes back after). */
+function useDocumentTitle(title: string) {
+  useEffect(() => {
+    const previous = document.title;
+    document.title = title;
+    return () => {
+      document.title = previous;
+    };
+  }, [title]);
 }

@@ -1,6 +1,7 @@
 import { Check, ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import type { Partner, Task, TaskUpdate } from '../../api/types';
 import { Button, IconButton } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
@@ -15,6 +16,11 @@ import { useDeleteTask, useUpdateTask } from './hooks';
 interface Props {
   task: Task;
   partners: Partner[];
+  /**
+   * Show the title as a link here instead of the inline title field (Omat / For me, TASK-210: the
+   * title links to the Tasks page). Everything else in the row stays the same.
+   */
+  titleHref?: string;
 }
 
 /**
@@ -23,7 +29,7 @@ interface Props {
  * per field). The description (and the overdue / done tags) show only when the row is opened.
  * Done is a one-tap toggle; delete asks for confirmation first.
  */
-export function TaskRow({ task, partners }: Props) {
+export function TaskRow({ task, partners, titleHref }: Props) {
   const { t } = useTranslation();
   const lang = useLang();
   const toggle = useUpdateTask();
@@ -70,15 +76,21 @@ export function TaskRow({ task, partners }: Props) {
         )}
         {/* One line: the title truncates with an ellipsis; the full title is the tooltip. */}
         <div className="task-title" title={task.title}>
-          <InlineText
-            label={t('tasks.field.title')}
-            hideLabel
-            required
-            maxLength={500}
-            value={task.title}
-            field="title"
-            onSave={(title) => patch({ title })}
-          />
+          {titleHref ? (
+            <Link to={titleHref} className="task-title-link">
+              {task.title}
+            </Link>
+          ) : (
+            <InlineText
+              label={t('tasks.field.title')}
+              hideLabel
+              required
+              maxLength={500}
+              value={task.title}
+              field="title"
+              onSave={(title) => patch({ title })}
+            />
+          )}
         </div>
         {/* Overdue is shown by the warn rule and due date colour; named for screen readers. */}
         {task.overdue && <span className="visually-hidden">{t('tasks.overdue')}</span>}

@@ -25,7 +25,7 @@ const en: Resources = {
   nav: {
     label: 'Main menu',
     offers: 'Offers',
-    myEvents: 'My gigs',
+    forMe: 'For me',
     events: 'Gigs',
     invoicing: 'Invoicing',
     purchaseOrders: 'Purchase orders',
@@ -77,7 +77,7 @@ const en: Resources = {
   },
   pages: {
     offers: 'Offers',
-    myEvents: 'My gigs',
+    forMe: 'For me',
     events: 'Gigs {{year}}',
     invoicing: 'Invoicing',
     purchaseOrders: 'Purchase orders',

@@ -27,7 +27,7 @@ const fi = {
   nav: {
     label: 'Päävalikko',
     offers: 'Tarjoukset',
-    myEvents: 'Omat keikat',
+    forMe: 'Omat',
     events: 'Keikat',
     invoicing: 'Laskutus',
     purchaseOrders: 'Ostotilaukset',
@@ -79,7 +79,7 @@ const fi = {
   },
   pages: {
     offers: 'Tarjoukset',
-    myEvents: 'Omat keikat',
+    forMe: 'Omat',
     events: 'Keikat {{year}}',
     invoicing: 'Laskutus',
     purchaseOrders: 'Ostotilaukset',

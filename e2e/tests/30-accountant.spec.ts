@@ -63,7 +63,7 @@ test('accountant: two menu items, partner routes redirect, invoice row sent on L
   if (!isWide(page)) await page.keyboard.press('Escape');
 
   // Every other app route → /invoicing.
-  for (const path of ['/events', '/gigs', `/gigs/${event.id}`, '/my-gigs', `/people/${person.id}`, '/hours', '/settings']) {
+  for (const path of ['/events', '/gigs', `/gigs/${event.id}`, '/for-me', '/my-gigs', `/people/${person.id}`, '/hours', '/settings']) {
     await page.goto(path);
     await expect(page, `${path} redirects`).toHaveURL(/\/invoicing$/);
     await expect(pageHead(page).getByRole('heading', { name: 'Laskutus', level: 1 })).toBeVisible();

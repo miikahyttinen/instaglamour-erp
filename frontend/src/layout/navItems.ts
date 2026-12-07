@@ -1,5 +1,4 @@
 import {
-  CalendarDays,
   Clock,
   Contact,
   FileText,
@@ -8,6 +7,7 @@ import {
   Receipt,
   ReceiptEuro,
   Settings,
+  User,
   Users,
   Wallet,
   type LucideIcon,
@@ -15,14 +15,17 @@ import {
 
 export interface NavItem {
   to: string;
-  labelKey: `nav.${'offers' | 'myEvents' | 'events' | 'invoicing' | 'purchaseOrders' | 'clients' | 'people' | 'tasks' | 'hours' | 'budget' | 'settings'}`;
+  labelKey: `nav.${'offers' | 'forMe' | 'events' | 'invoicing' | 'purchaseOrders' | 'clients' | 'people' | 'tasks' | 'hours' | 'budget' | 'settings'}`;
   icon: LucideIcon;
   end?: boolean;
 }
 
-/** My gigs first (replaced Year, 2026-11-08), then Offers (owner decision TASK-142). */
+/**
+ * Omat / For me first (was My gigs, which replaced Year on 2026-11-08; renamed in TASK-210), then
+ * Offers (owner decision TASK-142). Omat has a single-person icon, People the group icon.
+ */
 export const NAV_ITEMS: NavItem[] = [
-  { to: '/my-gigs', labelKey: 'nav.myEvents', icon: CalendarDays },
+  { to: '/for-me', labelKey: 'nav.forMe', icon: User },
   { to: '/offers', labelKey: 'nav.offers', icon: FileText },
   { to: '/gigs', labelKey: 'nav.events', icon: Music },
   // Laskutus right after Keikat (TASK-202).

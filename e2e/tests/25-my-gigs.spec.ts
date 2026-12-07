@@ -3,7 +3,8 @@ import { api, expect, expectNoHorizontalScroll, goNav, isMobile, signIn, tagOf, 
 import { createEventViaApi, suffix } from './events';
 import { createClientViaApi } from './offers';
 
-// My gigs (owner request 2026-11-08, TASK-194 / TASK-056): the start page lists the signed-in
+// My gigs (owner request 2026-11-08, TASK-194 / TASK-056; since TASK-210 the "Omat keikat" section of
+// the page "Omat" at /for-me): the start page lists the signed-in
 // partner's upcoming SOLD gigs where they are the producer or have a musician-role line, soonest
 // first, with their roles and the "Miehitys kesken" tag. Each project uses its own far-future
 // year so the rows are easy to find. Synthetic data only.
@@ -92,8 +93,9 @@ test('My gigs lists my upcoming gigs with roles and the staffing tag, soonest fi
 
   // UI: the start page, same rows in the same order as the API.
   await page.goto('/');
-  await expect(page).toHaveURL(/\/my-gigs$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Omat keikat' })).toBeVisible();
+  await expect(page).toHaveURL(/\/for-me$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Omat' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Omat keikat' })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Valittu vuosi' })).toHaveCount(0);
   const links = table(page).locator('tbody tr td.cell-primary a');
   await expect(links).toHaveCount(mine.length);
@@ -119,8 +121,8 @@ test('My gigs lists my upcoming gigs with roles and the staffing tag, soonest fi
 
   // A deleted gig is gone from the list the next time the page opens.
   await api(page).post(`/events/${played.id}/delete`, { reason: 'Synthetic e2e' });
-  await goNav(page, 'Omat keikat');
-  await expect(page.getByRole('heading', { level: 1, name: 'Omat keikat' })).toBeVisible();
+  await goNav(page, 'Omat');
+  await expect(page.getByRole('heading', { level: 1, name: 'Omat' })).toBeVisible();
   await expect(rowOf(page, `Venue M ${tag}`)).toHaveCount(0);
   await expect(rowOf(page, `Venue P ${tag}`)).toHaveCount(1);
 });
@@ -146,7 +148,7 @@ test('phone rows: staffing tag after the gig name, roles top right, date · clie
 
   for (const w of [375, 414]) {
     await page.setViewportSize({ width: w, height: 812 });
-    await page.goto('/my-gigs');
+    await page.goto('/for-me');
     const row = rowOf(page, `Venue PH ${tag}`);
     await expect(row).toHaveCount(1);
     await expect(row.locator('.my-events-role')).toHaveText(['Tuottaja', 'Koskettimet', 'Role X']);
