@@ -1,6 +1,7 @@
-/* Tasks page (UC-017). Mobile-first; scoped with task-/tasks- prefixes. Tokens only. */
+/* Tasks list rows (UC-017): the Tasks page and the "Omat tehtävät" section of Omat (TASK-210) share
+   them under `.tasks-scope`. Mobile-first; scoped with task-/tasks- prefixes. Tokens only. */
 
-.tasks-page .tasks-filters {
+.tasks-scope .tasks-filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -8,14 +9,34 @@
   margin-bottom: var(--space-3);
 }
 
+/* Phones: owner sort select in the filter bar (the sortable header row is hidden). */
+.tasks-scope .tasks-sort {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  max-width: 100%;
+}
+.tasks-scope .tasks-sort-label {
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.tasks-scope .tasks-sort select {
+  width: auto;
+  max-width: 100%;
+}
+
 /* The list is one surface with hairline rows (like a table body), plus a column header row
    from 600 px. */
-.tasks-page .tasks-table {
+.tasks-scope .tasks-table {
   background: var(--surface);
   border: var(--hairline) solid var(--border);
   border-radius: var(--radius);
 }
-.tasks-page .tasks-list {
+.tasks-scope .tasks-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -28,7 +49,7 @@
    the owner and due date fields are in the opened row, above the description.
    ≥ 600 px: [check] title owner due [details] [delete] at the compact 32 px control height, so a
    row is --row-h (36 px) like the people list. */
-.tasks-page .task-item {
+.tasks-scope .task-item {
   /* Containing block for visually hidden labels. */
   position: relative;
   display: grid;
@@ -45,30 +66,30 @@
   border-left: calc(var(--hairline) * 2) solid transparent;
   box-shadow: inset 0 var(--hairline) 0 var(--border);
 }
-.tasks-page .task-item:first-child {
+.tasks-scope .task-item:first-child {
   box-shadow: none;
 }
-.tasks-page .task-body {
+.tasks-scope .task-body {
   display: contents;
 }
-.tasks-page .task-body > .field-error {
+.tasks-scope .task-body > .field-error {
   grid-area: err;
   margin: var(--space-1) 0 0 var(--space-2);
 }
-.tasks-page .task-check {
+.tasks-scope .task-check {
   grid-area: check;
 }
-.tasks-page .task-title {
+.tasks-scope .task-title {
   grid-area: title;
   min-width: 0;
 }
-.tasks-page .task-owner {
+.tasks-scope .task-owner {
   grid-area: owner;
 }
-.tasks-page .task-due {
+.tasks-scope .task-due {
   grid-area: due;
 }
-.tasks-page .task-due-short {
+.tasks-scope .task-due-short {
   grid-area: short;
   font-size: var(--fs-small);
   font-variant-numeric: tabular-nums;
@@ -76,61 +97,75 @@
   white-space: nowrap;
   justify-self: end;
 }
-.tasks-page .task-overdue .task-due-short {
+.tasks-scope .task-overdue .task-due-short {
   color: var(--warn-fg);
   font-weight: var(--fw-medium);
 }
-.tasks-page .task-details {
+.tasks-scope .task-details {
   grid-area: det;
   min-width: 0;
   padding-bottom: var(--space-2);
 }
-.tasks-page .task-expand {
+.tasks-scope .task-expand {
   grid-area: expand;
 }
-.tasks-page .task-delete {
+.tasks-scope .task-delete {
   grid-area: delete;
 }
-.tasks-page .task-expand,
-.tasks-page .task-delete {
+.tasks-scope .task-expand,
+.tasks-scope .task-delete {
   padding: 0;
 }
 /* A task with a description: the details toggle is in the accent colour. */
-.tasks-page .task-has-desc {
+.tasks-scope .task-has-desc {
   color: var(--accent);
 }
 /* The title truncates with an ellipsis (full title in the row's tooltip). */
-.tasks-page .task-title .inline-input {
+.tasks-scope .task-title .inline-input {
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* Omat / For me (TASK-210): the title is a link to the Tasks page, one line like the field. */
+.tasks-scope .task-title-link {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-medium);
+  color: var(--text);
+  text-decoration: none;
+}
+.tasks-scope .task-title-link:hover {
+  text-decoration: underline;
 }
 
 @media (max-width: 599px) {
   /* Closed: owner and due date fields hidden (the date is shown as text on the line). */
-  .tasks-page .task-item:not(.task-open) :is(.task-owner, .task-due) {
+  .tasks-scope .task-item:not(.task-open) :is(.task-owner, .task-due) {
     display: none;
   }
-  .tasks-page .task-open :is(.task-owner, .task-due) {
+  .tasks-scope .task-open :is(.task-owner, .task-due) {
     padding-bottom: var(--space-2);
   }
-  .tasks-page .task-open .task-due-short {
+  .tasks-scope .task-open .task-due-short {
     visibility: hidden;
   }
-  .tasks-page .task-item .inline-field > label:not(.visually-hidden) {
+  .tasks-scope .task-item .inline-field > label:not(.visually-hidden) {
     margin: 0 0 var(--space-1);
   }
 }
 
 @media (min-width: 600px) {
-  .tasks-page .task-item,
-  .tasks-page .tasks-head {
+  .tasks-scope .task-item,
+  .tasks-scope .tasks-head {
     --control-h: 32px;
     grid-template-columns:
       var(--control-h) minmax(0, 1fr) minmax(0, var(--label-w)) 8.5rem
       var(--control-h) var(--control-h);
     column-gap: var(--space-2);
   }
-  .tasks-page .task-item {
+  .tasks-scope .task-item {
     grid-template-areas:
       'err   err   err   err .      .'
       'check title owner due expand delete'
@@ -139,11 +174,11 @@
     padding: calc((var(--row-h) - var(--control-h)) / 2) var(--space-1)
       calc((var(--row-h) - var(--control-h)) / 2) 0;
   }
-  .tasks-page .task-due-short {
+  .tasks-scope .task-due-short {
     display: none;
   }
   /* The column header names the fields; the labels stay as the accessible names. */
-  .tasks-page .task-item .inline-field > label {
+  .tasks-scope .task-item .inline-field > label {
     position: absolute;
     width: var(--hairline);
     height: var(--hairline);
@@ -154,7 +189,7 @@
     white-space: nowrap;
     border: 0;
   }
-  .tasks-page .task-details {
+  .tasks-scope .task-details {
     padding-bottom: var(--space-1);
   }
 }
@@ -162,16 +197,16 @@
 
 /* Overdue = warn status: a thin warn rule on the left and the due date in warn colour (the warn
    tag is in the opened details; the row also names it for screen readers). */
-.tasks-page .task-overdue {
+.tasks-scope .task-overdue {
   border-left-color: var(--warn-fg);
 }
-.tasks-page .task-overdue .task-due .inline-input {
+.tasks-scope .task-overdue .task-due .inline-input {
   color: var(--warn-fg);
   font-weight: var(--fw-medium);
 }
 
 /* One-tap done / reopen; the visible box is a small square. */
-.tasks-page .task-check {
+.tasks-scope .task-check {
   width: var(--control-h);
   height: var(--control-h);
   display: inline-flex;
@@ -184,7 +219,7 @@
   border-radius: var(--radius);
   padding: 0;
 }
-.tasks-page .task-check-box {
+.tasks-scope .task-check-box {
   width: calc(var(--icon) + var(--space-1));
   height: calc(var(--icon) + var(--space-1));
   display: inline-flex;
@@ -194,39 +229,39 @@
   border-radius: var(--radius);
   background: transparent;
 }
-.tasks-page .task-check:hover:not(:disabled) .task-check-box {
+.tasks-scope .task-check:hover:not(:disabled) .task-check-box {
   border-color: var(--accent);
 }
-.tasks-page .task-check[aria-pressed='true'] .task-check-box {
+.tasks-scope .task-check[aria-pressed='true'] .task-check-box {
   background: var(--ok-bg);
   border-color: var(--ok-border);
   color: var(--ok-fg);
 }
-.tasks-page .task-check:disabled {
+.tasks-scope .task-check:disabled {
   cursor: default;
   opacity: 0.5;
 }
-.tasks-page .task-check:focus-visible {
+.tasks-scope .task-check:focus-visible {
   outline: var(--hairline) solid var(--accent);
   outline-offset: calc(var(--space-1) * -1);
 }
 
 /* The title reads as the row heading; the description as secondary text. */
-.tasks-page .task-title .inline-input {
+.tasks-scope .task-title .inline-input {
   font-size: var(--fs-body);
   font-weight: var(--fw-medium);
 }
-.tasks-page .task-desc .inline-input {
+.tasks-scope .task-desc .inline-input {
   font-size: var(--fs-small);
   color: var(--text-muted);
   overflow-wrap: anywhere;
 }
-.tasks-page .task-done .task-title .inline-input {
+.tasks-scope .task-done .task-title .inline-input {
   text-decoration: line-through;
   color: var(--text-muted);
 }
 
-.tasks-page .task-tags {
+.tasks-scope .task-tags {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-2);
@@ -234,11 +269,11 @@
 }
 
 /* Column header row (≥ 600 px, same columns as the rows). */
-.tasks-page .tasks-head {
+.tasks-scope .tasks-head {
   display: none;
 }
 @media (min-width: 600px) {
-  .tasks-page .tasks-head {
+  .tasks-scope .tasks-head {
     display: grid;
     grid-template-areas: '. title owner due . .';
     padding: var(--cell-pad-y) var(--space-1) var(--cell-pad-y) 0;
@@ -252,13 +287,17 @@
     color: var(--label);
     white-space: nowrap;
   }
-  .tasks-page .tasks-head-title {
+  /* The ARIA row wrapper adds no box: its header cells sit in the grid. */
+  .tasks-scope .tasks-head-row {
+    display: contents;
+  }
+  .tasks-scope .tasks-head-title {
     grid-area: title;
   }
-  .tasks-page .tasks-head-owner {
+  .tasks-scope .tasks-head-owner {
     grid-area: owner;
   }
-  .tasks-page .tasks-head-due {
+  .tasks-scope .tasks-head-due {
     grid-area: due;
   }
 }

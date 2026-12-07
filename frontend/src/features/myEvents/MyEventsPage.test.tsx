@@ -28,7 +28,7 @@ function bareEvent(overrides: Parameters<typeof addMockEvent>[0]): MockEvent {
   return event;
 }
 
-describe('My gigs page', () => {
+describe('Omat / For me page (was My gigs)', () => {
   beforeEach(() => {
     db.events.events = [];
     db.events.costLines = [];
@@ -51,8 +51,8 @@ describe('My gigs page', () => {
     const other = bareEvent({ startDate: '2030-05-01', lineupName: 'Lineup C', producerId: partnerB().id });
     line(other, 'VOC', person('Person 1').id);
 
-    renderApp('/my-gigs');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Omat keikat' })).toBeInTheDocument();
+    renderApp('/for-me');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Omat' })).toBeInTheDocument();
     await screen.findByRole('table', { name: 'Omat keikat' });
     const [first, second] = rows();
     expect(rows()).toHaveLength(2);
@@ -85,8 +85,8 @@ describe('My gigs page', () => {
     line(event, 'OTHER_ROLE', partnerA().personId);
     setLanguage('en');
     db.partners[0]!.language = 'en';
-    renderApp('/my-gigs');
-    expect(await screen.findByRole('heading', { level: 1, name: 'My gigs' })).toBeInTheDocument();
+    renderApp('/for-me');
+    expect(await screen.findByRole('heading', { level: 1, name: 'For me' })).toBeInTheDocument();
     const row = (await screen.findAllByRole('row'))[1]!;
     expect(within(row).getByText('Custom role', { selector: '.my-events-role' })).toBeInTheDocument();
     expect(row).toHaveTextContent('Saturday 1 Jun 2030');
@@ -97,7 +97,7 @@ describe('My gigs page', () => {
     const event = bareEvent({ startDate: '2030-06-01', lineupName: 'Lineup A', venue: 'Venue X', clientId: client.id });
     line(event, 'KEYS', partnerA().personId);
     line(event, 'VOC', null);
-    renderApp('/my-gigs');
+    renderApp('/for-me');
     await screen.findByRole('table', { name: 'Omat keikat' });
     const row = rows()[0]!;
     const cellOf = (label: string) => row.querySelector<HTMLElement>(`td[data-label="${label}"]`)!;
@@ -120,14 +120,14 @@ describe('My gigs page', () => {
 
   it('opens the gig page from the row link', async () => {
     const event = bareEvent({ startDate: '2030-06-01', lineupName: 'Lineup A' });
-    const { user } = renderApp('/my-gigs');
+    const { user } = renderApp('/for-me');
     await user.click(await screen.findByRole('link', { name: 'Lineup A' }));
     expect(await screen.findByRole('heading', { level: 1, name: /Lineup A/ })).toBeInTheDocument();
     expect(event.id).toBeTruthy();
   });
 
   it('shows the empty state when I have no upcoming gigs', async () => {
-    renderApp('/my-gigs');
+    renderApp('/for-me');
     expect(await screen.findByText('Ei tulevia keikkoja')).toBeInTheDocument();
     expect(await screen.findByText('Ei avoimia tarjouksia')).toBeInTheDocument();
     expect(screen.queryByRole('table')).toBeNull();
@@ -140,7 +140,7 @@ describe('My gigs page', () => {
         fail ? errorResponse(500, 'VALIDATION_ERROR', 'boom') : HttpResponse.json([]),
       ),
     );
-    const { user } = renderApp('/my-gigs');
+    const { user } = renderApp('/for-me');
     expect((await screen.findAllByText('Ladataan…')).length).toBeGreaterThan(0);
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     fail = false;
@@ -149,24 +149,24 @@ describe('My gigs page', () => {
   });
 
   it('has no year selector', async () => {
-    renderApp('/my-gigs');
+    renderApp('/for-me');
     await screen.findByText('Ei tulevia keikkoja');
     expect(screen.queryByRole('combobox', { name: 'Valittu vuosi' })).toBeNull();
   });
 
-  it.each(['/', '/year', '/year/2030'])('%s redirects to /my-gigs', async (path) => {
+  it.each(['/', '/year', '/year/2030', '/my-gigs'])('%s redirects to /for-me', async (path) => {
     renderApp(path);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Omat keikat' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Omat' })).toBeInTheDocument();
   });
 
   it('is the first menu item and marked current', async () => {
     installMatchMedia({ [DESKTOP_QUERY]: true });
-    renderApp('/my-gigs');
-    await screen.findByRole('heading', { level: 1, name: 'Omat keikat' });
+    renderApp('/for-me');
+    await screen.findByRole('heading', { level: 1, name: 'Omat' });
     const nav = screen.getByRole('navigation', { name: 'Päävalikko' });
     const links = within(nav).getAllByRole('link');
-    expect(links[0]).toHaveTextContent('Omat keikat');
-    expect(links[0]).toHaveAttribute('href', '/my-gigs');
+    expect(links[0]).toHaveTextContent('Omat');
+    expect(links[0]).toHaveAttribute('href', '/for-me');
     expect(links[0]).toHaveAttribute('aria-current', 'page');
     expect(within(nav).queryByRole('link', { name: 'Vuosi' })).toBeNull();
   });
@@ -174,7 +174,7 @@ describe('My gigs page', () => {
   it('refreshes after a cost line change (cache invalidation)', async () => {
     const event = bareEvent({ startDate: '2030-06-01', lineupName: 'Lineup A', producerId: partnerB().id });
     line(event, 'VOC', partnerA().personId);
-    const { queryClient } = renderApp('/my-gigs');
+    const { queryClient } = renderApp('/for-me');
     await screen.findByRole('link', { name: 'Lineup A' });
     db.events.costLines = [];
     const { invalidateYearData } = await import('../../api/cache');
@@ -207,7 +207,7 @@ describe('My gigs page', () => {
       addMockOffer({ clientId: client.id, eventName: 'Lost', disposition: 'LOST_PRICE' });
       addMockOffer({ clientId: client.id, eventName: 'Expired', eventDate: '2020-01-01' });
 
-      renderApp('/my-gigs');
+      renderApp('/for-me');
       expect(await screen.findByRole('heading', { level: 2, name: 'Tarjoukset' })).toBeInTheDocument();
       await screen.findByRole('table', { name: 'Tarjoukset' });
       expect(offerRows()).toHaveLength(3);
@@ -241,7 +241,7 @@ describe('My gigs page', () => {
     it('phone rows (TASK-199): event name + tag on line 1, status top right; date, client, venue and checkbox bare on line 2', async () => {
       const client = addMockClient('Client A Oy');
       addMockOffer({ clientId: client.id, eventName: 'Open O' });
-      renderApp('/my-gigs');
+      renderApp('/for-me');
       await screen.findByRole('table', { name: 'Tarjoukset' });
       const row = offerRows()[0]!;
       const cellOf = (label: string) => row.querySelector<HTMLElement>(`td[data-label="${label}"]`)!;
@@ -259,7 +259,7 @@ describe('My gigs page', () => {
     it('narrow tables (TASK-208): Tila and Paikka carry their tier classes; event, client and venue may break long words', async () => {
       const client = addMockClient('Client A Oy');
       addMockOffer({ clientId: client.id, eventName: 'Open O' });
-      renderApp('/my-gigs');
+      renderApp('/for-me');
       await screen.findByRole('table', { name: 'Tarjoukset' });
       const header = (label: string) => within(offersTable()).getByRole('columnheader', { name: label });
       const cellOf = (label: string) => offerRows()[0]!.querySelector<HTMLElement>(`td[data-label="${label}"]`)!;
@@ -283,7 +283,7 @@ describe('My gigs page', () => {
         if (request.method === 'PATCH') void request.clone().json().then((b) => patches.push(b));
       };
       server.events.on('request:start', onRequest);
-      const { user } = renderApp('/my-gigs');
+      const { user } = renderApp('/for-me');
       await screen.findByRole('table', { name: 'Tarjoukset' });
       expect(offerRows()).toHaveLength(2);
       const row = offerRows().find((r) => within(r).queryByRole('link', { name: 'Open O' }))!;
@@ -292,7 +292,7 @@ describe('My gigs page', () => {
       await waitFor(() => expect(within(offersTable()).queryByRole('link', { name: 'Open O' })).not.toBeInTheDocument());
       expect(offerRows()).toHaveLength(1);
       // Clicking the checkbox did not follow the row link.
-      expect(screen.getByRole('heading', { level: 1, name: 'Omat keikat' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: 'Omat' })).toBeInTheDocument();
       expect(patches).toEqual([{ followUpDone: true }]);
       const updated = db.offers.events.filter((e) => e.offerId === open.id && e.type === 'UPDATED');
       expect(updated.at(-1)?.details.changes).toEqual([{ field: 'followUpDone', from: false, to: true }]);
@@ -303,7 +303,7 @@ describe('My gigs page', () => {
       const client = addMockClient('Client A Oy');
       const open = addMockOffer({ clientId: client.id, eventName: 'Open O' });
       server.use(http.patch('/api/offers/:id', () => errorResponse(500, 'VALIDATION_ERROR', 'boom')));
-      const { user } = renderApp('/my-gigs');
+      const { user } = renderApp('/for-me');
       await screen.findByRole('table', { name: 'Tarjoukset' });
       await user.click(within(offersTable()).getByRole('checkbox', { name: 'Follow-up tehty' }));
       expect(await within(offersTable()).findByText(/./, { selector: '.field-error' })).toBeInTheDocument();
@@ -315,14 +315,14 @@ describe('My gigs page', () => {
       convertedOffer('Done', '2030-07-01').event.contractDone = true;
       convertedOffer('Cancelled', '2030-07-02').event.status = 'CANCELLED';
       convertedOffer('Deleted', '2030-07-03').event.deletedAt = '2030-01-01T00:00:00Z';
-      renderApp('/my-gigs');
+      renderApp('/for-me');
       expect(await screen.findByText('Ei avoimia tarjouksia')).toBeInTheDocument();
     });
 
     it('ticking "Sopimus tehty" on the gig page removes the row (refreshes my-offers)', async () => {
       installMatchMedia({ [DESKTOP_QUERY]: true });
       convertedOffer('Converted C', '2030-07-01');
-      const { user } = renderApp('/my-gigs');
+      const { user } = renderApp('/for-me');
       await screen.findByRole('table', { name: 'Tarjoukset' });
       await user.click(within(offersTable()).getByRole('link', { name: 'Converted C' }));
       const box = await screen.findByRole('checkbox', { name: 'Sopimus tehty' });
@@ -330,7 +330,7 @@ describe('My gigs page', () => {
       await user.click(box);
       await waitFor(() => expect(db.events.events.find((e) => e.lineupName === 'Converted C')!.contractDone).toBe(true));
       const nav = screen.getByRole('navigation', { name: 'Päävalikko' });
-      await user.click(within(nav).getByRole('link', { name: 'Omat keikat' }));
+      await user.click(within(nav).getByRole('link', { name: 'Omat' }));
       expect(await screen.findByText('Ei avoimia tarjouksia')).toBeInTheDocument();
     });
 
@@ -340,7 +340,7 @@ describe('My gigs page', () => {
       addMockOffer({ clientId: client.id, eventName: 'Won W', disposition: 'WON' });
       setLanguage('en');
       db.partners[0]!.language = 'en';
-      renderApp('/my-gigs');
+      renderApp('/for-me');
       expect(await screen.findByRole('heading', { level: 2, name: 'Offers' })).toBeInTheDocument();
       expect(await screen.findByText('Contract not done')).toBeInTheDocument();
       expect(screen.getByText('Follow-up?')).toBeInTheDocument();
@@ -352,7 +352,7 @@ describe('My gigs page', () => {
     it('English empty state', async () => {
       setLanguage('en');
       db.partners[0]!.language = 'en';
-      renderApp('/my-gigs');
+      renderApp('/for-me');
       expect(await screen.findByText('No open offers')).toBeInTheDocument();
     });
 
@@ -363,7 +363,7 @@ describe('My gigs page', () => {
           fail ? errorResponse(500, 'VALIDATION_ERROR', 'boom') : HttpResponse.json({ contractMissing: [], followUp: [] }),
         ),
       );
-      const { user } = renderApp('/my-gigs');
+      const { user } = renderApp('/for-me');
       expect(await screen.findByRole('alert')).toBeInTheDocument();
       expect(screen.getByText('Ei tulevia keikkoja')).toBeInTheDocument();
       fail = false;

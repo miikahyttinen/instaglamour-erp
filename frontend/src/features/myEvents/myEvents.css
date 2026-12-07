@@ -1,4 +1,5 @@
-/* My gigs page: one DataTable (compact two-line rows on phones, TASK-199: gig name + staffing tag
+/* Omat / For me page (was My gigs; TASK-210 adds the "Omat tehtävät" section, whose rows use the
+   Tasks page styles via `.tasks-scope`). Gigs section: one DataTable (compact two-line rows on phones, TASK-199: gig name + staffing tag
    on line 1 with the role chips in the top-right corner, then date · client · venue). Tokens and
    shared classes only. */
 
@@ -68,7 +69,9 @@
     padding: 0 0.3em;
   }
 }
-/* Offers section (owner request 2026-11-09): same table look, separated from the gigs. */
+/* Tasks (TASK-210) and offers (owner request 2026-11-09) sections: separated from the section
+   above like the gigs / offers were. */
+.my-tasks,
 .my-offers {
   margin-top: var(--space-6);
 }

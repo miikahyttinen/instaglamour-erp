@@ -1,8 +1,8 @@
-// My gigs page texts. Included under the top-level key `myEvents` in src/i18n/{fi,en}.ts.
+// "Omat / For me" page texts (was My gigs; renamed in TASK-210). Included under the top-level key `myEvents` in src/i18n/{fi,en}.ts.
 // Terms follow docs/glossary.md.
 
 export const fi = {
-  subtitle: 'Tulevat keikat, joilla olet tuottaja tai soitat',
+  title: 'Omat keikat',
   empty: 'Ei tulevia keikkoja',
   producer: 'Tuottaja',
   columns: {
@@ -11,6 +11,10 @@ export const fi = {
     venue: 'Paikka',
     roles: 'Roolit',
     staffing: 'Miehitys',
+  },
+  tasks: {
+    title: 'Omat tehtävät',
+    empty: 'Ei avoimia tehtäviä',
   },
   offers: {
     title: 'Tarjoukset',
@@ -30,7 +34,7 @@ export const fi = {
 };
 
 export const en: typeof fi = {
-  subtitle: 'Upcoming gigs where you produce or play',
+  title: 'My gigs',
   empty: 'No upcoming gigs',
   producer: 'Producer',
   columns: {
@@ -39,6 +43,10 @@ export const en: typeof fi = {
     venue: 'Venue',
     roles: 'Roles',
     staffing: 'Staffing',
+  },
+  tasks: {
+    title: 'My tasks',
+    empty: 'No open tasks',
   },
   offers: {
     title: 'Offers',

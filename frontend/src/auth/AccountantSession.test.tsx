@@ -71,7 +71,7 @@ describe('accountant session', () => {
     expect(within(drawer).getByRole('button', { name: /Kirjaudu ulos/ })).toBeInTheDocument();
   });
 
-  it.each(['/my-gigs', '/gigs', '/events', '/offers/new', '/people', '/clients', '/tasks', '/hours', '/budget', '/settings', '/year', '/no-such-page'])(
+  it.each(['/for-me', '/my-gigs', '/gigs', '/events', '/offers/new', '/people', '/clients', '/tasks', '/hours', '/budget', '/settings', '/year', '/no-such-page'])(
     '%s redirects to Laskutus without calling a forbidden endpoint',
     async (path) => {
       renderApp(path);

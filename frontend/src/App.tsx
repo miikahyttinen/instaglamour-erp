@@ -50,14 +50,16 @@ export function AppRoutes() {
           </RequireAuth>
         }
       >
-        {/* Start page: My gigs (an accountant: Laskutus). The Year page was replaced by My gigs
-            (2026-11-08); old `/year` links land there too. */}
+        {/* Start page: Omat / For me (an accountant: Laskutus). The Year page was replaced by My
+            gigs (2026-11-08), renamed Omat (`/for-me`, TASK-210); old `/year` and `/my-gigs` links
+            land there too. */}
         <Route index element={<HomeRedirect />} />
         {/* Same order as the navigation (layout/navItems.ts). Accountants may open only Laskutus
             and Ostotilaukset; every other route (incl. unknown ones) sends them to Laskutus. */}
         <Route element={<PartnerOnly />}>
-          <Route path="year/*" element={<Navigate to="/my-gigs" replace />} />
-          <Route path="my-gigs" element={<MyEventsPage />} />
+          <Route path="year/*" element={<Navigate to="/for-me" replace />} />
+          <Route path="my-gigs" element={<Navigate to="/for-me" replace />} />
+          <Route path="for-me" element={<MyEventsPage />} />
           <Route path="offers/*" element={<OffersRoutes />} />
           <Route path="gigs/*" element={<EventsRoutes />} />
           <Route path="events/*" element={<LegacyEventsRedirect />} />

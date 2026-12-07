@@ -29,10 +29,10 @@ export function useIsAccountant(): boolean {
   return useContext(SignedInContext)?.role === 'ACCOUNTANT';
 }
 
-export const PARTNER_HOME = '/my-gigs';
+export const PARTNER_HOME = '/for-me';
 export const ACCOUNTANT_HOME = '/invoicing';
 
-/** Start page of the signed-in user: Laskutus for an accountant, My gigs for a partner. */
+/** Start page of the signed-in user: Laskutus for an accountant, Omat (For me) for a partner. */
 export function homePath(partner: Pick<Partner, 'role'> | null | undefined): string {
   return partner?.role === 'ACCOUNTANT' ? ACCOUNTANT_HOME : PARTNER_HOME;
 }
