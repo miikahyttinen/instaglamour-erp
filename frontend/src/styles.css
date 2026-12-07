@@ -839,10 +839,13 @@ label.switch.inline-switch {
   border-color: var(--danger-border);
 }
 
-/* Partner badge (PartnerBadge, api-contract "Partner colour badges"): a partner's name as a value.
-   6 px radius (rounder than the 2 px status tags), pastel fill + same-hue dark text from the
-   --partner-* tokens, body font in normal case, tag height (22 px). The text may wrap at spaces
-   in narrow table cells so a badge never makes a column wider than plain text would. */
+/* Partner badge (PartnerBadge, api-contract "Partner colour badges", "Compact partner badges and
+   selects"): a partner's name as a value. 6 px radius (rounder than the 2 px status tags), pastel
+   fill + same-hue dark text from the --partner-* tokens, body font in normal case. Compact by
+   default: every badge is the same size, --partner-badge-h (22 px, tag height) ×
+   --partner-badge-width, with the first name centred and a longer name cut with "…"; it never
+   grows past its cell (max-width). .partner-badge-full (people list, person page): the full name,
+   sized to it, wrapping at spaces in a narrow cell. */
 /* Base colour (null → neutral grey) for badges and for partner selects drawn as a badge. */
 :is(.partner-badge, .partner-select) {
   --pb-bg: var(--partner-none-bg);
@@ -851,21 +854,36 @@ label.switch.inline-switch {
 }
 .partner-badge {
   display: inline-block;
+  box-sizing: border-box;
+  width: var(--partner-badge-width);
   max-width: 100%;
-  padding: 2px 6px;
+  height: var(--partner-badge-h);
+  padding: 2px var(--partner-badge-pad-x);
   border: var(--hairline) solid var(--pb-border);
   border-radius: var(--radius-badge);
   background: var(--pb-bg);
   color: var(--pb-fg);
   font-family: var(--font-sans);
-  font-size: 0.8125rem; /* 13 px: the name stays readable at tag height */
+  font-size: var(--partner-badge-fs);
   font-weight: var(--fw-medium);
   letter-spacing: normal;
   text-transform: none;
   line-height: 16px;
-  white-space: normal;
-  overflow-wrap: break-word;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   vertical-align: middle;
+}
+.partner-badge-full {
+  width: auto;
+  height: auto;
+  min-height: var(--partner-badge-h);
+  padding-inline: 6px;
+  text-align: start;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: break-word;
 }
 .partner-badge-red {
   --pb-bg: var(--partner-red-bg);
@@ -912,20 +930,44 @@ label.switch.inline-switch {
   color: inherit;
 }
 /* Inline partner select (seller / producer / offer seller / task owner) drawn as the chosen
-   partner's badge: the control keeps its native options (plain), its box takes the badge colours,
-   radius and body font; sized to the name where the browser supports field-sizing. Hover / focus
-   keep the usual inline outline. */
+   partner's compact badge: the badge's height, font, colours and radius; a fixed width = badge
+   width + a small chevron (in the badge's text colour); the first name centred, a longer one cut
+   with "…". The box starts at the field's edge like a badge (no quiet-value gutter). Options stay
+   plain. Never wider than its cell (shrinks and truncates), so it never widens a table column.
+   Focus keeps the accent outline. */
+.inline-field.partner-select > .inline-control {
+  margin-left: 0;
+}
 .partner-select select.inline-input,
 .partner-select select.inline-input:is(:hover, :not(:disabled)) {
-  field-sizing: content;
-  width: auto;
+  flex: 0 1 auto;
+  box-sizing: border-box;
+  width: calc(var(--partner-badge-width) + var(--partner-select-chevron));
   max-width: 100%;
+  min-width: 0;
+  height: var(--partner-badge-h);
+  min-height: 0;
+  padding: 0 var(--partner-select-chevron) 0 var(--partner-badge-pad-x);
   border-color: var(--pb-border);
   border-radius: var(--radius-badge);
   background-color: var(--pb-bg);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--pb-fg) 50%),
+    linear-gradient(135deg, var(--pb-fg) 50%, transparent 50%);
+  background-position:
+    right 10px center,
+    right 6px center;
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
   color: var(--pb-fg);
   font-family: var(--font-sans);
+  font-size: var(--partner-badge-fs);
   font-weight: var(--fw-medium);
+  line-height: 16px;
+  text-align: center;
+  text-align-last: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .partner-select select.inline-input:focus {
   border-color: var(--accent);
@@ -934,18 +976,12 @@ label.switch.inline-switch {
 .partner-select select.inline-input:disabled {
   color: var(--pb-fg);
   border-color: var(--pb-border);
+  background-image: none;
 }
 .partner-select select.inline-input option {
   color: var(--text);
   background: var(--surface);
-}
-/* In a table cell (Keikat seller / producer, Tarjoukset seller; TASK-206): sized to the name
-   like the badge it replaces, never wider than the cell — a long name truncates instead of
-   widening the column. */
-.excel-table-grid td .partner-select select.inline-input {
-  flex: 0 1 auto;
-  min-width: 0;
-  text-overflow: ellipsis;
+  text-align: start;
 }
 
 .notice {

@@ -56,6 +56,14 @@
   --tap: 40px; /* minimum touch target on phones (was 44) */
   --control-h: 40px; /* buttons / inputs / inline fields: 40 px phone → 32 px desktop (was 44 → 36) */
   --row-h: 36px; /* DataTable body row min height (was 48) */
+  /* Partner badges (api-contract "Compact partner badges and selects"): one fixed size for every
+     badge; the width fits a first name of ~9 characters at the badge font, longer names get "…".
+     A partner select is the badge width + its chevron, at the badge height. */
+  --partner-badge-h: 22px; /* = status tag height */
+  --partner-badge-width: 4.5rem;
+  --partner-badge-pad-x: 4px;
+  --partner-badge-fs: 0.8125rem; /* 13 px: the name stays readable at tag height */
+  --partner-select-chevron: 16px; /* room for the select's small chevron */
   --cell-pad-y: 6px; /* DataTable header + cell padding (identical) (was 12) */
   --list-row-pad-y: 6px; /* phone list rows (tables < 600 px): vertical padding of one row */
   --cell-pad-x: var(--card-pad);

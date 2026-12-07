@@ -28,6 +28,8 @@ import { SectionLabel } from '../components/SectionLabel';
 import { StatGrid, StatTile } from '../components/StatTile';
 import { PARTNER_COLORS } from '../api/enums';
 import { PartnerBadge } from '../components/PartnerBadge';
+import { InlinePartnerSelect } from '../components/PartnerSelect';
+import type { Partner } from '../api/types';
 import { StatusTag, type StatusTone } from '../components/StatusTag';
 import { setLanguage } from '../i18n';
 import { useLang } from '../i18n/useLang';
@@ -53,6 +55,25 @@ const COLOR_TOKENS = [
   ['--accent', 'primary, current bar'],
   ['--accent-contrast', 'text on accent'],
 ] as const;
+/** Synthetic partners of the partner select demo: two share a first name, one has a long one. */
+const SG_PARTNERS: Partner[] = (
+  [
+    ['sg-pa', 'Partner A', 'BLUE'],
+    ['sg-pb', 'Partner B', 'GREEN'],
+    ['sg-pc', 'Verylongfirstname Example', 'PINK'],
+    ['sg-pd', 'Ab Example', 'TEAL'],
+  ] as const
+).map(([id, name, color]) => ({
+  id,
+  personId: `${id}-person`,
+  name,
+  email: `${id}@example.com`,
+  language: 'en',
+  selectedYear: 2030,
+  active: true,
+  role: 'PARTNER',
+  color,
+}));
 const STATUS_TOKENS = ['info', 'ok', 'ok-strong', 'warn', 'yellow', 'purple', 'danger'] as const;
 const SPACING = [1, 2, 3, 4, 5, 6, 7] as const;
 const TONES: { tone: StatusTone; text: string; use: string }[] = [
@@ -368,23 +389,55 @@ function Showcase({ theme }: { theme: Theme }) {
       <SectionLabel>Partner badges</SectionLabel>
       <p className="muted small">
         PartnerBadge: a partner's name as a value. Pastel fill + same-hue dark text from the partner's colour
-        (data, never from the name), 6 px radius, body font in normal case, tag height. Null colour = neutral
-        grey. Not in native selects / options, inputs or running sentences; an inline partner select is drawn
-        in the chosen partner's colours (partner-select).
+        (data, never from the name), 6 px radius, body font in normal case. Compact and one fixed size
+        everywhere: 22 px (tag height) × --partner-badge-width (~9 characters), the first name centred, a
+        longer one cut with "…", the full name as tooltip and accessible name. When two partners share a first
+        name, both show the full name. Null colour = neutral grey. Exception: the people list and person page
+        use the full name, sized to it (full). Not in native selects / options, inputs or running sentences.
       </p>
       <div className="sg-row">
         {[...PARTNER_COLORS, null].map((color, i) => (
           <span key={color ?? 'NONE'} className="sg-tag-demo">
-            <PartnerBadge color={color}>Partner {String.fromCharCode(65 + i)}</PartnerBadge>
+            <PartnerBadge name={`Partner ${String.fromCharCode(65 + i)}`} color={color} />
             <span className="meta">{color ?? 'null'}</span>
           </span>
         ))}
       </div>
       <p className="sg-row">
-        <PartnerBadge color="BLUE">Partner A</PartnerBadge>
+        <PartnerBadge name="Partner A" short="Partner A" color="BLUE" />
+        <PartnerBadge name="Verylongfirstname Example" color="GREEN" />
+        <PartnerBadge name="Ab Example" color="PINK" />
+        <span className="meta">same size: two partners named &quot;Partner …&quot;, a long first name (…), a short one</span>
+      </p>
+      <p className="sg-row">
+        <PartnerBadge name="Partner A" short="Partner A" color="BLUE" />
         <StatusTag tone="info">Tuleva</StatusTag>
         <span className="meta">badge next to a status tag (same height, different shape and type)</span>
       </p>
+      <p className="sg-row">
+        <PartnerBadge name="Partner A Example" color="BLUE" full />
+        <span className="meta">full: people list / person page (full name, auto width)</span>
+      </p>
+      <div className="sg-row">
+        <InlinePartnerSelect
+          label="InlinePartnerSelect · seller"
+          hideLabel
+          value={SG_PARTNERS[0]!.id}
+          partners={SG_PARTNERS}
+          onSave={() => Promise.resolve()}
+        />
+        <InlinePartnerSelect
+          label="InlinePartnerSelect · producer"
+          hideLabel
+          value={SG_PARTNERS[3]!.id}
+          partners={SG_PARTNERS}
+          onSave={() => Promise.resolve()}
+        />
+        <span className="meta">
+          inline partner select (partner-select): badge height and font, fixed width = badge + chevron, first
+          name closed (options too; full name when shared), full name as tooltip
+        </span>
+      </div>
 
       <SectionLabel>Notices</SectionLabel>
       <Notice tone="info">Info notice (default).</Notice>

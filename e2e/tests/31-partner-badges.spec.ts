@@ -57,6 +57,28 @@ test('person page colour → the partner is a badge in that colour on the event 
   expect(style.height).toBeLessThanOrEqual(23);
   expect(style.bg).not.toBe('rgba(0, 0, 0, 0)');
 
+  // TASK-209 (api-contract "Compact partner badges and selects"): every badge has the same fixed
+  // size (22 px high, one width token), centred text, the full name as tooltip. The seed partners
+  // share the first word "Partner", so they keep their full names.
+  await expect(producerBadge).toHaveAttribute('title', me.name);
+  await expect(producerBadge).toHaveText(me.name);
+  const sizes = await producers.locator('.partner-badge').evaluateAll((els) =>
+    els.map((el) => ({ w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height, align: getComputedStyle(el).textAlign })),
+  );
+  expect(sizes.length).toBeGreaterThan(1);
+  for (const size of sizes) {
+    expect(size.h).toBeCloseTo(22, 0);
+    expect(size.w).toBeCloseTo(sizes[0]!.w, 0);
+    expect(size.align).toBe('center');
+  }
+
+  // People list (the name is the row's identity): the full name, sized to it — not the fixed width.
+  await page.goto('/people');
+  const listBadge = page.getByRole('table', { name: 'Henkilöt' }).locator('.partner-badge').filter({ hasText: me.name }).first();
+  await expect(listBadge).toHaveClass(/partner-badge-full/);
+  await expect(listBadge.getByRole('link', { name: me.name, exact: true })).toBeVisible();
+  await page.goto('/gigs');
+
   if (!isMobile(testInfo)) {
     await page.setViewportSize({ width: 1440, height: 900 });
     const row = page.getByRole('table', { name: 'Keikkalista', exact: true }).getByRole('row').filter({ hasText: `Venue ${s}` });

@@ -144,7 +144,7 @@ export function PeoplePage() {
       cell: (person) => {
         const label = nameOf(person);
         return (
-          <PersonName person={person}>
+          <PersonName person={person} full>
             <Link
               to={person.id}
               className="people-name-link"
