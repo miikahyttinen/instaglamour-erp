@@ -1,7 +1,7 @@
 # TASK-207: Whole-row click opens the gig / offer
 
 - **owner:** ui
-- **status:** todo
+- **status:** done
 - **spec:** docs/api-contract.md "Whole-row click in list tables (owner request 2026-12-07)"
 - **depends on:** none (no API change)
 
