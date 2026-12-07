@@ -757,7 +757,21 @@ A second kind of sign-in user: **Kirjanpitäjä / Accountant**. Technically a `P
 - Purchase orders: same actions as partners (create by hand, mark paid/unpaid, cancel).
 - Person page (partners): the partner section gets a role choice **Osakas / Partner** · **Kirjanpitäjä / Accountant**; the people list shows an "Accountant / Kirjanpitäjä" tag like the partner tag.
 
+## Partner colour badges (owner request 2026-12-07)
+Every partner name in the UI is shown as a **coloured badge**. The colour is per-partner **data** (never mapped from names in code, BR-090).
+
+**Data / API**
+- `Partner` gains `color`: `PartnerColor | null`, `PartnerColor` = `RED` \| `ORANGE` \| `YELLOW` \| `GREEN` \| `BLUE` \| `PURPLE` \| `PINK` \| `TEAL`. Migration adds a nullable column (existing rows null). Included in the `Partner` DTO (`/api/me`, `/api/reference.partners`) and `Person.partner`.
+- **`PATCH /api/people/{id}/partner`** `{ color: PartnerColor | null }` → 200 `Person`. Unknown value → 400 `color: INVALID_VALUE`; person without a partner record → 404. Works for any role and for inactive partners. Not allowed for accountants (falls under the accountant 403 rule). Two partners may share a colour (no uniqueness).
+- Seed/import: optional `color` per partner; applied on create **and** on re-run when given (so a local seed can set colours for existing partners). `seed.example.json` gives the synthetic partners different colours.
+
+**UI**
+- `PartnerBadge`: the partner's name in a box with **6 px radius** (deliberately rounder than the 2 px status tags), **pastel** fill from the partner's colour, dark readable text in the same hue, normal case in the body font (not mono uppercase like status tags), compact (tag height). `null` colour → neutral pastel grey. Light and dark theme both readable (WCAG AA text contrast).
+- Used **everywhere a partner's name is displayed as a value**: event list & page (seller, producer), offers (seller), tasks (owner), hours (partner rows, totals), producer counts table rows, My gigs, people list & person page, purchase orders (paid/cancelled by, history), histories/logs (actor), client page lists, invoicing, filters' active-chip displays. **Not** inside native `<select>`/`<option>` or text inputs, and not inside running sentences of notices/errors.
+- Person page partner section: a colour picker (8 swatches + "none") that saves via the PATCH; shows the badge preview.
+
 ## Change log
+- 2026-12-07 – Partner colour badges: Partner.color, PATCH /api/people/{id}/partner (PM)
 - 2026-12-06 – Accountant role (Partner.role), access allowlist, invoice status on the Laskutus page (PM)
 - 2026-12-06 – yearSummary.producerCounts (SOLD events per producer per quarter); table on the Keikat page (PM)
 - 2026-11-13 – GET /api/invoice-rows; Laskutus page (PM)
