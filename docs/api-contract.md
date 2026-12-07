@@ -779,7 +779,15 @@ No API change. UI only:
 - Clicking the select must not open the row/gig link; sorting and filters on these columns keep working on the saved value. Phone rows unchanged (the columns are not shown there). No column gets wider; no sideways scroll at 600–1920.
 - **Producer counts table:** the visible caption "Tuottajat / Producer counts" above the table is removed (the table keeps an accessible name via `aria-label`); the header row (Tuottaja, Q1…Q4, Yhteensä) stays.
 
+## Whole-row click in list tables (owner request 2026-12-07)
+No API change. UI only, **Keikat** (`/events`) and **Tarjoukset** (`/offers`) lists, desktop table and phone rows:
+- A click anywhere on a row that is **not** on a link or control opens the row's item: the event page (Keikat) / the offer page (Tarjoukset).
+- Links and controls keep their own action: client name → client page, an offer's gig link → event page, seller/producer selects, disposition select, convert button, row icons, checkboxes, expand toggles etc. never trigger the row navigation.
+- Ctrl/Cmd-click or middle-click on the row opens the item in a new tab. No navigation when the user has selected text in the row (drag-select). Pointer cursor + existing hover style on rows. Keyboard: the item's name link stays the keyboard way in (rows do not become extra tab stops).
+- Deleted view: rows open the (read-only) item the same way.
+
 ## Change log
+- 2026-12-07 – Whole-row click opens the event/offer in the Keikat and Tarjoukset lists (PM, UI only)
 - 2026-12-07 – Seller/producer inline selects in the Keikat and Tarjoukset lists; producer counts caption removed (PM, UI only)
 - 2026-12-07 – Partner colour badges: Partner.color, PATCH /api/people/{id}/partner (PM)
 - 2026-12-06 – Accountant role (Partner.role), access allowlist, invoice status on the Laskutus page (PM)
