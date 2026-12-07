@@ -1,7 +1,7 @@
 # TASK-205: Partner colour badges everywhere
 
 - **owner:** ui
-- **status:** todo
+- **status:** done
 - **spec:** docs/api-contract.md "Partner colour badges (owner request 2026-12-07)"
 - **depends on:** none (MSW mocks; real API via TASK-065)
 

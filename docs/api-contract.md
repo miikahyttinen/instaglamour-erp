@@ -758,7 +758,7 @@ A second kind of sign-in user: **Kirjanpitäjä / Accountant**. Technically a `P
 - Person page (partners): the partner section gets a role choice **Osakas / Partner** · **Kirjanpitäjä / Accountant**; the people list shows an "Accountant / Kirjanpitäjä" tag like the partner tag.
 
 ## Partner colour badges (owner request 2026-12-07)
-Every partner name in the UI is shown as a **coloured badge**. The colour is per-partner **data** (never mapped from names in code, BR-090).
+Every partner name in the UI is shown as a **coloured badge**. The colour is per-partner **data**, except for the owner-approved first-name map in the frontend (see "Hard-coded colours" below).
 
 **Data / API**
 - `Partner` gains `color`: `PartnerColor | null`, `PartnerColor` = `RED` \| `ORANGE` \| `YELLOW` \| `GREEN` \| `BLUE` \| `PURPLE` \| `PINK` \| `TEAL`. Migration adds a nullable column (existing rows null). Included in the `Partner` DTO (`/api/me`, `/api/reference.partners`) and `Person.partner`.
@@ -768,7 +768,7 @@ Every partner name in the UI is shown as a **coloured badge**. The colour is per
 
 **UI**
 - `PartnerBadge`: the partner's name in a box with **6 px radius** (deliberately rounder than the 2 px status tags), **pastel** fill from the partner's colour, dark readable text in the same hue, normal case in the body font (not mono uppercase like status tags), compact (tag height). `null` colour → neutral pastel grey. Light and dark theme both readable (WCAG AA text contrast).
-- Used **everywhere a partner's name is displayed as a value**: event list & page (seller, producer), offers (seller), tasks (owner), hours (partner rows, totals), producer counts table rows, My gigs, people list & person page, purchase orders (paid/cancelled by, history), histories/logs (actor), client page lists, invoicing, filters' active-chip displays. **Not** inside native `<select>`/`<option>` or text inputs, and not inside running sentences of notices/errors.
+- Used **everywhere a partner's name is displayed as a value**: event list & page (seller, producer), offers (seller), tasks (owner), hours (partner rows, totals), producer counts table rows, My gigs, people list & person page, purchase orders (paid/cancelled by, history), histories/logs (actor), settings/import logs. Inline partner selects (seller, producer, task owner) are drawn in the partner's colour (TASK-205). **Not** inside native `<select>`/`<option>` or text inputs, and not inside running sentences of notices/errors.
 - Person page partner section: a colour picker (8 swatches + "none") that saves via the PATCH; shows the badge preview.
 - **Hard-coded colours (owner decision 2026-12-07, explicit exception to BR-090):** the frontend has one committed constant mapping partner **first names** (first word of the person's name, case-insensitive) to colours. It **wins** over the stored `color`; stored `color` is used for partners not in the map; otherwise grey. The person page picker stays but shows a note when the colour is fixed in code. The map is the only place real names may appear in the repo.
 
