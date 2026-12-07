@@ -839,6 +839,107 @@ label.switch.inline-switch {
   border-color: var(--danger-border);
 }
 
+/* Partner badge (PartnerBadge, api-contract "Partner colour badges"): a partner's name as a value.
+   6 px radius (rounder than the 2 px status tags), pastel fill + same-hue dark text from the
+   --partner-* tokens, body font in normal case, tag height (22 px). The text may wrap at spaces
+   in narrow table cells so a badge never makes a column wider than plain text would. */
+/* Base colour (null → neutral grey) for badges and for partner selects drawn as a badge. */
+:is(.partner-badge, .partner-select) {
+  --pb-bg: var(--partner-none-bg);
+  --pb-fg: var(--partner-none-fg);
+  --pb-border: var(--partner-none-border);
+}
+.partner-badge {
+  display: inline-block;
+  max-width: 100%;
+  padding: 2px 6px;
+  border: var(--hairline) solid var(--pb-border);
+  border-radius: var(--radius-badge);
+  background: var(--pb-bg);
+  color: var(--pb-fg);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem; /* 13 px: the name stays readable at tag height */
+  font-weight: var(--fw-medium);
+  letter-spacing: normal;
+  text-transform: none;
+  line-height: 16px;
+  white-space: normal;
+  overflow-wrap: break-word;
+  vertical-align: middle;
+}
+.partner-badge-red {
+  --pb-bg: var(--partner-red-bg);
+  --pb-fg: var(--partner-red-fg);
+  --pb-border: var(--partner-red-border);
+}
+.partner-badge-orange {
+  --pb-bg: var(--partner-orange-bg);
+  --pb-fg: var(--partner-orange-fg);
+  --pb-border: var(--partner-orange-border);
+}
+.partner-badge-yellow {
+  --pb-bg: var(--partner-yellow-bg);
+  --pb-fg: var(--partner-yellow-fg);
+  --pb-border: var(--partner-yellow-border);
+}
+.partner-badge-green {
+  --pb-bg: var(--partner-green-bg);
+  --pb-fg: var(--partner-green-fg);
+  --pb-border: var(--partner-green-border);
+}
+.partner-badge-blue {
+  --pb-bg: var(--partner-blue-bg);
+  --pb-fg: var(--partner-blue-fg);
+  --pb-border: var(--partner-blue-border);
+}
+.partner-badge-purple {
+  --pb-bg: var(--partner-purple-bg);
+  --pb-fg: var(--partner-purple-fg);
+  --pb-border: var(--partner-purple-border);
+}
+.partner-badge-pink {
+  --pb-bg: var(--partner-pink-bg);
+  --pb-fg: var(--partner-pink-fg);
+  --pb-border: var(--partner-pink-border);
+}
+.partner-badge-teal {
+  --pb-bg: var(--partner-teal-bg);
+  --pb-fg: var(--partner-teal-fg);
+  --pb-border: var(--partner-teal-border);
+}
+/* A link inside a badge (e.g. the people list name) keeps the badge's text colour. */
+.partner-badge a {
+  color: inherit;
+}
+/* Inline partner select (seller / producer / offer seller / task owner) drawn as the chosen
+   partner's badge: the control keeps its native options (plain), its box takes the badge colours,
+   radius and body font; sized to the name where the browser supports field-sizing. Hover / focus
+   keep the usual inline outline. */
+.partner-select select.inline-input,
+.partner-select select.inline-input:is(:hover, :not(:disabled)) {
+  field-sizing: content;
+  width: auto;
+  max-width: 100%;
+  border-color: var(--pb-border);
+  border-radius: var(--radius-badge);
+  background-color: var(--pb-bg);
+  color: var(--pb-fg);
+  font-family: var(--font-sans);
+  font-weight: var(--fw-medium);
+}
+.partner-select select.inline-input:focus {
+  border-color: var(--accent);
+  background-color: var(--pb-bg);
+}
+.partner-select select.inline-input:disabled {
+  color: var(--pb-fg);
+  border-color: var(--pb-border);
+}
+.partner-select select.inline-input option {
+  color: var(--text);
+  background: var(--surface);
+}
+
 .notice {
   margin: var(--space-2) 0;
   padding: var(--space-2) var(--space-3);

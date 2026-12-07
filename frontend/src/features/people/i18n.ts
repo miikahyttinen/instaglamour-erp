@@ -95,6 +95,24 @@ export const fi = {
       accountantRemove: 'Poista oikeudet',
       accountantRemoved: '{{name}} ei ole enää kirjanpitäjä.',
     },
+    // Partner badge colour (api-contract "Partner colour badges").
+    partnerColor: {
+      label: 'Väri',
+      hint: 'Nimi näkyy tämän värisenä merkkinä kaikkialla sovelluksessa.',
+      preview: 'Esikatselu',
+      fixed: 'Väri on määritetty koodissa',
+      none: 'Ei väriä (harmaa)',
+      colors: {
+        RED: 'Punainen',
+        ORANGE: 'Oranssi',
+        YELLOW: 'Keltainen',
+        GREEN: 'Vihreä',
+        BLUE: 'Sininen',
+        PURPLE: 'Violetti',
+        PINK: 'Vaaleanpunainen',
+        TEAL: 'Turkoosi',
+      },
+    },
   },
 };
 
@@ -188,6 +206,23 @@ export const en: typeof fi = {
       accountantRemoveDetail: 'The name stays in the purchase order and invoice row history. Access can be restored later.',
       accountantRemove: 'Remove access',
       accountantRemoved: '{{name}} is no longer an accountant.',
+    },
+    partnerColor: {
+      label: 'Colour',
+      hint: 'The name is shown as a badge in this colour everywhere in the app.',
+      preview: 'Preview',
+      fixed: 'Colour is set in code',
+      none: 'No colour (grey)',
+      colors: {
+        RED: 'Red',
+        ORANGE: 'Orange',
+        YELLOW: 'Yellow',
+        GREEN: 'Green',
+        BLUE: 'Blue',
+        PURPLE: 'Purple',
+        PINK: 'Pink',
+        TEAL: 'Teal',
+      },
     },
   },
 };

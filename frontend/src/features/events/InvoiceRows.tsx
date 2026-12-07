@@ -6,6 +6,7 @@ import { INVOICE_ROW_STATUSES, type InvoiceRowStatus } from '../../api/enums';
 import { eventsApi, invoiceRowsApi } from '../../api/endpoints';
 import type { EventDetail, InvoiceRow, InvoiceRowUpdate } from '../../api/types';
 import { Button, IconButton } from '../../components/Button';
+import { TextWithPartners } from '../../components/PartnerBadge';
 import { Card } from '../../components/Card';
 import { Field, MoneyInput } from '../../components/fields';
 import { InlineMoney, InlineSelect, InlineText, InlineTextarea } from '../../components/inline';
@@ -15,7 +16,7 @@ import { apiErrorMessage, apiFieldErrors, invoiceRowStatusLabel } from '../../i1
 import { useLang } from '../../i18n/useLang';
 import { formatDate, formatMoney, formatTime } from '../../lib/format';
 import { parseMoneyField } from '../../lib/moneyField';
-import { usePartner } from '../../reference/useReference';
+import { partnerToken } from '../../lib/partnerTokens';
 import { ConfirmDialog } from '../offers/offerParts';
 import { InvoiceStateTag } from './EventStatusTag';
 import { INVOICE_ROW_STATUS_TONE } from './eventStatusTone';
@@ -187,7 +188,6 @@ function InvoiceRowItem({
 }) {
   const { t } = useTranslation();
   const lang = useLang();
-  const statusBy = usePartner(row.statusBy);
   const statusOptions = useStatusOptions();
   const [removing, setRemoving] = useState(false);
   const update = async (body: InvoiceRowUpdate) => onDone(await invoiceRowsApi.update(row.id, body));
@@ -249,11 +249,13 @@ function InvoiceRowItem({
           {/* Last status change (who / when); migrated or imported rows have none. */}
           {row.statusAt && (
             <span className="meta small invoice-row-changed" title={t('event.invoicing.changed')}>
-              {t('event.invoicing.by', {
-                name: statusBy?.name ?? '–',
-                date: formatDate(row.statusAt, lang),
-                time: formatTime(row.statusAt, lang),
-              })}
+              <TextWithPartners
+                text={t('event.invoicing.by', {
+                  name: row.statusBy ? partnerToken(row.statusBy) : '–',
+                  date: formatDate(row.statusAt, lang),
+                  time: formatTime(row.statusAt, lang),
+                })}
+              />
             </span>
           )}
         </div>

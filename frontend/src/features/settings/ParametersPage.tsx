@@ -1,13 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import type { Parameter } from '../../api/types';
 import { Button } from '../../components/Button';
+import { TextWithPartners } from '../../components/PartnerBadge';
+import { partnerToken } from '../../lib/partnerTokens';
 import { FieldList } from '../../components/FieldList';
 import { InlineMoney } from '../../components/inline';
 import { Notice } from '../../components/Notice';
 import { apiErrorMessage } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
 import { formatDateTime } from '../../lib/format';
-import { useReference } from '../../reference/useReference';
 import { parameterTexts, validateMoneyParameter } from './parameters';
 import { useParameters, useUpdateParameter } from './queries';
 
@@ -52,13 +53,8 @@ export function ParametersPage() {
 function ParameterItem({ parameter }: { parameter: Parameter }) {
   const { t, i18n } = useTranslation();
   const lang = useLang();
-  const { data: reference } = useReference();
   const update = useUpdateParameter();
   const { label, help } = parameterTexts(t, i18n, parameter.key);
-
-  const partner = parameter.updatedBy
-    ? (reference?.partners.find((p) => p.id === parameter.updatedBy)?.name ?? '–')
-    : null;
 
   return (
     <li className="parameter-item">
@@ -76,10 +72,12 @@ function ParameterItem({ parameter }: { parameter: Parameter }) {
       </FieldList>
       {parameter.updatedAt && (
         <p className="meta parameter-changed">
-          {t('settings.parameters.changed', {
-            time: formatDateTime(parameter.updatedAt, lang),
-            partner: partner ?? '–',
-          })}
+          <TextWithPartners
+            text={t('settings.parameters.changed', {
+              time: formatDateTime(parameter.updatedAt, lang),
+              partner: parameter.updatedBy ? partnerToken(parameter.updatedBy) : '–',
+            })}
+          />
         </p>
       )}
     </li>

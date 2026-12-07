@@ -8,6 +8,7 @@ import { purchaseOrdersApi } from '../../api/endpoints';
 import type { PurchaseOrder, PurchaseOrderLine } from '../../api/types';
 import { useIsAccountant } from '../../auth/SignedInContext';
 import { Button } from '../../components/Button';
+import { PartnerRef } from '../../components/PartnerBadge';
 import { Card } from '../../components/Card';
 import { DataTable, type DataTableColumn } from '../../components/DataTable';
 import { Dialog } from '../../components/Dialog';
@@ -19,7 +20,6 @@ import { apiErrorMessage, apiFieldErrors, costTypeLabel } from '../../i18n/label
 import { useLang } from '../../i18n/useLang';
 import { formatDate, formatMoney } from '../../lib/format';
 import { formatVatRate } from '../../lib/poAmounts';
-import { usePartner } from '../../reference/useReference';
 import { PurchaseOrderEventTable, PurchaseOrderStatusTag } from './poParts';
 import { poDateTime, poErrorMessage } from './poText';
 import { useApplyPurchaseOrder, usePurchaseOrder, usePurchaseOrderHistory } from './queries';
@@ -74,8 +74,6 @@ function PurchaseOrderView({ po }: { po: PurchaseOrder }) {
   const apply = useApplyPurchaseOrder();
   const [dialog, setDialog] = useState<DialogKind>(null);
   const accountant = useIsAccountant();
-  const paidBy = usePartner(po.paidBy);
-  const cancelledBy = usePartner(po.cancelledBy);
 
   const onError = (error: unknown) => {
     if (isApiError(error) && error.code === 'INVALID_STATUS_TRANSITION') apply(null);
@@ -146,7 +144,7 @@ function PurchaseOrderView({ po }: { po: PurchaseOrder }) {
               <div>
                 <dt>{t('purchaseOrders.page.paid')}</dt>
                 <dd>
-                  {poDateTime(t, po.paidAt, lang)} · {paidBy?.name ?? '–'}
+                  {poDateTime(t, po.paidAt, lang)} · <PartnerRef id={po.paidBy} />
                 </dd>
               </div>
             )}
@@ -155,7 +153,7 @@ function PurchaseOrderView({ po }: { po: PurchaseOrder }) {
                 <div>
                   <dt>{t('purchaseOrders.page.cancelled')}</dt>
                   <dd>
-                    {poDateTime(t, po.cancelledAt, lang)} · {cancelledBy?.name ?? '–'}
+                    {poDateTime(t, po.cancelledAt, lang)} · <PartnerRef id={po.cancelledBy} />
                   </dd>
                 </div>
                 <div>

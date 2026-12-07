@@ -16,6 +16,8 @@ import { OFFER_PAGE_SIZE, useUrlPaging, type Paging } from '../../components/pag
 import { InlineSelect } from '../../components/inline';
 import { Notice } from '../../components/Notice';
 import { PageHead } from '../../components/PageHead';
+import { PartnerBadgeOf } from '../../components/PartnerBadge';
+import { partnerById } from '../../components/partnerBadgeClass';
 import {
   apiErrorMessage,
   offerDispositionLabel,
@@ -55,7 +57,7 @@ const byCodeOrder =
   };
 
 function partnerName(partners: Partner[] | undefined, id: string): string {
-  return partners?.find((p) => p.id === id)?.name ?? '–';
+  return partnerById(partners, id)?.name ?? '–';
 }
 
 /**
@@ -401,7 +403,7 @@ function OfferTable(props: OfferTableProps) {
       sortValue: (o) => partnerName(partners, o.sellerId),
       filterValue: (o) => o.sellerId,
       filterLabel: (id) => partnerName(partners, id),
-      cell: (o) => partnerName(partners, o.sellerId),
+      cell: (o) => <PartnerBadgeOf partner={partnerById(partners, o.sellerId)} />,
     },
     {
       key: 'source',

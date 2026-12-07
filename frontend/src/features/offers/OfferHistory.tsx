@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import type { Id } from '../../api/types';
 import { Notice } from '../../components/Notice';
+import { PartnerBadgeOf, TextWithPartners } from '../../components/PartnerBadge';
+import { partnerById } from '../../components/partnerBadgeClass';
 import { apiErrorMessage, offerHistoryTypeLabel } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
 import { formatDateTime } from '../../lib/format';
@@ -26,11 +28,11 @@ export function OfferHistory({ offerId }: { offerId: Id }) {
     );
   }
   if (history.data.length === 0) return <p className="muted">{t('offerHistory.empty')}</p>;
-  const ctx = { partners: reference?.partners, clients };
+  const ctx = { partners: reference?.partners, clients, partnerBadges: true };
   return (
     <ol className="history-list offer-history" aria-label={t('offer.sections.history')}>
       {history.data.map((event) => {
-        const partner = reference?.partners.find((p) => p.id === event.partnerId)?.name ?? '–';
+        const partner = <PartnerBadgeOf partner={partnerById(reference?.partners, event.partnerId)} />;
         return (
           <li key={event.id} className="history-item">
             <div className="history-title">
@@ -41,7 +43,7 @@ export function OfferHistory({ offerId }: { offerId: Id }) {
             </div>
             {offerEventLines(t, lang, event, ctx).map((line, i) => (
               <p key={i} className="history-line">
-                {line}
+                <TextWithPartners text={line} />
               </p>
             ))}
             {event.type === 'CONVERTED' && event.details?.eventId && (

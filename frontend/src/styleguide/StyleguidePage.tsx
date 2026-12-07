@@ -26,6 +26,8 @@ import { Notice } from '../components/Notice';
 import { PageHead } from '../components/PageHead';
 import { SectionLabel } from '../components/SectionLabel';
 import { StatGrid, StatTile } from '../components/StatTile';
+import { PARTNER_COLORS } from '../api/enums';
+import { PartnerBadge } from '../components/PartnerBadge';
 import { StatusTag, type StatusTone } from '../components/StatusTag';
 import { setLanguage } from '../i18n';
 import { useLang } from '../i18n/useLang';
@@ -362,6 +364,27 @@ function Showcase({ theme }: { theme: Theme }) {
           </span>
         ))}
       </div>
+
+      <SectionLabel>Partner badges</SectionLabel>
+      <p className="muted small">
+        PartnerBadge: a partner's name as a value. Pastel fill + same-hue dark text from the partner's colour
+        (data, never from the name), 6 px radius, body font in normal case, tag height. Null colour = neutral
+        grey. Not in native selects / options, inputs or running sentences; an inline partner select is drawn
+        in the chosen partner's colours (partner-select).
+      </p>
+      <div className="sg-row">
+        {[...PARTNER_COLORS, null].map((color, i) => (
+          <span key={color ?? 'NONE'} className="sg-tag-demo">
+            <PartnerBadge color={color}>Partner {String.fromCharCode(65 + i)}</PartnerBadge>
+            <span className="meta">{color ?? 'null'}</span>
+          </span>
+        ))}
+      </div>
+      <p className="sg-row">
+        <PartnerBadge color="BLUE">Partner A</PartnerBadge>
+        <StatusTag tone="info">Tuleva</StatusTag>
+        <span className="meta">badge next to a status tag (same height, different shape and type)</span>
+      </p>
 
       <SectionLabel>Notices</SectionLabel>
       <Notice tone="info">Info notice (default).</Notice>

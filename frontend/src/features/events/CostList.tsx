@@ -16,6 +16,7 @@ import type {
   Warning,
 } from '../../api/types';
 import { Button, IconButton } from '../../components/Button';
+import { PersonName } from '../../components/PartnerBadge';
 import { Dialog } from '../../components/Dialog';
 import { InlineFieldFrame, InlineMoney, InlineSwitch, InlineText } from '../../components/inline';
 import { Notice } from '../../components/Notice';
@@ -178,6 +179,7 @@ function CostLineItem({ line, people, readOnly, columnCount, onResult }: LinePro
   // BR-118: on an open / paid purchase order the person, amounts, load-in and paid state are
   // locked (change the PO first); the description stays editable.
   const po = line.purchaseOrder;
+  const person = line.personId ? people?.find((p) => p.id === line.personId) : undefined;
   const lockedHint = po ? t('purchaseOrders.lockedHint', { number: po.number }) : undefined;
 
   // Remove is an action; the fields below save themselves (NFR-8).
@@ -241,7 +243,9 @@ function CostLineItem({ line, people, readOnly, columnCount, onResult }: LinePro
 
         <td className="cost-person" data-label={t('costs.person')} title={lockedHint}>
           {readOnly ? (
-            <span className="cost-person-name">{personName(people, line.personId) ?? t('costs.noPersonShort')}</span>
+            <span className="cost-person-name">
+              {person ? <PersonName person={person} /> : (personName(people, line.personId) ?? t('costs.noPersonShort'))}
+            </span>
           ) : (
             <InlinePersonSelect
               label={`${t('costs.person')}: ${label}`}

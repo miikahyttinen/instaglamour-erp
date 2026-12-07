@@ -12,6 +12,8 @@ import { StatusTag } from '../../components/StatusTag';
 import { useLang } from '../../i18n/useLang';
 import { formatDate, formatTime } from '../../lib/format';
 import { useReference } from '../../reference/useReference';
+import { PartnerBadgeOf } from '../../components/PartnerBadge';
+import { partnerById } from '../../components/partnerBadgeClass';
 import { poActorName, poDateTime, poErrorMessage, poEventText } from './poText';
 import { useApplyPurchaseOrder } from './queries';
 
@@ -144,7 +146,13 @@ export function PurchaseOrderEventTable({
       key: 'actor',
       phoneBare: true,
       label: t('purchaseOrders.log.actor'),
-      cell: (e) => poActorName(t, reference?.partners, e.partnerId),
+      // A partner as a badge; events through the freelancer link say "Freelancer" as text.
+      cell: (e) =>
+        e.partnerId === null ? (
+          poActorName(t, reference?.partners, e.partnerId)
+        ) : (
+          <PartnerBadgeOf partner={partnerById(reference?.partners, e.partnerId)} />
+        ),
     },
   ];
   return (

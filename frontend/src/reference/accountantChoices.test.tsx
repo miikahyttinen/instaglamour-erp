@@ -62,8 +62,8 @@ describe('partner helpers and roles', () => {
       roles: [],
       eventCount: 0,
     });
-    const p = person('P', { id: 'a', email: 'a@example.com', active: true, role: 'PARTNER' });
-    const acc = person('Acc', { id: 'acc', email: 'acc@example.com', active: true, role: 'ACCOUNTANT' });
+    const p = person('P', { id: 'a', email: 'a@example.com', active: true, role: 'PARTNER', color: null });
+    const acc = person('Acc', { id: 'acc', email: 'acc@example.com', active: true, role: 'ACCOUNTANT', color: null });
     expect(isPartner(p)).toBe(true);
     expect(isPartner(acc)).toBe(false);
     expect(isAccountantPerson(acc)).toBe(true);

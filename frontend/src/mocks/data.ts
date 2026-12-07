@@ -47,6 +47,8 @@ const SESSION_KEY = 'mock-session-partner-id';
 
 function initialPartners(): Partner[] {
   const year = new Date().getFullYear();
+  // Synthetic partners with distinct badge colours (api-contract "Partner colour badges");
+  // the accountant has none (neutral grey).
   return [
     {
       id: '00000000-0000-4000-8000-00000000000a',
@@ -57,6 +59,7 @@ function initialPartners(): Partner[] {
       selectedYear: year,
       active: true,
       role: 'PARTNER',
+      color: 'BLUE',
     },
     {
       id: '00000000-0000-4000-8000-00000000000b',
@@ -67,6 +70,7 @@ function initialPartners(): Partner[] {
       selectedYear: year,
       active: true,
       role: 'PARTNER',
+      color: 'GREEN',
     },
     {
       id: '00000000-0000-4000-8000-00000000000c',
@@ -77,6 +81,7 @@ function initialPartners(): Partner[] {
       selectedYear: year,
       active: true,
       role: 'PARTNER',
+      color: 'PINK',
     },
     // Synthetic accountant (api-contract "Accountant role"): signs in like a partner but only sees
     // Laskutus and Ostotilaukset; every other endpoint answers 403 (accountantGuard.ts).
@@ -89,6 +94,7 @@ function initialPartners(): Partner[] {
       selectedYear: year,
       active: true,
       role: 'ACCOUNTANT',
+      color: null,
     },
   ];
 }

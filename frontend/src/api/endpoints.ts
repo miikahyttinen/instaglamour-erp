@@ -52,6 +52,7 @@ import type {
   Partner,
   PeopleActiveFilter,
   PeoplePartnerFilter,
+  PersonPartnerPatch,
   PersonPartnerUpdate,
   Person,
   PersonCostLinesResponse,
@@ -206,6 +207,9 @@ export const peopleApi = {
   /** Makes / keeps the person an active partner with this Google email (UC-032). */
   setPartner: (id: Id, body: PersonPartnerUpdate) =>
     apiRequest<Person>(`/people/${id}/partner`, { method: 'PUT', body }),
+  /** Partner badge colour (api-contract "Partner colour badges"); any partner record, also inactive. */
+  patchPartner: (id: Id, body: PersonPartnerPatch) =>
+    apiRequest<Person>(`/people/${id}/partner`, { method: 'PATCH', body }),
   /** Removes partner status: sign-in stops and sessions are revoked (BR-111). */
   removePartner: (id: Id) => apiRequest<Person>(`/people/${id}/partner`, { method: 'DELETE' }),
   /** The person's public freelancer link `/f/<token>` (UC-034 A4). */

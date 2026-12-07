@@ -16,6 +16,7 @@ import { FieldList, FieldPair } from '../../components/FieldList';
 import { useLang } from '../../i18n/useLang';
 import { formatMoney } from '../../lib/format';
 import { partnerOptions } from '../../reference/partners';
+import { partnerById, partnerColorOf, partnerSelectClass } from '../../components/partnerBadgeClass';
 import { useReference } from '../../reference/useReference';
 import { InlineClientSelect } from '../clients/ClientSelect';
 import { NONE_LABEL, useLogisticsOptions, useTechnicalSetupOptions } from './eventOptions';
@@ -131,6 +132,7 @@ export function EventBasicFields({
         />
         <FieldPair>
           <InlineSelect
+            className={partnerSelectClass(partnerColorOf(partnerById(reference?.partners, event.sellerId)))}
             label={t('eventForm.seller')}
             value={event.sellerId}
             field="sellerId"
@@ -139,6 +141,7 @@ export function EventBasicFields({
             onSave={(sellerId) => savePartner({ sellerId })}
           />
           <InlineSelect
+            className={partnerSelectClass(partnerColorOf(partnerById(reference?.partners, event.producerId)))}
             label={t('eventForm.producer')}
             value={event.producerId}
             field="producerId"

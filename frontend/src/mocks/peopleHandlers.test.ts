@@ -28,6 +28,7 @@ describe('partner status mock (contract → Partner status, UC-032)', () => {
       email: 'partner.b@example.com',
       active: true,
       role: 'PARTNER',
+      color: 'GREEN',
     });
     expect(all.find((p) => p.name === 'Person 1')!.partner).toBeNull();
     expect((await peopleApi.list('true', 'true')).map((p) => p.name)).toEqual(['Partner A', 'Partner B', 'Partner C']);
@@ -75,7 +76,7 @@ describe('partner status mock (contract → Partner status, UC-032)', () => {
 
     // Re-activating keeps the same partner.
     const again = await peopleApi.setPartner(id, { email: 'person.1@example.com' });
-    expect(again.partner).toEqual({ id: newPartner.id, email: 'person.1@example.com', active: true, role: 'PARTNER' });
+    expect(again.partner).toEqual({ id: newPartner.id, email: 'person.1@example.com', active: true, role: 'PARTNER', color: null });
   });
 
   // LAST_PARTNER can't happen while the caller is an active partner other than the target; the
@@ -151,5 +152,43 @@ describe('people roles and event count mock (contract → People: roles and even
       expect((await apiError(peopleApi.list('all', undefined, code as never))).fields).toEqual({ role: 'INVALID_VALUE' });
     }
     expect(person('Person 2').roles).toEqual([]);
+  });
+});
+
+describe('partner colour mock (contract → Partner colour badges)', () => {
+  beforeEach(() => {
+    signInMock();
+  });
+
+  it('synthetic partners have distinct colours; reference, /me and Person.partner carry them', async () => {
+    const colors = db.partners.filter((p) => p.role === 'PARTNER').map((p) => p.color);
+    expect(new Set(colors).size).toBe(colors.length);
+    expect(colors.every((c) => c !== null)).toBe(true);
+    const ref = await referenceApi.get();
+    expect(ref.partners.find((p) => p.name === 'Partner A')!.color).toBe(byName('Partner A').color);
+    expect((await meApi.get()).color).toBe(byName('Partner A').color);
+    const people = await peopleApi.list('all');
+    expect(people.find((p) => p.name === 'Accountant A')!.partner!.color).toBeNull();
+  });
+
+  it('PATCH sets / clears the colour of any partner record (also inactive); no uniqueness', async () => {
+    const b = byName('Partner B');
+    const updated = await peopleApi.patchPartner(b.personId, { color: byName('Partner A').color });
+    expect(updated.partner!.color).toBe(byName('Partner A').color);
+    expect(b.color).toBe(byName('Partner A').color);
+    b.active = false;
+    expect((await peopleApi.patchPartner(b.personId, { color: null })).partner!.color).toBeNull();
+    expect((await referenceApi.get()).partners.find((p) => p.id === b.id)!.color).toBeNull();
+  });
+
+  it('PATCH: 400 color INVALID_VALUE / REQUIRED; 404 without a partner record; accountant 403', async () => {
+    const b = byName('Partner B');
+    const invalid = await apiError(peopleApi.patchPartner(b.personId, { color: 'BLACK' as never }));
+    expect([invalid.status, invalid.fields]).toEqual([400, { color: 'INVALID_VALUE' }]);
+    const missing = await apiError(peopleApi.patchPartner(b.personId, {} as never));
+    expect(missing.fields).toEqual({ color: 'REQUIRED' });
+    expect((await apiError(peopleApi.patchPartner(person('Person 1').id, { color: 'RED' }))).status).toBe(404);
+    signInMock('accountant@example.com');
+    expect((await apiError(peopleApi.patchPartner(b.personId, { color: 'RED' }))).status).toBe(403);
   });
 });

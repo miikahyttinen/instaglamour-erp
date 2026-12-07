@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Language } from '../../api/enums';
 import type { HourEntry, HourEntryUpdate, Id } from '../../api/types';
 import { Button, IconButton } from '../../components/Button';
+import { PartnerRef } from '../../components/PartnerBadge';
 import { DataTable, type DataTableColumn } from '../../components/DataTable';
 import { Dialog } from '../../components/Dialog';
 import { InlineDate, InlineHours, InlineText } from '../../components/inline';
@@ -128,7 +129,7 @@ export function HoursTable({ rows, caption, showPartner, ownPartnerId, empty, on
             label: t('hours.columns.partner'),
             className: 'hours-col-partner',
             ...sortable('partner'),
-            cell: (row: HourRow) => row.partnerName,
+            cell: (row: HourRow) => <PartnerRef id={row.entry.partnerId} fallback={row.partnerName || '–'} />,
           },
         ]
       : []),

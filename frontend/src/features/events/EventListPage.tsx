@@ -19,6 +19,8 @@ import {
 import { Notice } from '../../components/Notice';
 import { PageHead } from '../../components/PageHead';
 import { PageYearSelector } from '../../components/PageYearSelector';
+import { PartnerBadgeOf } from '../../components/PartnerBadge';
+import { partnerById } from '../../components/partnerBadgeClass';
 import { SectionLabel } from '../../components/SectionLabel';
 import { StatGrid, StatTile } from '../../components/StatTile';
 import { EVENT_PAGE_SIZE, useUrlPaging, type Paging } from '../../components/pagination';
@@ -48,7 +50,7 @@ const byCodeOrder =
   };
 
 function partnerName(partners: Partner[] | undefined, id: string): string {
-  return partners?.find((p) => p.id === id)?.name ?? '–';
+  return partnerById(partners, id)?.name ?? '–';
 }
 
 /**
@@ -308,7 +310,9 @@ function ProducerCountsTable({ counts, partners }: { counts: ProducerCounts; par
         <tbody>
           {counts.partners.map((row) => (
             <tr key={row.partnerId}>
-              <th scope="row">{partnerName(partners, row.partnerId)}</th>
+              <th scope="row">
+                <PartnerBadgeOf partner={partnerById(partners, row.partnerId)} />
+              </th>
               {QUARTERS.map((q) => (
                 <td key={q} className="num">
                   {cell(row.quarters[q])}
@@ -477,7 +481,7 @@ function EventTable({ events, partners, lang, tableState, paging }: EventTablePr
       sortValue: (g) => partnerName(partners, g.sellerId),
       filterValue: (g) => g.sellerId,
       filterLabel: (id) => partnerName(partners, id),
-      cell: (g) => partnerName(partners, g.sellerId),
+      cell: (g) => <PartnerBadgeOf partner={partnerById(partners, g.sellerId)} />,
     },
     {
       key: 'producer',
@@ -487,7 +491,7 @@ function EventTable({ events, partners, lang, tableState, paging }: EventTablePr
       sortValue: (g) => partnerName(partners, g.producerId),
       filterValue: (g) => g.producerId,
       filterLabel: (id) => partnerName(partners, id),
-      cell: (g) => partnerName(partners, g.producerId),
+      cell: (g) => <PartnerBadgeOf partner={partnerById(partners, g.producerId)} />,
     },
     {
       key: 'total',

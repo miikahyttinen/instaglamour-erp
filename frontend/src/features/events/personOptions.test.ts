@@ -13,7 +13,7 @@ const make = (name: string, roles: MusicianRole[], extra: Partial<Person> = {}):
   eventCount: 0,
   ...extra,
 });
-const partnerA = make('Partner A', ['VOC'], { partner: { id: 'pa', email: 'a@example.com', active: true, role: 'PARTNER' } });
+const partnerA = make('Partner A', ['VOC'], { partner: { id: 'pa', email: 'a@example.com', active: true, role: 'PARTNER', color: null } });
 const person1 = make('Person 1', ['GUITAR', 'BASS']);
 const person2 = make('Person 2', ['DRUMS']);
 const person3 = make('Person 3', []);
