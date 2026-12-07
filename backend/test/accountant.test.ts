@@ -73,6 +73,7 @@ describe('role in Partner and Person DTOs', () => {
       email: ACCOUNTANT_EMAIL,
       active: true,
       role: 'ACCOUNTANT',
+      color: null,
     });
     expect(people.find((p) => p.name === 'Partner A').partner.role).toBe('PARTNER');
   });
@@ -89,7 +90,7 @@ describe('PUT /api/people/{id}/partner with role', () => {
   it('grants an accountant (who can sign in) and defaults to PARTNER', async () => {
     const res = await putPartner(s.world.p1.id, { email: 'person.one@example.com', role: 'ACCOUNTANT' });
     expect(res.statusCode).toBe(200);
-    expect(res.json().partner).toEqual({ id: expect.any(String), email: 'person.one@example.com', active: true, role: 'ACCOUNTANT' });
+    expect(res.json().partner).toEqual({ id: expect.any(String), email: 'person.one@example.com', active: true, role: 'ACCOUNTANT', color: null });
     const cookie = await login(s.app, 'person.one@example.com');
     expect((await call({ ...s, cookie }, 'GET', '/api/me')).json().role).toBe('ACCOUNTANT');
 
@@ -113,7 +114,7 @@ describe('PUT /api/people/{id}/partner with role', () => {
 
     const res = await putPartner(s.world.b.personId, { email: 'partner.b@example.com', role: 'ACCOUNTANT' });
     expect(res.statusCode).toBe(200);
-    expect(res.json().partner).toEqual({ id: s.world.b.id, email: 'partner.b@example.com', active: true, role: 'ACCOUNTANT' });
+    expect(res.json().partner).toEqual({ id: s.world.b.id, email: 'partner.b@example.com', active: true, role: 'ACCOUNTANT', color: null });
     expectForbidden(await call(b, 'GET', '/api/events?year=2026'));
     expect((await call(b, 'GET', '/api/me')).json().role).toBe('ACCOUNTANT');
 
@@ -125,7 +126,7 @@ describe('PUT /api/people/{id}/partner with role', () => {
   it('re-granting a removed partner sets the given role', async () => {
     await call(s, 'DELETE', `/api/people/${s.world.c.personId}/partner`);
     const res = await putPartner(s.world.c.personId, { email: 'partner.c@example.com', role: 'ACCOUNTANT' });
-    expect(res.json().partner).toEqual({ id: s.world.c.id, email: 'partner.c@example.com', active: true, role: 'ACCOUNTANT' });
+    expect(res.json().partner).toEqual({ id: s.world.c.id, email: 'partner.c@example.com', active: true, role: 'ACCOUNTANT', color: null });
   });
 
   it('changing your own role → 409 CANNOT_REMOVE_SELF; the same role is a no-op', async () => {
@@ -175,7 +176,7 @@ describe('PUT /api/people/{id}/partner with role', () => {
     });
     const res = await call(s, 'DELETE', `/api/people/${accountant.personId}/partner`);
     expect(res.statusCode).toBe(200);
-    expect(res.json().partner).toEqual({ id: accountant.id, email: ACCOUNTANT_EMAIL, active: false, role: 'ACCOUNTANT' });
+    expect(res.json().partner).toEqual({ id: accountant.id, email: ACCOUNTANT_EMAIL, active: false, role: 'ACCOUNTANT', color: null });
     expect((await call(acc, 'GET', '/api/me')).statusCode).toBe(401);
   });
 });

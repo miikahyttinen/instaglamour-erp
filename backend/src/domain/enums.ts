@@ -9,6 +9,7 @@ import type {
   Logistics,
   OfferDisposition,
   OfferSource,
+  PartnerColor,
   PartnerRole,
   TechnicalSetup,
 } from '../generated/prisma/enums.js';
@@ -20,6 +21,22 @@ import type {
  */
 export const PARTNER_ROLES = ['PARTNER', 'ACCOUNTANT'] as const satisfies readonly PartnerRole[];
 export type PartnerRoleCode = (typeof PARTNER_ROLES)[number];
+
+/**
+ * Partner badge colours (api-contract "Partner colour badges", 2026-12-07; TASK-065). Per-partner
+ * data set in the app or the seed, never mapped from names in code (BR-090).
+ */
+export const PARTNER_COLORS = [
+  'RED',
+  'ORANGE',
+  'YELLOW',
+  'GREEN',
+  'BLUE',
+  'PURPLE',
+  'PINK',
+  'TEAL',
+] as const satisfies readonly PartnerColor[];
+export type PartnerColorCode = (typeof PARTNER_COLORS)[number];
 
 /**
  * Roles a person can have (TASK-027; api-contract "Piano merged into Keys; custom role is not a person

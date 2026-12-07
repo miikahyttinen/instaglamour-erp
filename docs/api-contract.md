@@ -763,12 +763,14 @@ Every partner name in the UI is shown as a **coloured badge**. The colour is per
 **Data / API**
 - `Partner` gains `color`: `PartnerColor | null`, `PartnerColor` = `RED` \| `ORANGE` \| `YELLOW` \| `GREEN` \| `BLUE` \| `PURPLE` \| `PINK` \| `TEAL`. Migration adds a nullable column (existing rows null). Included in the `Partner` DTO (`/api/me`, `/api/reference.partners`) and `Person.partner`.
 - **`PATCH /api/people/{id}/partner`** `{ color: PartnerColor | null }` → 200 `Person`. Unknown value → 400 `color: INVALID_VALUE`; person without a partner record → 404. Works for any role and for inactive partners. Not allowed for accountants (falls under the accountant 403 rule). Two partners may share a colour (no uniqueness).
+- Missing `color` key → 400 `color: REQUIRED`. Unknown/malformed person id → 404. A local seed with colours overwrites colours picked in the app on every re-run (TASK-065).
 - Seed/import: optional `color` per partner; applied on create **and** on re-run when given (so a local seed can set colours for existing partners). `seed.example.json` gives the synthetic partners different colours.
 
 **UI**
 - `PartnerBadge`: the partner's name in a box with **6 px radius** (deliberately rounder than the 2 px status tags), **pastel** fill from the partner's colour, dark readable text in the same hue, normal case in the body font (not mono uppercase like status tags), compact (tag height). `null` colour → neutral pastel grey. Light and dark theme both readable (WCAG AA text contrast).
 - Used **everywhere a partner's name is displayed as a value**: event list & page (seller, producer), offers (seller), tasks (owner), hours (partner rows, totals), producer counts table rows, My gigs, people list & person page, purchase orders (paid/cancelled by, history), histories/logs (actor), client page lists, invoicing, filters' active-chip displays. **Not** inside native `<select>`/`<option>` or text inputs, and not inside running sentences of notices/errors.
 - Person page partner section: a colour picker (8 swatches + "none") that saves via the PATCH; shows the badge preview.
+- **Hard-coded colours (owner decision 2026-12-07, explicit exception to BR-090):** the frontend has one committed constant mapping partner **first names** (first word of the person's name, case-insensitive) to colours. It **wins** over the stored `color`; stored `color` is used for partners not in the map; otherwise grey. The person page picker stays but shows a note when the colour is fixed in code. The map is the only place real names may appear in the repo.
 
 ## Change log
 - 2026-12-07 – Partner colour badges: Partner.color, PATCH /api/people/{id}/partner (PM)

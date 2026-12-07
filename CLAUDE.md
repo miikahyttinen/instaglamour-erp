@@ -20,6 +20,7 @@ spreadsheet. Specs: `docs/` (start with `docs/README.md` and `docs/use-cases/REA
 - Business values come from the local seed (`seed.local.*`) and `.env`, both gitignored.
   Never hard-code them.
 - Tests and `seed.example.*` use synthetic data only ("Partner A", "Person 1", "Venue X").
+- **Owner-approved exception (2026-12-07):** the partner first-name → badge colour map in the frontend (see contract "Partner colour badges") may contain the real partner first names. Nothing else.
 - Never commit spreadsheets, uploads, `.env` or local seed files. Check `git diff --cached`
   before every commit.
 

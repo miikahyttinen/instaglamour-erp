@@ -1,7 +1,7 @@
 # TASK-065: Partner.color + PATCH /api/people/{id}/partner
 
 - **owner:** backend
-- **status:** todo
+- **status:** done
 - **spec:** docs/api-contract.md "Partner colour badges (owner request 2026-12-07)"
 - **depends on:** none
 

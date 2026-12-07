@@ -1,7 +1,7 @@
 /** Database rows → contract JSON shapes (docs/api-contract.md "Shared objects"). */
 import { currentYear } from './domain/dates.js';
 import { normalizeRoles, type PersonRole } from './domain/enums.js';
-import type { Partner, PartnerRole, Person } from './generated/prisma/client.js';
+import type { Partner, PartnerColor, PartnerRole, Person } from './generated/prisma/client.js';
 
 export interface PartnerDto {
   id: string;
@@ -13,6 +13,8 @@ export interface PartnerDto {
   active: boolean;
   /** TASK-064: PARTNER or ACCOUNTANT. */
   role: PartnerRole;
+  /** TASK-065: badge colour, null = none. */
+  color: PartnerColor | null;
 }
 
 export function toPartnerDto(partner: Partner & { person: Person }, now = new Date()): PartnerDto {
@@ -25,10 +27,11 @@ export function toPartnerDto(partner: Partner & { person: Person }, now = new Da
     selectedYear: partner.selectedYear ?? currentYear(now),
     active: partner.active,
     role: partner.role,
+    color: partner.color,
   };
 }
 
-type PersonPartner = { id: string; email: string; active: boolean; role: PartnerRole };
+type PersonPartner = { id: string; email: string; active: boolean; role: PartnerRole; color: PartnerColor | null };
 
 export interface PersonDto {
   id: string;
@@ -43,7 +46,7 @@ export interface PersonDto {
 }
 
 /** Prisma `include` that loads what `toPersonDto` needs (plus `eventCount`, see src/people/store.ts). */
-export const personInclude = { partner: { select: { id: true, email: true, active: true, role: true } } } as const;
+export const personInclude = { partner: { select: { id: true, email: true, active: true, role: true, color: true } } } as const;
 
 export type PersonWithPartner = Person & { partner: PersonPartner | null };
 
@@ -53,7 +56,7 @@ export function toPersonDto(person: PersonWithPartner, eventCount: number): Pers
     id: person.id,
     name: person.name,
     active: person.active,
-    partner: partner ? { id: partner.id, email: partner.email, active: partner.active, role: partner.role } : null,
+    partner: partner ? { id: partner.id, email: partner.email, active: partner.active, role: partner.role, color: partner.color } : null,
     roles: normalizeRoles(person.roles),
     eventCount,
   };

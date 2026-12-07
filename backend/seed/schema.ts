@@ -19,6 +19,7 @@ import {
   isMusicianRole,
   LANGUAGES,
   LEGACY_FEE_SETTING_KEYS,
+  PARTNER_COLORS,
   PARTNER_ROLES,
   LEGACY_OFFER_SETTING_KEYS,
   PERFORMER_VAT_RATES_SETTING_KEY,
@@ -209,6 +210,8 @@ export const seedSchema = z.strictObject({
         roles: personRoles,
         /** TASK-064: PARTNER (default) or ACCOUNTANT; set only when the partner is created. */
         role: z.enum(PARTNER_ROLES).default('PARTNER'),
+        /** TASK-065: optional badge colour; applied on create and on every re-run when given. */
+        color: z.enum(PARTNER_COLORS).optional(),
       }),
     )
     .min(1),

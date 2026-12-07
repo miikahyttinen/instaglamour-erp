@@ -34,6 +34,7 @@ describe('GET /api/me', () => {
       selectedYear: currentYear(),
       active: true,
       role: 'PARTNER',
+      color: null,
     });
   });
 });

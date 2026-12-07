@@ -10,7 +10,7 @@ import { isUuid, yearDateRange } from '../events/store.js';
 import { currentSessionTokenHash } from '../auth/session.js';
 import { isAllowedEmail } from '../auth/allowedEmail.js';
 import { ACTIVE_PARTNER_WHERE, grantPartner, normalizeEmail, revokePartner } from '../partners/store.js';
-import { PARTNER_ROLES, PERSON_ROLES, isPersonRole, normalizeRoles, type PersonRole } from '../domain/enums.js';
+import { PARTNER_COLORS, PARTNER_ROLES, PERSON_ROLES, isPersonRole, normalizeRoles, type PersonRole } from '../domain/enums.js';
 import { toPersonDtoWithCount, toPersonDtos } from '../people/store.js';
 import { personInclude } from '../serializers.js';
 
@@ -45,6 +45,12 @@ const partnerBody = z.object({
   email: requiredText(),
   /** TASK-064: default PARTNER; the same call changes an existing one's role. */
   role: z.enum(PARTNER_ROLES, { message: 'INVALID_VALUE' }).default('PARTNER'),
+});
+/** TASK-065: `color` is required (null clears it); any other value → INVALID_VALUE. */
+const partnerColorBody = z.object({
+  color: z
+    .enum(PARTNER_COLORS, { error: (issue) => (issue.input === undefined ? 'REQUIRED' : 'INVALID_VALUE') })
+    .nullable(),
 });
 
 type PersonWarning = { code: 'DUPLICATE_NAME' };
@@ -123,6 +129,21 @@ export function peopleRoutes(app: FastifyInstance, deps: AppDeps): void {
       keepTokenHash: currentSessionTokenHash(request),
     });
     return toPersonDtoWithCount(db, await requirePerson(request.params.id));
+  });
+
+  /**
+   * TASK-065: set / clear the badge colour of the person's sign-in user. Any role, active or not; only
+   * `color` is written (email, role, active and sessions untouched). Accountants get 403 from the
+   * accountant guard (not allowlisted). Order: validation (400) → existence (404).
+   */
+  app.patch<IdParams>('/api/people/:id/partner', async (request) => {
+    request.requirePartner();
+    const { color } = parseInput(partnerColorBody, request.body);
+    const person = await requirePerson(request.params.id);
+    if (!person.partner) throw notFound('Person is not a partner');
+    if (person.partner.color === color) return toPersonDtoWithCount(db, person);
+    await db.partner.update({ where: { id: person.partner.id }, data: { color } });
+    return toPersonDtoWithCount(db, await requirePerson(person.id));
   });
 
   /** UC-032 A2 / BR-111, BR-112: deactivate the partner and revoke all its sessions. */
