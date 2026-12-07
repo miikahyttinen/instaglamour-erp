@@ -1,7 +1,7 @@
 # TASK-208: My gigs "Tarjoukset" table scrolls sideways at 600 px
 
 - **owner:** ui
-- **status:** todo
+- **status:** done
 - **spec:** docs/design.md "Responsive, no horizontal scroll" / "Every table" rules; contract "My gigs" offers section (2026-11-09)
 - **depends on:** none
 
