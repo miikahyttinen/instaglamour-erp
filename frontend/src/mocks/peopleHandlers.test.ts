@@ -154,3 +154,41 @@ describe('people roles and event count mock (contract → People: roles and even
     expect(person('Person 2').roles).toEqual([]);
   });
 });
+
+describe('partner colour mock (contract → Partner colour badges)', () => {
+  beforeEach(() => {
+    signInMock();
+  });
+
+  it('synthetic partners have distinct colours; reference, /me and Person.partner carry them', async () => {
+    const colors = db.partners.filter((p) => p.role === 'PARTNER').map((p) => p.color);
+    expect(new Set(colors).size).toBe(colors.length);
+    expect(colors.every((c) => c !== null)).toBe(true);
+    const ref = await referenceApi.get();
+    expect(ref.partners.find((p) => p.name === 'Partner A')!.color).toBe(byName('Partner A').color);
+    expect((await meApi.get()).color).toBe(byName('Partner A').color);
+    const people = await peopleApi.list('all');
+    expect(people.find((p) => p.name === 'Accountant A')!.partner!.color).toBeNull();
+  });
+
+  it('PATCH sets / clears the colour of any partner record (also inactive); no uniqueness', async () => {
+    const b = byName('Partner B');
+    const updated = await peopleApi.patchPartner(b.personId, { color: byName('Partner A').color });
+    expect(updated.partner!.color).toBe(byName('Partner A').color);
+    expect(b.color).toBe(byName('Partner A').color);
+    b.active = false;
+    expect((await peopleApi.patchPartner(b.personId, { color: null })).partner!.color).toBeNull();
+    expect((await referenceApi.get()).partners.find((p) => p.id === b.id)!.color).toBeNull();
+  });
+
+  it('PATCH: 400 color INVALID_VALUE / REQUIRED; 404 without a partner record; accountant 403', async () => {
+    const b = byName('Partner B');
+    const invalid = await apiError(peopleApi.patchPartner(b.personId, { color: 'BLACK' as never }));
+    expect([invalid.status, invalid.fields]).toEqual([400, { color: 'INVALID_VALUE' }]);
+    const missing = await apiError(peopleApi.patchPartner(b.personId, {} as never));
+    expect(missing.fields).toEqual({ color: 'REQUIRED' });
+    expect((await apiError(peopleApi.patchPartner(person('Person 1').id, { color: 'RED' }))).status).toBe(404);
+    signInMock('accountant@example.com');
+    expect((await apiError(peopleApi.patchPartner(b.personId, { color: 'RED' }))).status).toBe(403);
+  });
+});

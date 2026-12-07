@@ -28,6 +28,7 @@ describe('/styleguide (dev only)', { timeout: 15_000 }, () => {
         'Form controls (Field + native inputs)',
         'Inline editing (save on blur)',
         'Status tags',
+        'Partner badges',
         'Notices',
         'Stat tiles + mini bars (StatGrid / StatTile)',
         'Data table (DataTable; phone < 600 px = compact rows)',
@@ -50,6 +51,10 @@ describe('/styleguide (dev only)', { timeout: 15_000 }, () => {
       expect(p.getByRole('switch', { name: 'InlineSwitch · joins load-in' })).toBeInTheDocument();
       expect(p.getByRole('group', { name: 'InlineCheckboxGroup · setup' })).toBeInTheDocument();
       expect(p.getByRole('table', { name: 'Inline demo rows' })).toBeInTheDocument();
+      // Partner badges: the eight colours + null (neutral grey).
+      expect([...panel.querySelectorAll<HTMLElement>('.sg-tag-demo .partner-badge')].map((b) => b.dataset.partnerColor)).toEqual([
+        'RED', 'ORANGE', 'YELLOW', 'GREEN', 'BLUE', 'PURPLE', 'PINK', 'TEAL', 'NONE',
+      ]);
       // Sidebar demos: expanded + collapsed + interactive rail.
       expect(p.getAllByRole('navigation', { name: 'Päävalikko' })).toHaveLength(3);
       expect(panel.querySelectorAll('.sg-shell.is-collapsed')).toHaveLength(1);
