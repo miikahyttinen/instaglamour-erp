@@ -96,6 +96,30 @@ test('Keikat: change the producer in the list → one PATCH, Tuottajat row updat
   await page.reload();
   await expect(row.getByRole('combobox', { name: /^Tuottaja: / }).locator('option:checked')).toHaveText(other.name);
 
+  // TASK-209 (api-contract "Compact partner badges and selects"): the selects are compact — badge
+  // height, the same fixed width (badge width + chevron), full name as tooltip — and the row is
+  // back to the normal row height.
+  await page.setViewportSize({ width: 1920, height: 900 });
+  const sizes = await row.getByRole('combobox').evaluateAll((els) =>
+    els.map((el) => {
+      const r = el.getBoundingClientRect();
+      const badge = document.querySelector('.event-producer-counts .partner-badge')!.getBoundingClientRect();
+      const field = el.closest('.inline-field')!.getBoundingClientRect();
+      return { w: r.width, h: r.height, badgeW: badge.width, title: el.getAttribute('title'), fieldH: field.height };
+    }),
+  );
+  expect(sizes).toHaveLength(2);
+  for (const size of sizes) {
+    expect(size.h, 'select height').toBeGreaterThanOrEqual(22);
+    expect(size.h, 'select height').toBeLessThanOrEqual(24);
+    expect(size.w, 'select width = the other select').toBeCloseTo(sizes[0]!.w, 0);
+    expect(size.w - size.badgeW, 'select width = badge width + a small chevron').toBeGreaterThan(8);
+    expect(size.w - size.badgeW, 'select width = badge width + a small chevron').toBeLessThanOrEqual(24);
+    // The field is no taller than the select: the select no longer sets the row height.
+    expect(size.fieldH, 'select field height').toBeLessThanOrEqual(24);
+  }
+  expect(sizes.map((s) => s.title)).toEqual([me.name, other.name]);
+
   for (const width of [600, 900, 1100, 1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     await expectNoHorizontalScroll(page, `Keikat ${width} px`);
