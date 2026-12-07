@@ -37,7 +37,7 @@ describe('PUT /api/people/{id}/partner — grant', () => {
       id: s.world.p1.id,
       name: 'Person 1',
       active: true,
-      partner: { id: expect.any(String), email: 'person.one@example.com', active: true, role: 'PARTNER' },
+      partner: { id: expect.any(String), email: 'person.one@example.com', active: true, role: 'PARTNER', color: null },
       roles: [],
       eventCount: 0,
     });
@@ -141,7 +141,7 @@ describe('PUT /api/people/{id}/partner — grant', () => {
     const before = await testDb().partner.findUniqueOrThrow({ where: { id: s.world.b.id } });
     const res = await put(s.world.b.personId, { email: 'Partner.B@example.com' });
     expect(res.statusCode).toBe(200);
-    expect(res.json().partner).toEqual({ id: s.world.b.id, email: 'partner.b@example.com', active: true, role: 'PARTNER' });
+    expect(res.json().partner).toEqual({ id: s.world.b.id, email: 'partner.b@example.com', active: true, role: 'PARTNER', color: null });
     const after = await testDb().partner.findUniqueOrThrow({ where: { id: s.world.b.id } });
     expect(after.updatedAt).toEqual(before.updatedAt);
     expect((await me(bCookie)).statusCode).toBe(200);
@@ -151,7 +151,7 @@ describe('PUT /api/people/{id}/partner — grant', () => {
     const bCookie = await login(s.app, 'partner.b@example.com');
     const res = await put(s.world.b.personId, { email: 'partner.b2@example.com' });
     expect(res.statusCode).toBe(200);
-    expect(res.json().partner).toEqual({ id: s.world.b.id, email: 'partner.b2@example.com', active: true, role: 'PARTNER' });
+    expect(res.json().partner).toEqual({ id: s.world.b.id, email: 'partner.b2@example.com', active: true, role: 'PARTNER', color: null });
     expect((await me(bCookie)).statusCode).toBe(401);
     const old = await s.app.inject({ method: 'POST', url: '/api/auth/dev-login', payload: { email: 'partner.b@example.com' } });
     expect(old.statusCode).toBe(403);
@@ -184,7 +184,7 @@ describe('DELETE /api/people/{id}/partner — revoke', () => {
       id: s.world.b.personId,
       name: 'Partner B',
       active: true,
-      partner: { id: s.world.b.id, email: 'partner.b@example.com', active: false, role: 'PARTNER' },
+      partner: { id: s.world.b.id, email: 'partner.b@example.com', active: false, role: 'PARTNER', color: null },
       roles: [],
       eventCount: 0,
     });
@@ -316,7 +316,7 @@ describe('re-grant a removed partner', () => {
 
     const res = await put(s.world.b.personId, { email: 'partner.b.new@example.com' });
     expect(res.statusCode).toBe(200);
-    expect(res.json().partner).toEqual({ id: s.world.b.id, email: 'partner.b.new@example.com', active: true, role: 'PARTNER' });
+    expect(res.json().partner).toEqual({ id: s.world.b.id, email: 'partner.b.new@example.com', active: true, role: 'PARTNER', color: null });
     const row = await testDb().partner.findUniqueOrThrow({ where: { id: s.world.b.id } });
     expect(row).toMatchObject({ active: true, grantedById: s.world.a.id, revokedById: null, revokedAt: null });
     expect(await testDb().partner.count({ where: { personId: s.world.b.personId } })).toBe(1);
@@ -331,7 +331,7 @@ describe('re-grant a removed partner', () => {
     await del(s.world.b.personId);
     const res = await put(s.world.b.personId, { email: 'partner.b@example.com' });
     expect(res.statusCode).toBe(200);
-    expect(res.json().partner).toEqual({ id: s.world.b.id, email: 'partner.b@example.com', active: true, role: 'PARTNER' });
+    expect(res.json().partner).toEqual({ id: s.world.b.id, email: 'partner.b@example.com', active: true, role: 'PARTNER', color: null });
   });
 });
 
@@ -353,6 +353,7 @@ describe('people list and reference', () => {
       email: 'partner.c@example.com',
       active: false,
       role: 'PARTNER',
+      color: null,
     });
     expect(people.find((p) => p.name === 'Person 2')?.partner).toBeNull();
 

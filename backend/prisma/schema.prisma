@@ -29,6 +29,19 @@ enum PartnerRole {
   ACCOUNTANT
 }
 
+/// Badge colour of a partner (api-contract "Partner colour badges", 2026-12-07). Per-partner data,
+/// never derived from names in code (BR-090). Not unique: two partners may share a colour.
+enum PartnerColor {
+  RED
+  ORANGE
+  YELLOW
+  GREEN
+  BLUE
+  PURPLE
+  PINK
+  TEAL
+}
+
 enum EventStatus {
   SOLD
   CANCELLED
@@ -206,6 +219,8 @@ model Partner {
   active       Boolean     @default(true)
   /// TASK-064: PARTNER (default) or ACCOUNTANT (allowlisted endpoints only, never a partner in business logic).
   role         PartnerRole @default(PARTNER)
+  /// TASK-065: badge colour; null = none (UI shows neutral grey).
+  color        PartnerColor?
   grantedById  String?     @map("granted_by") @db.Uuid
   grantedAt    DateTime?   @map("granted_at")
   revokedById  String?     @map("revoked_by") @db.Uuid
