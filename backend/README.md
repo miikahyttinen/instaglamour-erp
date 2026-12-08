@@ -246,6 +246,13 @@ like any unknown key (no error, nothing stored or changed, no history entry). Th
 is **kept with its data** (no migration): only seed/import still writes it (`offers[].lineup` stays
 valid in seed files), and the API never reads or exposes it.
 
+## Hot days (TASK-069, 2026-12-08)
+`GET /api/hot-days?from&to` (routes/hotDays.ts, offers/hotDays.ts): dates in the inclusive range with at
+least `HOT_DAY_MIN_OFFERS` (3) non-deleted offers of any status, ascending, as `[{ date, offerCount }]`.
+One grouped query (`GROUP BY event_date HAVING count >= 3`, uses the `offer(event_date)` index); gigs do
+not count. Validation: `from`/`to` missing or empty → `REQUIRED`, not a real `YYYY-MM-DD` → `INVALID_VALUE`;
+`from > to` or `to - from > 400` days → `to: INVALID_VALUE`. Not on the accountant allowlist (403).
+
 ## Invoice rows (TASK-046, Invoicing v3 TASK-049)
 
 Replace the TASK-045 event invoice status and prepayment (and, before that, the TASK-044 ready flag).

@@ -1,7 +1,7 @@
 # TASK-069: GET /api/hot-days
 
 - **owner:** backend
-- **status:** todo
+- **status:** done
 - **spec:** docs/api-contract.md "Hot days (owner request 2026-12-08)"
 - **depends on:** none
 
