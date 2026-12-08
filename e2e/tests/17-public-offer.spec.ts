@@ -11,7 +11,7 @@ import { createClientViaApi, createOfferViaApi, fiDateWithWeekday, offerList, of
 // A distinctive synthetic price (multiple of 10000 cents) so any leak is easy to spot.
 const PRICE_CENTS = 4560000;
 const PRICE_FORMS = ['4560000', '45600', '45 600', '45 600', '45 600', '45,600', '45.600'];
-const PUBLIC_KEYS = ['eventName', 'clientName', 'eventDate', 'venue', 'city', 'lineup', 'includesText', 'spotifyUrl', 'references', 'seller'];
+const PUBLIC_KEYS = ['eventName', 'clientName', 'eventDate', 'venue', 'city', 'includesText', 'spotifyUrl', 'references', 'seller'];
 
 interface Anonymous {
   context: BrowserContext;
@@ -89,7 +89,6 @@ test('public link without a session: only that offer, no price or internal field
     eventDate: `${year}-06-12`,
     venue: 'Venue Q',
     city: 'City Q',
-    lineup: ['Vocals', 'Guitar', 'Drums'],
     priceCents: PRICE_CENTS,
     source: 'INSTAGRAM',
     eventType: 'CORPORATE',
@@ -107,15 +106,16 @@ test('public link without a session: only that offer, no price or internal field
   await p.goto(offer.sharePath);
   const res = await publicRes;
 
-  // The offer: event, client, date with weekday, venue, lineup, includes, references, seller.
+  // The offer: event, client, date with weekday, venue, includes, references, seller. No lineup
+  // (owner 2026-12-08): it is chosen only when the offer becomes a gig.
   const article = p.getByRole('article', { name: offer.eventName });
   await expect(article).toBeVisible();
   await expect(p.getByRole('heading', { level: 1, name: offer.eventName })).toBeVisible();
   await expect(article).toContainText(client.name);
   await expect(article).toContainText(fiDateWithWeekday(`${year}-06-12`));
   await expect(article).toContainText('Venue Q, City Q');
-  const lineup = article.getByRole('region', { name: 'Kokoonpano' });
-  for (const item of ['Vocals', 'Guitar', 'Drums']) await expect(lineup).toContainText(item);
+  await expect(article.getByRole('region', { name: 'Kokoonpano' })).toHaveCount(0);
+  await expect(article).not.toContainText('Kokoonpano');
   await expect(article.getByRole('region', { name: 'Tarjoukseen sisältyy' })).toContainText('Placeholder: what is included in the offer.');
   // References: only presence when showReferences is on (contents / shape are being redesigned).
   await expect(article.getByRole('region', { name: 'Referenssit' })).toBeVisible();
@@ -186,13 +186,14 @@ test('public link without a session: only that offer, no price or internal field
   await expect(languages.getByRole('button', { name: 'Suomi' })).toHaveAttribute('aria-pressed', 'true');
   await languages.getByRole('button', { name: 'English' }).click();
   await expect(p.getByRole('group', { name: 'Language' }).getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(article.getByRole('region', { name: 'Lineup' })).toBeVisible();
+  await expect(article.getByRole('region', { name: "What's included" })).toBeVisible();
+  await expect(article.getByRole('region', { name: 'Lineup' })).toHaveCount(0);
   await expect(article.getByRole('region', { name: 'References' })).toBeVisible();
   await expect(article.getByRole('region', { name: 'Contact' })).toBeVisible();
   await expect(article.getByRole('link', { name: 'Listen to the setlist on Spotify (opens in a new tab)' })).toBeVisible();
   await expectNoPrice(anon, 'EN');
   await p.getByRole('group', { name: 'Language' }).getByRole('button', { name: 'Suomi' }).click();
-  await expect(article.getByRole('region', { name: 'Kokoonpano' })).toBeVisible();
+  await expect(article.getByRole('region', { name: 'Tarjoukseen sisältyy' })).toBeVisible();
   expect(apiCalls(anon), 'switching the language sends nothing').toHaveLength(calls.length);
 
   // The anonymous context can't reach any other data.

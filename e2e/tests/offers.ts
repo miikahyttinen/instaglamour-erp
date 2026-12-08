@@ -44,7 +44,6 @@ export interface OfferSummary {
 }
 
 export interface OfferDetail extends OfferSummary {
-  lineup: string[];
   includesText: string | null;
   showReferences: boolean;
   sharePath: string;
@@ -110,7 +109,6 @@ export async function createOfferViaApi(
     eventDate: string;
     venue: string;
     city?: string | null;
-    lineup?: string[];
     priceCents?: number | null;
     sellerId?: string;
     source?: OfferSource | null;
