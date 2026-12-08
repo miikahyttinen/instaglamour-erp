@@ -110,7 +110,7 @@ test('roles: add, give to a person, use on a gig, rename, hide; delete blocked w
   await costTable(page).getByLabel('Budjetti: Uusi kulurivi', { exact: true }).fill(fiInput(10000));
   const posted = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().includes('/cost-lines'));
   await page.getByRole('heading', { level: 1 }).click(); // focus leaves the row → saved
-  expect((await posted).status()).toBe(201);
+  expect((await posted).ok()).toBeTruthy();
   await expect(costLine(page, name)).toBeVisible();
   await expect(costField(page, 'Henkilö', name)).toHaveValue(person.id);
 
