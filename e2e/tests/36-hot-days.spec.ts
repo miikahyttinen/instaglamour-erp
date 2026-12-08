@@ -182,7 +182,7 @@ test('Tarjoukset: 🔥 after Tapahtumapäivä on the offers of a hot date only; 
   }
   await createOfferViaApi(page, { clientId: client.id, eventName: `Offer ${s} cold`, eventDate: cold, venue: 'Venue X' });
   // A deleted offer does not count (3 left → still hot) but is marked in the deleted view.
-  await api(page).delete(`/offers/${hotIds[3]}`);
+  await api(page).post(`/offers/${hotIds[3]}/delete`);
   const count = await offerCountOn(page, hot);
   expect(count).toBeGreaterThanOrEqual(3);
 
