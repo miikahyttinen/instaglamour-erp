@@ -848,7 +848,13 @@ The lineup is chosen only when converting an offer to a gig or creating a gig (l
 - The DB column is **kept** with its existing values (no data loss), just no longer read or written by the API. Seed/import still accepts `lineup` on offers (stored, not exposed) so existing seed files stay valid.
 - UI: no lineup / performers field on the new-offer form or the offer page; the customer's public offer page shows no lineup section. Convert dialog and new-gig form unchanged.
 
+## Offer price is an estimate (owner request 2026-12-08)
+- The offer's `priceCents` means the **estimated price** ("Arvioitu hinta / Estimated price"). API field name unchanged; offer statistics keep using it as the offer value. It is still never shown to the customer.
+- `GET /api/offers/{id}/event-draft` returns **`priceCents: null`** (no longer prefilled from the offer). All other prefilled fields unchanged. `POST /api/offers/{id}/convert` with a body requires `priceCents` like `POST /api/events` (missing → 400 `priceCents: REQUIRED`). Convert without a body (BR-105 defaults, unused by the UI) unchanged.
+- UI: offer forms/pages/lists label the field "Arvioitu hinta / Estimated price" (offer list column header and KPI texts that say "hinta" about offers follow). The convert dialog's **Hinta** field starts **empty and is required**; the offer's estimate is shown next to it as a hint ("Arvio: 1 000 €" style, formatted money; hidden if the offer has no estimate). The new-gig form is unchanged (price required).
+
 ## Change log
+- 2026-12-08 – Offer price = estimated price; event-draft priceCents null; convert dialog price empty + required (PM)
 - 2026-12-08 – Offers have no lineup: dropped from OfferDetail/PublicOffer, ignored on POST/PATCH (PM)
 - 2026-12-07 – Role configuration: musician roles as data (GET/POST/PATCH/DELETE /api/musician-roles, order), reference.musicianRoles, typeName on public freelancer lines (PM)
 - 2026-12-07 – Tasks sortable by owner; My gigs renamed "Omat / For me" (/for-me) with My tasks section (PM, UI only)
