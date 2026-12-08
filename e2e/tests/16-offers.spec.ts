@@ -103,7 +103,7 @@ async function expectCompactPhoneRows(page: Page): Promise<void> {
   );
   for (const r of rows) {
     const where = `phone row ${r.event}`;
-    expect(r.shown, where).toEqual(['Tapahtuma', 'Asiakas', 'Tapahtumapäivä', 'Luotu', 'Hinta', 'Tila']);
+    expect(r.shown, where).toEqual(['Tapahtuma', 'Luotu', 'Tapahtumapäivä', 'Asiakas', 'Tila', 'Hinta']); // DOM (table) order
     for (const c of r.labels) expect(c, `${where}: no labels`).toMatch(/^(none|normal)$/);
     // Line 1: name, tag right after it, price at the right edge.
     expect(Math.max(...r.line1Top) - Math.min(...r.line1Top), `${where}: line 1`).toBeLessThanOrEqual(6);

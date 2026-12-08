@@ -56,24 +56,26 @@ describe('offer list (UC-028)', () => {
     expect(screen.getByRole('link', { name: 'Uusi tarjous' })).toHaveAttribute('href', '/offers/new');
 
     await screen.findByRole('table', { name: 'Tarjoukset' });
+    // Column order (TASK-212).
     expect(within(table()).getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
       'Tapahtuma',
-      'Asiakas',
-      'Paikka / kaupunki',
-      'Tapahtumapäivä',
       'Luotu',
-      'Hinta',
+      'Tapahtumapäivä',
+      'Paikka / kaupunki',
+      'Asiakas',
       'Tila',
       'Myyjä',
       'Lähde',
       'Tapahtumatyyppi',
       'Lopputulos',
+      'Hinta',
       'Linkitetty keikka',
       'Toiminnot',
     ]);
-    // Column priorities (TASK-147): 2 hidden below 1100 px, 3 below 1400 px of table width.
+    // Column priorities (TASK-147, unchanged by TASK-212): 2 hidden below 1100 px, 3 below 1400 px
+    // of table width.
     expect(within(table()).getAllByRole('columnheader').map((h) => h.getAttribute('data-priority'))).toEqual([
-      '1', '1', '2', '1', '1', '1', '1', '2', '3', '3', '2', '2', '1',
+      '1', '1', '1', '2', '1', '1', '2', '3', '3', '2', '1', '2', '1',
     ]);
     // Default sort (UC-028 change 2026-10-22): newest created first.
     expect(eventNames()).toEqual(['Event L', 'Event W', 'Event A', 'Event B', 'Event Old']);
@@ -88,6 +90,30 @@ describe('offer list (UC-028)', () => {
     expect(bodyRows()[0]).toHaveTextContent(formatDate(created, 'fi'));
     // Phone rows show it too (not hidden below 600 px).
     expect(bodyRows()[0]!.querySelector('td[data-label="Luotu"]')).not.toHaveClass('hide-phone');
+  });
+
+  it('has the same column order in English (TASK-212)', async () => {
+    addMockOffer({ clientId, eventName: 'Event 1' });
+    // The UI language follows the signed-in partner's language.
+    signInMock().language = 'en';
+    installMatchMedia({ [DESKTOP_QUERY]: true });
+    renderApp('/offers');
+    const enTable = await screen.findByRole('table', { name: 'Offers' });
+    expect(within(enTable).getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
+      'Event',
+      'Created',
+      'Event date',
+      'Venue / city',
+      'Client',
+      'Status',
+      'Seller',
+      'Source',
+      'Event type',
+      'Disposition',
+      'Price',
+      'Linked gig',
+      'Actions',
+    ]);
   });
 
   it('phone rows (< 600 px): name + status tag … price on line 1; date, client, created bare on line 2', async () => {

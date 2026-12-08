@@ -112,6 +112,7 @@ Line-height body 1.5.
 
 ## Excel-style tables (owner request 2026-10-14, responsive 2026-10-15)
 Used by the gig list (Keikat) and the offer list (Tarjoukset); same component, same look.
+- **Offer list column order (TASK-212, 2026-12-08):** Tapahtuma, Luotu, Tapahtumapäivä, Paikka / kaupunki, Asiakas, Tila, Myyjä, Lähde, Tapahtumatyyppi, Lopputulos, Hinta, Linkitetty keikka, Toiminnot (same order in EN). Priorities, sorting, filters and phone rows unchanged (phone line 2 stays event date · client · created via CSS order).
 - Header: column title + sort toggle (`aria-sort`) + **filter icon** for filterable columns. The icon is highlighted (accent) when the column is filtered.
 - Filter popover (like Excel): search box (when > 8 values), "Valitse kaikki / Select all", "Tyhjennä / Clear", checkbox list of the column's distinct values in the current data (incl. "(tyhjä) / (blank)"), OK / Cancel. Keyboard accessible; Esc closes.
 - Filters are client-side over the selected year's rows, combine with AND, and are kept in the URL; a "Tyhjennä suodattimet / Clear filters" button resets all. Search box above the table stays.

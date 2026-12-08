@@ -336,10 +336,14 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
-  /* Line 2 (compact phone rows): event date · client · created, on one line. The client comes
-     after the event date (it is before it in the table) and truncates first. */
-  .offers-page .offer-table td:is(.offer-col-client, .offer-col-created) {
+  /* Line 2 (compact phone rows): event date · client · created, on one line. The table order is
+     created, event date, client (TASK-212), so the client and created move after the event date;
+     the client truncates first. */
+  .offers-page .offer-table td.offer-col-client {
     order: 5;
+  }
+  .offers-page .offer-table td.offer-col-created {
+    order: 6;
   }
   /* Zero basis (capped at its content), so line 2 never wraps: the client shrinks instead. */
   .offers-page .offer-table td.offer-col-client {
