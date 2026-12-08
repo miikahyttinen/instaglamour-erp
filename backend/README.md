@@ -239,6 +239,13 @@ The settings `fees.office_default` / `fees.sales_default` / `fees.production_def
 `20261106120000_lineup_lines` appended OFFICE/SALES/PRODUCTION lines with their DB values to every lineup
 and deleted the rows. Seed/import: see `seed/README.md` (legacy `roles` still accepted and converted).
 
+## Offers have no lineup (TASK-067, 2026-12-08)
+The lineup is chosen only when converting an offer or creating an event. `OfferDetail` and `PublicOffer`
+(also `preview`) have no `lineup`; `POST /api/offers` and `PATCH /api/offers/{id}` strip a `lineup` key
+like any unknown key (no error, nothing stored or changed, no history entry). The `offer.lineup` column
+is **kept with its data** (no migration): only seed/import still writes it (`offers[].lineup` stays
+valid in seed files), and the API never reads or exposes it.
+
 ## Invoice rows (TASK-046, Invoicing v3 TASK-049)
 
 Replace the TASK-045 event invoice status and prepayment (and, before that, the TASK-044 ready flag).

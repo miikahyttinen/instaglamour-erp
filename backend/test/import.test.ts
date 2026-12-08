@@ -156,6 +156,20 @@ describe('POST /api/import', () => {
     expect(offer.event).toMatchObject({ startDate: new Date('2020-03-01T00:00:00.000Z'), offerId: offer.id });
   });
 
+  it('offer lineup is still accepted and stored, but not exposed by the API (TASK-067)', async () => {
+    const doc = example();
+    const offers = doc.offers as Record<string, unknown>[];
+    const withLineup = offers.find((o) => Array.isArray(o.lineup) && (o.lineup as unknown[]).length > 0)!;
+    const res = await post(doc);
+    expect(res.statusCode).toBe(200);
+    const stored = await testDb().offer.findFirstOrThrow({ where: { eventName: withLineup.eventName as string } });
+    expect(stored.lineup).toEqual(withLineup.lineup);
+    const detail = await app.inject({ method: 'GET', url: `/api/offers/${stored.id}`, headers: { cookie } });
+    expect(detail.statusCode).toBe(200);
+    expect(detail.json()).not.toHaveProperty('lineup');
+    expect(detail.json().preview).not.toHaveProperty('lineup');
+  });
+
   it('accepts files above the global 1 MB body limit (up to 10 MB) and a UTF-8 BOM', async () => {
     const text = '\uFEFF' + JSON.stringify(example()) + ' '.repeat(2 * 1024 * 1024);
     const res = await post(text, '?dryRun=true', { 'content-type': 'application/json; charset=utf-8' });

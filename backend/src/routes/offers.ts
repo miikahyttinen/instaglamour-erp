@@ -38,27 +38,6 @@ import { isUniqueViolation } from './budgetCategories.js';
 
 type IdParams = { Params: { id: string } };
 
-export const LINEUP_MAX_ITEMS = 100;
-
-/** Lineup: a list of strings, one item per line; items are trimmed and blank ones dropped. null = empty. */
-const lineup = z.unknown().transform((value, ctx): string[] => {
-  if (value === null) return [];
-  if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) {
-    ctx.addIssue({ code: 'custom', message: 'INVALID_VALUE' });
-    return z.NEVER;
-  }
-  const items = (value as string[]).map((item) => item.trim()).filter((item) => item !== '');
-  if (items.some((item) => item.length > SHORT_TEXT_MAX)) {
-    ctx.addIssue({ code: 'custom', message: 'TOO_LONG' });
-    return z.NEVER;
-  }
-  if (items.length > LINEUP_MAX_ITEMS) {
-    ctx.addIssue({ code: 'custom', message: 'INVALID_VALUE' });
-    return z.NEVER;
-  }
-  return items;
-});
-
 /**
  * The Spotify link is a fixed constant (offers/constants.ts); offers have no such field. Sending it
  * (any value, null included) is rejected rather than silently ignored, so outdated clients notice.
@@ -70,13 +49,17 @@ const source = z.enum(OFFER_SOURCES, { message: 'INVALID_VALUE' }).nullable();
 const eventType = z.enum(EVENT_TYPES, { message: 'INVALID_VALUE' }).nullable();
 const disposition = oneOf(OFFER_DISPOSITIONS);
 
+/*
+ * Offers have no lineup (api-contract 2026-12-08, TASK-067): a `lineup` key on POST/PATCH is stripped
+ * like any unknown key (no error, nothing stored or changed). The `offer.lineup` column is kept with
+ * its existing values; only seed/import still writes it, and no API response exposes it.
+ */
 const createBody = z.object({
   clientId: reference,
   eventName: requiredText(),
   eventDate: isoDate,
   venue: requiredText(),
   city: optionalText(),
-  lineup: lineup.optional(),
   includesText: optionalText(LONG_TEXT_MAX),
   spotifyUrl,
   showReferences: flag.optional(),
@@ -92,7 +75,6 @@ const updateBody = z.object({
   eventDate: isoDate.optional(),
   venue: requiredText().optional(),
   city: optionalText(),
-  lineup: lineup.optional(),
   includesText: optionalText(LONG_TEXT_MAX),
   spotifyUrl,
   showReferences: flag.optional(),
@@ -111,7 +93,6 @@ const UPDATE_FIELDS = [
   'eventDate',
   'venue',
   'city',
-  'lineup',
   'includesText',
   'showReferences',
   'priceCents',
@@ -225,7 +206,6 @@ export function offerRoutes(app: FastifyInstance, deps: AppDeps): void {
           eventDate: dateFromIso(body.eventDate),
           venue: body.venue,
           city: body.city ?? null,
-          lineup: body.lineup ?? [],
           // Omitted → default from settings; an explicit null / blank stays empty.
           includesText: body.includesText === undefined ? settings.defaultIncludes : body.includesText,
           showReferences: body.showReferences ?? false,
@@ -276,7 +256,6 @@ export function offerRoutes(app: FastifyInstance, deps: AppDeps): void {
       eventDate: isoFromDate(offer.eventDate),
       venue: offer.venue,
       city: offer.city,
-      lineup: offer.lineup,
       includesText: offer.includesText,
       showReferences: offer.showReferences,
       priceCents: offer.priceCents,

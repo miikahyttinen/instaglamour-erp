@@ -69,7 +69,8 @@ export type OfferSummaryDto = ReturnType<typeof toOfferSummaryDto>;
 /**
  * Contract `PublicOffer` (BR-104): the ONLY shape the public endpoint returns, and `OfferDetail.preview`.
  * Built field by field from an explicit whitelist — never spread an offer row in here: price,
- * disposition, source, event type, event, ids and the token must never reach the customer.
+ * disposition, source, event type, event, ids and the token must never reach the customer. No lineup
+ * (offers have no lineup, 2026-12-08): the stored `offer.lineup` column is never exposed.
  */
 export interface PublicOfferDto {
   eventName: string;
@@ -77,7 +78,6 @@ export interface PublicOfferDto {
   eventDate: string;
   venue: string;
   city: string | null;
-  lineup: string[];
   includesText: string | null;
   /** Always SPOTIFY_URL (one fixed link for all offers). */
   spotifyUrl: string;
@@ -104,7 +104,6 @@ export function toPublicOfferDto(offer: OfferWithRefs, references: readonly Publ
     eventDate: isoFromDate(offer.eventDate),
     venue: offer.venue,
     city: offer.city,
-    lineup: [...offer.lineup],
     includesText: offer.includesText,
     spotifyUrl: SPOTIFY_URL,
     references: offer.showReferences
@@ -125,7 +124,6 @@ export function toPublicOfferDto(offer: OfferWithRefs, references: readonly Publ
 export function toOfferDetailDto(offer: OfferWithRefs, today: string, references: readonly PublicReferenceSource[]) {
   return {
     ...toOfferSummaryDto(offer, today),
-    lineup: [...offer.lineup],
     includesText: offer.includesText,
     showReferences: offer.showReferences,
     sharePath: sharePath(offer.shareToken),
