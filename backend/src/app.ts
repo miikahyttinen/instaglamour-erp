@@ -18,6 +18,7 @@ import { lineupTemplateRoutes } from './routes/lineupTemplates.js';
 import { musicianRoleRoutes } from './routes/musicianRoles.js';
 import { eventRoutes } from './routes/events.js';
 import { HEALTH_ROUTE, healthRoutes } from './routes/health.js';
+import { hotDayRoutes } from './routes/hotDays.js';
 import { hourRoutes } from './routes/hours.js';
 import { importRoutes } from './routes/import.js';
 import { meRoutes } from './routes/me.js';
@@ -118,6 +119,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   budgetCategoryRoutes(app, deps);
   clientRoutes(app, deps);
   offerRoutes(app, deps);
+  hotDayRoutes(app, deps);
   referencesRoutes(app, deps);
   purchaseOrderRoutes(app, deps);
   importRoutes(app, deps);
