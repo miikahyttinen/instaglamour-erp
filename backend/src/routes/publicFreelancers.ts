@@ -23,6 +23,7 @@ import {
   toPublicPurchaseOrderDto,
 } from '../purchaseOrders/store.js';
 import { loadPoAmountSettings } from '../purchaseOrders/amounts.js';
+import { loadRoleCatalog } from '../musicianRoles/store.js';
 import { parseFreelancerPoBody } from '../purchaseOrders/input.js';
 import { isWellFormedFreelancerToken } from '../purchaseOrders/token.js';
 
@@ -76,6 +77,6 @@ export function publicFreelancerRoutes(app: FastifyInstance, deps: AppDeps, page
       eligibility: 'FREELANCER',
       createdBy: null,
     });
-    return reply.status(201).send(toPublicPurchaseOrderDto(po));
+    return reply.status(201).send(toPublicPurchaseOrderDto(po, await loadRoleCatalog(db)));
   });
 }

@@ -1,6 +1,5 @@
 /** Cost lines a new event starts with (BR-020, BR-021 as revised 2026-11-06). */
-import type { CostType } from '../generated/prisma/enums.js';
-import { isMusicianRole } from './enums.js';
+import { isMusicianRole, type CostType } from './enums.js';
 
 export interface NewCostLine {
   type: CostType;

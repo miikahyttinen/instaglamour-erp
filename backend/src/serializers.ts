@@ -1,6 +1,6 @@
 /** Database rows → contract JSON shapes (docs/api-contract.md "Shared objects"). */
 import { currentYear } from './domain/dates.js';
-import { normalizeRoles, type PersonRole } from './domain/enums.js';
+import type { RoleCatalog } from './musicianRoles/store.js';
 import type { Partner, PartnerColor, PartnerRole, Person } from './generated/prisma/client.js';
 
 export interface PartnerDto {
@@ -39,8 +39,8 @@ export interface PersonDto {
   active: boolean;
   /** UC-032: null = never a partner. */
   partner: PersonPartner | null;
-  /** TASK-027: roles the person can play, unique, in MUSICIAN_ROLES order. */
-  roles: PersonRole[];
+  /** TASK-027: roles the person can play (musician role keys), unique, in the roles' configured order (TASK-066). */
+  roles: string[];
   /** TASK-027: played SOLD non-deleted events with a musician-role line for the person (all years). */
   eventCount: number;
 }
@@ -50,14 +50,14 @@ export const personInclude = { partner: { select: { id: true, email: true, activ
 
 export type PersonWithPartner = Person & { partner: PersonPartner | null };
 
-export function toPersonDto(person: PersonWithPartner, eventCount: number): PersonDto {
+export function toPersonDto(person: PersonWithPartner, eventCount: number, roles: RoleCatalog): PersonDto {
   const { partner } = person;
   return {
     id: person.id,
     name: person.name,
     active: person.active,
     partner: partner ? { id: partner.id, email: partner.email, active: partner.active, role: partner.role, color: partner.color } : null,
-    roles: normalizeRoles(person.roles),
+    roles: roles.sortKeys(person.roles),
     eventCount,
   };
 }

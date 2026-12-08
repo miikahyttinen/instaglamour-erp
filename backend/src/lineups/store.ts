@@ -3,12 +3,13 @@
  * of new events. Shapes, validation and the shared name rule (unique case-insensitively, trimmed).
  */
 import { z } from 'zod';
-import { COST_TYPES, DESCRIPTION_REQUIRED_TYPES } from '../domain/enums.js';
+import { DESCRIPTION_REQUIRED_TYPES, isFixedCostType, type CostType } from '../domain/enums.js';
 import type { LineupLineInput } from '../domain/costLines.js';
-import type { CostType, LineupLine, LineupTemplate, Prisma } from '../generated/prisma/client.js';
-import { flag, money, oneOf, optionalText, requiredText } from '../events/schemas.js';
+import type { LineupLine, LineupTemplate, Prisma } from '../generated/prisma/client.js';
+import { flag, money, optionalText, requiredText } from '../events/schemas.js';
 import type { Tx } from '../events/store.js';
 import { validationError, zodErrorToFields, type FieldCode } from '../http/errors.js';
+import { lockRolesForUse } from '../musicianRoles/store.js';
 
 /** Most lines one lineup may have. */
 export const MAX_LINEUP_LINES = 100;
@@ -18,7 +19,8 @@ export const LINEUP_NAME_LOCK = 'lineup_template:name';
 
 export const lineupLineSchema = z
   .object({
-    type: oneOf(COST_TYPES),
+    /** A fixed type or a musician role key (TASK-066; checked against the table by `assertLineupLineTypes`). */
+    type: z.string(),
     description: optionalText(),
     defaultCents: money,
   })
@@ -80,6 +82,53 @@ export async function findLineupByName(db: Tx, name: string, exceptId: string | 
     ORDER BY "created_at", "id"
     LIMIT 1`;
   return rows[0] ?? null;
+}
+
+const lineTypeField = (index: number) => `lines[${index}].type`;
+
+/**
+ * Before the lineup is looked up (400 comes before 404): every line type must be a fixed type or an
+ * existing musician role, else `lines[<index>].type: INVALID_VALUE`. No lock; see assertLineupLineTypes.
+ */
+export async function assertLineupLineTypesKnown(db: Tx, lines: readonly LineupLineInput[]): Promise<void> {
+  const keys = [...new Set(lines.map((l) => l.type).filter((t) => !isFixedCostType(t)))];
+  const known = new Set(
+    keys.length > 0 ? (await db.musicianRole.findMany({ where: { key: { in: keys } }, select: { key: true } })).map((r) => r.key) : [],
+  );
+  const fields: Record<string, FieldCode> = {};
+  lines.forEach((l, i) => {
+    if (!isFixedCostType(l.type) && !known.has(l.type)) fields[lineTypeField(i)] = 'INVALID_VALUE';
+  });
+  if (Object.keys(fields).length > 0) throw validationError(fields);
+}
+
+/**
+ * TASK-066, inside the write transaction (role rows key-share locked): a line's type must be a fixed
+ * type or an active role. An inactive role is kept only as often as the lineup already has it
+ * (`existing` = its current lines; replacing the list keeps those lines, it doesn't add new uses).
+ */
+export async function assertLineupLineTypes(
+  tx: Prisma.TransactionClient,
+  lines: readonly LineupLineInput[],
+  existing: readonly { type: string }[],
+): Promise<void> {
+  const roles = await lockRolesForUse(
+    tx,
+    lines.map((l) => l.type),
+  );
+  const kept = new Map<string, number>();
+  for (const l of existing) kept.set(l.type, (kept.get(l.type) ?? 0) + 1);
+  const fields: Record<string, FieldCode> = {};
+  lines.forEach((l, i) => {
+    if (roles.isUsableType(l.type)) return;
+    const left = kept.get(l.type) ?? 0;
+    if (roles.has(l.type) && left > 0) {
+      kept.set(l.type, left - 1);
+      return;
+    }
+    fields[lineTypeField(i)] = 'INVALID_VALUE';
+  });
+  if (Object.keys(fields).length > 0) throw validationError(fields);
 }
 
 /** Replace a lineup's lines with `lines` (in order). */

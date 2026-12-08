@@ -15,6 +15,7 @@ import { clientRoutes } from './routes/clients.js';
 import { costLineRoutes } from './routes/costLines.js';
 import { invoiceRowRoutes } from './routes/invoiceRows.js';
 import { lineupTemplateRoutes } from './routes/lineupTemplates.js';
+import { musicianRoleRoutes } from './routes/musicianRoles.js';
 import { eventRoutes } from './routes/events.js';
 import { HEALTH_ROUTE, healthRoutes } from './routes/health.js';
 import { hourRoutes } from './routes/hours.js';
@@ -105,6 +106,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   meRoutes(app, deps);
   referenceRoutes(app, deps);
   lineupTemplateRoutes(app, deps);
+  musicianRoleRoutes(app, deps);
   eventRoutes(app, deps);
   costLineRoutes(app, deps);
   invoiceRowRoutes(app, deps);

@@ -10,11 +10,11 @@ import {
   ALL_OFFER_SETTING_KEYS,
   ALL_OPTIONAL_NUMBER_SETTING_KEYS,
   ALL_SETTING_KEYS,
-  COST_TYPES,
   DESCRIPTION_REQUIRED_TYPES,
   EVENT_TYPES,
   INVOICE_ROW_STATUSES,
   convertLegacyRole,
+  isFixedCostType,
   isLegacyRole,
   isMusicianRole,
   LANGUAGES,
@@ -25,11 +25,13 @@ import {
   PERFORMER_VAT_RATES_SETTING_KEY,
   parsePerformerVatRates,
   LOGISTICS,
-  PERSON_ROLES,
   OFFER_DISPOSITIONS,
   OFFER_SOURCES,
+  RESERVED_ROLE_KEYS,
+  ROLE_KEY_PATTERN,
   TECHNICAL_SETUPS,
 } from '../src/domain/enums.js';
+import { ROLE_NAME_MAX, roleNameKey } from '../src/musicianRoles/store.js';
 import type { LineupLineInput } from '../src/domain/costLines.js';
 import { MAX_LINEUP_LINES } from '../src/lineups/store.js';
 import { convertInvoiceRowStatus, LEGACY_INVOICE_ROW_STATUSES, LEGACY_INVOICE_STATUSES } from '../src/domain/invoicing.js';
@@ -48,29 +50,52 @@ const singleChoice = (field: string, values: readonly string[]) => (issue: { inp
     : `must be one of ${values.join(', ')}`;
 
 /**
- * Roles a person can play (TASK-027): person-role codes (musician roles except OTHER_ROLE, which is
- * dropped before validation), no duplicates. Filled only when empty.
+ * A cost type in the file (TASK-066): a fixed type or a musician role key. Whether a role key exists
+ * (in the database or the file's `musicianRoles`) is checked by `roleReferenceErrors`.
+ */
+const costType = z.string().regex(ROLE_KEY_PATTERN, 'must be a cost type or musician role key (A–Z, 0–9, _; at most 40)');
+
+/**
+ * Roles a person can play (TASK-027): musician role keys (OTHER_ROLE is dropped before validation),
+ * no duplicates. Filled only when empty.
  */
 const personRoles = z
-  .array(z.enum(PERSON_ROLES))
+  .array(costType.refine((r) => !isFixedCostType(r), 'is not a person role (person roles are musician roles)'))
   .refine((roles) => new Set(roles).size === roles.length, 'must not contain the same role twice')
   .optional();
 
 /** A lineup line (2026-11-06): any cost type with its default amount, in display order. */
 const lineupLine = z.strictObject({
-  type: z.enum(COST_TYPES),
+  type: costType,
   description: z.string().trim().max(500).optional(),
   defaultCents: cents,
 });
 
 /** The pre-2026-11-06 lineup format: musician roles only (converted to `lines`, see validateSeed). */
-const legacyTemplateRole = z.strictObject({ role: z.enum(COST_TYPES), defaultFeeCents: cents });
+const legacyTemplateRole = z.strictObject({ role: costType, defaultFeeCents: cents });
+
+/**
+ * A configured musician role (TASK-066), upserted by key: names and `active` from the file win on
+ * every run (`active` default true); the listed roles are ordered as listed, after the roles the
+ * file doesn't list.
+ */
+const musicianRole = z.strictObject({
+  key: z.string().regex(ROLE_KEY_PATTERN, 'must be A–Z, 0–9 and _ only, at most 40 characters'),
+  nameFi: z.string().trim().min(1).max(ROLE_NAME_MAX),
+  nameEn: z
+    .string()
+    .trim()
+    .max(ROLE_NAME_MAX)
+    .optional()
+    .transform((v) => (v === '' ? undefined : v)),
+  active: z.boolean().default(true),
+});
 
 /** Lineup names compare case-insensitively and trimmed (like the app's DUPLICATE rule). */
 export const lineupNameKey = (n: string) => n.trim().toLowerCase();
 
 const costLine = z.strictObject({
-  type: z.enum(COST_TYPES),
+  type: costType,
   person: name.optional(),
   description: z.string().max(500).optional(),
   budgetedCents: cents,
@@ -200,6 +225,7 @@ export function findSeedCategory<C extends { code?: string | undefined; name: st
 }
 
 export const seedSchema = z.strictObject({
+  musicianRoles: z.array(musicianRole).default([]),
   partners: z
     .array(
       z.strictObject({
@@ -383,14 +409,55 @@ function convertLegacyRoles(input: unknown): unknown {
   return out;
 }
 
-export function validateSeed(rawInput: unknown): ValidationResult {
+/**
+ * TASK-066: every role key the file uses (person roles, lineup lines and legacy lineup roles, cost
+ * lines) must be a fixed type or a musician role in the database (`databaseKeys`) or in the file's
+ * `musicianRoles`. Inactive roles are fine (files carry historical data). Works on the raw document
+ * (legacy codes already converted), so these errors are reported together with the schema errors;
+ * values in the wrong shape are left to the schema.
+ */
+function roleReferenceErrors(input: unknown, databaseKeys: ReadonlySet<string>): string[] {
+  if (!isRecord(input)) return [];
+  const fileKeys = records(input.musicianRoles).flatMap((r) => (typeof r.key === 'string' ? [r.key] : []));
+  const known = new Set([...databaseKeys, ...fileKeys]);
+  const errors: string[] = [];
+  const check = (path: string, type: unknown) => {
+    if (typeof type !== 'string' || !ROLE_KEY_PATTERN.test(type) || isFixedCostType(type) || known.has(type)) return;
+    errors.push(`${path}: unknown musician role ${type} (add it to musicianRoles or create it in the app)`);
+  };
+  for (const list of ['partners', 'people'] as const) {
+    records(input[list]).forEach((p, i) => {
+      if (Array.isArray(p.roles)) p.roles.forEach((r: unknown, j) => check(`${list}.${i}.roles.${j}`, r));
+    });
+  }
+  records(input.lineupTemplates).forEach((t, i) => {
+    records(t.lines).forEach((l, j) => check(`lineupTemplates.${i}.lines.${j}.type`, l.type));
+    records(t.roles).forEach((r, j) => check(`lineupTemplates.${i}.roles.${j}.role`, r.role));
+  });
+  records(input.events).forEach((e, i) => {
+    records(e.costLines).forEach((c, j) => check(`events.${i}.costLines.${j}.type`, c.type));
+  });
+  return errors;
+}
+
+export interface ValidateSeedOptions {
+  /**
+   * Musician role keys in the database: given → every role key the file uses must exist (here or in
+   * its `musicianRoles`). The loader always passes them (inside its transaction).
+   */
+  roleKeys?: ReadonlySet<string>;
+}
+
+export function validateSeed(rawInput: unknown, options: ValidateSeedOptions = {}): ValidationResult {
   const normalized = normalizeLegacyKeys(rawInput);
   if (normalized.errors.length > 0) return { ok: false, errors: normalized.errors };
-  const parsed = seedSchema.safeParse(convertLegacyRoles(normalized.input));
+  const converted = convertLegacyRoles(normalized.input);
+  const roleErrors = options.roleKeys ? roleReferenceErrors(converted, options.roleKeys) : [];
+  const parsed = seedSchema.safeParse(converted);
   if (!parsed.success) {
     return {
       ok: false,
-      errors: parsed.error.issues.map((i) => `${i.path.map(String).join('.') || '(root)'}: ${i.message}`),
+      errors: [...parsed.error.issues.map((i) => `${i.path.map(String).join('.') || '(root)'}: ${i.message}`), ...roleErrors],
     };
   }
   const parsedData = parsed.data;
@@ -423,6 +490,14 @@ export function validateSeed(rawInput: unknown): ValidationResult {
   };
   const personNames = new Set([...data.partners.map((p) => p.name), ...data.people.map((p) => p.name)]);
   const templates = new Set(data.lineupTemplates.map((t) => lineupNameKey(t.name)));
+
+  for (const d of duplicates(data.musicianRoles.map((r) => r.key))) errors.push(`musicianRoles: duplicate key ${d}`);
+  for (const d of duplicates(data.musicianRoles.map((r) => roleNameKey(r.nameFi))))
+    errors.push(`musicianRoles: duplicate nameFi "${d}" (names are compared case-insensitively)`);
+  data.musicianRoles.forEach((r, i) => {
+    if (RESERVED_ROLE_KEYS.has(r.key)) errors.push(`musicianRoles.${i}.key: ${r.key} is a fixed cost type or a removed role, not a configurable role`);
+  });
+  errors.push(...roleErrors);
 
   for (const d of duplicates(data.partners.map((p) => p.email))) errors.push(`partners: duplicate email ${d}`);
   for (const d of duplicates([...data.partners.map((p) => p.name), ...data.people.map((p) => p.name)]))

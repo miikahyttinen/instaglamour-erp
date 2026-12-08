@@ -1,8 +1,9 @@
 /** GET /api/reference (docs/api-contract.md "Reference data"). */
 import type { FastifyInstance } from 'fastify';
 import { loadActiveBudgetCategories, toBudgetCategoryDto } from '../budget/store.js';
-import { EXPENSE_CATEGORIES, INTERNAL_ROLES, LOGISTICS, MUSICIAN_ROLES, PERSON_ROLES, SETTING_KEYS, TECHNICAL_SETUPS } from '../domain/enums.js';
+import { EXPENSE_CATEGORIES, INTERNAL_ROLES, LOGISTICS, OTHER_ROLE, SETTING_KEYS, TECHNICAL_SETUPS } from '../domain/enums.js';
 import { toLineupLineDto } from '../lineups/store.js';
+import { loadRoleCatalog, toMusicianRoleDto } from '../musicianRoles/store.js';
 import { toPartnerDto } from '../serializers.js';
 import type { AppDeps } from '../app.js';
 import type { Db } from '../db.js';
@@ -24,7 +25,7 @@ export function referenceRoutes(app: FastifyInstance, deps: AppDeps): void {
   const { db } = deps;
 
   app.get('/api/reference', async () => {
-    const [partners, templates, settings, categories] = await Promise.all([
+    const [partners, templates, settings, categories, roles] = await Promise.all([
       db.partner.findMany({ include: { person: true }, orderBy: { person: { name: 'asc' } } }),
       // Only active lineups can be picked for a new event.
       db.lineupTemplate.findMany({
@@ -34,7 +35,9 @@ export function referenceRoutes(app: FastifyInstance, deps: AppDeps): void {
       }),
       loadFeeSettings(db),
       loadActiveBudgetCategories(db),
+      loadRoleCatalog(db),
     ]);
+    const activeRoles = roles.activeKeys();
     return {
       partners: partners.map((p) => toPartnerDto(p)),
       lineupTemplates: templates.map((t) => ({
@@ -43,10 +46,13 @@ export function referenceRoutes(app: FastifyInstance, deps: AppDeps): void {
         lines: t.lines.map(toLineupLineDto),
       })),
       settings,
+      /** TASK-066: all roles incl. inactive, in configured order — the UI's only source of role names. */
+      musicianRoles: roles.roles.map(toMusicianRoleDto),
       costTypes: {
-        musicianRoles: [...MUSICIAN_ROLES],
-        /** musicianRoles without OTHER_ROLE: the roles a person can have (2026-11-07). */
-        personRoles: [...PERSON_ROLES],
+        /** What new choices offer: active roles in configured order, then OTHER_ROLE. */
+        musicianRoles: [...activeRoles, OTHER_ROLE],
+        /** Active roles without OTHER_ROLE: the roles a person can be given (2026-11-07). */
+        personRoles: activeRoles,
         internalRoles: [...INTERNAL_ROLES],
         expenseCategories: [...EXPENSE_CATEGORIES],
       },

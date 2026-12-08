@@ -42,6 +42,7 @@ at once can't create duplicates. Import files contain real data: keep them out o
 
 | Data | Natural key | On re-run |
 |---|---|---|
+| Musician role (`musicianRoles`, TASK-066) | `key` | Upserted: a missing role is created; an existing one gets `nameFi`, `nameEn` (left out = none) and `active` (left out = `true`) from the file on **every** run (the file wins). Order: the roles the file doesn't list keep their order first, then the listed ones in file order. Roles are never deleted. Not counted in the import summary |
 | Partner | `email` (case-insensitive) | **Inserted only if missing** (created active, with its person, `language`, `phone` and `role`). An existing partner and its person are never changed — not `active`, email, name, phone, language or role — so a re-run never re-activates a partner removed in the app (UC-032). **Two exceptions:** the person's `roles` are filled from the file when the person has no roles yet, and a partner `color` given in the file is applied (TASK-065; leaving `color` out keeps the colour set in the app). Either change counts as `updated` |
 | Person | `name` | `active` updated; `roles` set from the file **only when the person has no roles yet** (never overwrites roles edited in the app or backfilled from cost lines) |
 | Lineup (`lineupTemplates`) | `name` (case-insensitive, trimmed) | Inserted (active) if missing. An existing lineup's `lines` are set from the file **only when it has no lines yet** — partners edit lineups in the app (Settings → Lineups), so a re-run never overwrites their lines, name or active flag |
@@ -72,8 +73,23 @@ Partner `color` is optional (TASK-065): the badge colour, one of `RED`, `ORANGE`
 create **and on every re-run** when given, so a local seed can colour partners that already exist; leave it
 out to keep the colour chosen in the app (no value in the file means no colour for a new partner).
 
+**Musician roles are data (TASK-066).** The roles people play (`VOC`, `GUITAR`, … and any role added in the
+app under Asetukset → Roolit) live in the database table `musician_role`; the migration created the 13
+original roles. A file may list roles in the optional top-level `musicianRoles` (upserted by key, see
+above). **Every role key the file uses** — person `roles`, lineup `lines[].type` (and legacy `roles[].role`),
+cost line `type` — must be a fixed type (`OTHER_ROLE`, `OFFICE`, `SALES`, `PRODUCTION`, the expense
+categories) or a role that exists in the database or in the file's `musicianRoles`; otherwise the file is
+invalid and nothing is loaded. Inactive roles are fine in files (historical data). Person `roles` must be
+musician roles (a fixed type there is an error; `OTHER_ROLE` is silently dropped as before). Role keys are
+`A–Z`, `0–9` and `_`, at most 40 characters; fixed types and the removed codes (`HORN_1`, `HORN_2`,
+`TECHNICIAN`, `PIANO`) can't be role keys. `--reset` restores the 13 original roles.
+
 ```jsonc
 {
+  "musicianRoles": [                  // optional (default none); upserted by key, see "Re-running"
+    { "key": "VOC", "nameFi": "Laulu", "nameEn": "Vocals" },          // nameFi 1–60 (unique, case-insensitive), nameEn ≤ 60
+    { "key": "ROLE_X", "nameFi": "Rooli X", "active": false }        // active default true
+  ],
   "partners": [                       // required, ≥ 1. Partners are also people.
     { "name": "Partner A", "email": "partner.a@example.com", "language": "fi",   // language: fi|en, default fi
       "phone": "+358 40 000 0001",                                               // optional; shown on public offers
@@ -84,12 +100,12 @@ out to keep the colour chosen in the app (no value in the file means no colour f
   ],
   "people": [                         // non-partner people; don't repeat partner names here
     { "name": "Person 1", "active": true,                                       // active default true
-      "roles": ["GUITAR", "BACKING_VOC"] }  // optional; roles the person can play: musician-role codes
-                                            // (VOC … DJ; OTHER_ROLE is dropped), no duplicates; filled only when empty
+      "roles": ["GUITAR", "BACKING_VOC"] }  // optional; roles the person can play: musician role keys
+                                            // (OTHER_ROLE is dropped), no duplicates; filled only when empty
   ],
   "lineupTemplates": [                // lineups ("Kokoonpanot"): all default fees of a new event
     { "name": "Template A",           // unique, case-insensitive
-      "lines": [                      // optional (default none), ≤ 100, in display order; any CostType, may repeat
+      "lines": [                      // optional (default none), ≤ 100, in display order; any cost type or role key, may repeat
         { "type": "VOC", "defaultCents": 30000 },
         { "type": "OTHER", "description": "Stage rental", "defaultCents": 10000 },  // description required for OTHER / OTHER_ROLE
         { "type": "OFFICE", "defaultCents": 10000 },
@@ -149,7 +165,7 @@ out to keep the colour chosen in the app (no value in the file means no colour f
                                                             // (+ SALES/PRODUCTION at 0 if missing; a custom lineup gets
                                                             // OFFICE/SALES/PRODUCTION at 0)
         {
-          "type": "BASS",                                   // any CostType (docs/domain-model.md)
+          "type": "BASS",                                   // a fixed cost type or a musician role key
           "person": "Person 1",                             // optional; person or partner name
           "description": "…",                               // required for OTHER and OTHER_ROLE
           "budgetedCents": 30000,

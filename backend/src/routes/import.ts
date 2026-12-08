@@ -45,7 +45,10 @@ export function importRoutes(app: FastifyInstance, deps: AppDeps): void {
       const filename = query.filename?.trim() || null;
 
       const document = parseDocument(request.body);
-      const validation = validateSeed(document);
+      // Role references are checked against the current roles here (reported with the other errors)
+      // and again inside the load transaction.
+      const roleKeys = new Set((await db.musicianRole.findMany({ select: { key: true } })).map((r) => r.key));
+      const validation = validateSeed(document, { roleKeys });
       const errors = [...(validation.ok ? [] : validation.errors), ...importOnlyErrors(document, config)];
       if (errors.length > 0) throw invalidImport(errors);
 
