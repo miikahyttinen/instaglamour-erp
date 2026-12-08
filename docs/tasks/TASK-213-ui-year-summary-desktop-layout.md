@@ -1,7 +1,7 @@
 # TASK-213: Keikat year summary — tiles and producer table side by side on desktop
 
 - **owner:** ui
-- **status:** todo
+- **status:** done
 - **spec:** owner request 2026-12-08 (UI only, no API change)
 - **depends on:** none
 
