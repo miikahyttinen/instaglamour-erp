@@ -43,6 +43,28 @@
 .event-list-page .event-producer-counts .num {
   width: 1%; /* number columns as narrow as their content; the name column takes the rest */
 }
+/* Desktop (TASK-213): from a 1080 px wide summary (container query, so the sidebar state counts;
+   the same breakpoint as the gig page's two columns) the tiles (3 × 2, cancelled line below) sit
+   on the left and the producer table on the right, both top-aligned. The table column is as wide
+   as the table needs; the tiles take the rest. Below 1080 px the body is a plain block: tiles,
+   then the table under them (as before). */
+.event-list-page .event-year-summary {
+  container: event-year-summary / inline-size;
+}
+@container event-year-summary (min-width: 1080px) {
+  .event-list-page .event-year-summary-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--grid-gap);
+  }
+  .event-list-page .event-year-summary-body .event-stat-grid > * {
+    grid-column: span 4;
+  }
+  .event-list-page .event-year-summary-body .event-producer-counts {
+    margin-top: 0;
+  }
+}
 @media (max-width: 599px) {
   .event-list-page .event-producer-counts :is(th, td).num {
     padding-left: var(--space-2);

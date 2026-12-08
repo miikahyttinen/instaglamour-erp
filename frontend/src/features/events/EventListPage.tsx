@@ -306,16 +306,22 @@ function YearSummary({ totals, partners }: { totals: YearEventTotals; partners: 
   return (
     <section className="event-year-summary" aria-labelledby="event-year-summary-title">
       <SectionLabel id="event-year-summary-title">{t('events.summaryTitle')}</SectionLabel>
-      <StatGrid className="event-stat-grid">
-        {items.map(([label, value]) => (
-          <StatTile key={label} label={label} value={value} />
-        ))}
-      </StatGrid>
-      {totals.cancelledCount > 0 && (
-        <p className="meta event-cancelled-count">{t('events.cancelledCount', { count: totals.cancelledCount })}</p>
-      )}
-      {/* Guarded so an older backend without the field (before TASK-062) doesn't break the page. */}
-      {totals.producerCounts && <ProducerCountsTable counts={totals.producerCounts} partners={partners} />}
+      {/* TASK-213: tiles (+ cancelled line) and the producer table are two blocks; from a 1080 px
+          wide summary they sit side by side (eventList.css), below that one under the other. */}
+      <div className="event-year-summary-body">
+        <div className="event-year-summary-tiles">
+          <StatGrid className="event-stat-grid">
+            {items.map(([label, value]) => (
+              <StatTile key={label} label={label} value={value} />
+            ))}
+          </StatGrid>
+          {totals.cancelledCount > 0 && (
+            <p className="meta event-cancelled-count">{t('events.cancelledCount', { count: totals.cancelledCount })}</p>
+          )}
+        </div>
+        {/* Guarded so an older backend without the field (before TASK-062) doesn't break the page. */}
+        {totals.producerCounts && <ProducerCountsTable counts={totals.producerCounts} partners={partners} />}
+      </div>
     </section>
   );
 }
