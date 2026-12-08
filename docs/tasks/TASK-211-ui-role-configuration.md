@@ -1,7 +1,7 @@
 # TASK-211: Role configuration page + role names from data
 
 - **owner:** ui
-- **status:** todo
+- **status:** done
 - **spec:** docs/api-contract.md "Role configuration — musician roles become data (owner request 2026-12-07)"
 - **depends on:** none (MSW mocks; real API via TASK-066)
 

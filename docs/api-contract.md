@@ -831,6 +831,13 @@ Musician (person) roles are no longer a fixed code list: partners add, rename, r
 **Seed / import**
 - Optional top-level `musicianRoles: [{ key, nameFi, nameEn?, active? }]`: upsert by key (names/active updated on re-run; order = list order, appended after existing ones not listed). Any role key used elsewhere in the document must exist (in the table or this list) → else validation error. `seed.example.json` keeps using existing keys.
 
+**Clarifications after TASK-066 / TASK-211 (2026-12-08)**
+- Creating an event (`POST /api/events` or offer convert) from a lineup that contains an inactive role → 400 `lineupTemplateId: INVALID_VALUE`.
+- Removed legacy codes (`HORN_1`, `HORN_2`, `TECHNICIAN`, `PIANO`) are reserved for key generation (a new "Piano" gets `PIANO_2`). A name with no usable characters gets the base key `ROLE`.
+- `ROLE_IN_USE` carries `details.usage` (the counts). `ImportSummary` has no `musicianRoles` count.
+- Seed/import: a listed role without `active` / `nameEn` gets `true` / `null` on every run (the file wins), so re-running a seed can re-activate a role hidden in the app.
+- Deleting a role can leave its key in history JSON and on cancelled PO lines whose cost line is gone; the UI then shows the key and the public `typeName*` is null.
+
 **UI**
 - Asetukset gets a tab **"Roolit / Roles"** (`/settings/roles`): ordered list (up/down buttons, keyboard accessible; drag optional) with FI name, EN name (inline edit, Enter/blur saves, usual states), usage counts ("12 keikkariviä · 3 kokoonpanoa · 5 henkilöä"), an **Aktiivinen** switch, and **Poista** only when unused (otherwise a hint "Käytössä – voit piilottaa"). Add form at the bottom (FI name required, EN optional). Inactive roles shown muted.
 - Everywhere role names are shown, the UI uses `reference.musicianRoles` (FI/EN by UI language; EN falls back to FI; unknown key → the key). Musician role labels are removed from the i18n files. New choices (person roles picker, cost line type picker, lineup editor, convert dialog) offer only active roles in configured order; existing data with an inactive role still shows its name. Public freelancer page uses `typeNameFi/En`.

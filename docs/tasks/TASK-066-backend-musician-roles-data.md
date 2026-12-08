@@ -1,7 +1,7 @@
 # TASK-066: Musician roles as data (role configuration)
 
 - **owner:** backend
-- **status:** todo
+- **status:** done
 - **spec:** docs/api-contract.md "Role configuration — musician roles become data (owner request 2026-12-07)"
 - **depends on:** none
 
