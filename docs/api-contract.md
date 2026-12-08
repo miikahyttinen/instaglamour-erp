@@ -862,6 +862,7 @@ A date is a **hot day** when at least **3 offers** have that event date. Counted
 
 **UI**
 - **Keikat list:** a 🔥 after the date of every gig whose **start date** is a hot day (desktop and phone rows), tooltip/accessible label "Kuuma päivä: N tarjousta / Hot day: N offers". Data: one `GET /api/hot-days` for the selected year (Jan 1 – Dec 31); refreshed when offers change.
+- **Tarjoukset list (2026-12-08):** the same 🔥 + tooltip after **Tapahtumapäivä** of every offer whose event date is a hot day (desktop table, phone rows, deleted view). Data: `GET /api/hot-days` once per distinct event-date year among the listed offers (cached per year, shared with Keikat); refreshed when offers change.
 - **Forms:** when the chosen date is already a hot day, show a badge **"Kuuma päivä 🔥 / Hot day 🔥"** with "N tarjousta / N offers" next to the date field — on the new-offer form (event date), the new-gig form (start date) and the offer convert dialog (start date). Uses `GET /api/hot-days?from=<date>&to=<date>`; nothing shown while loading, on error, or when not hot. The count is of existing offers (the one being created is not included).
 
 ## Change log
