@@ -1143,6 +1143,7 @@ test('convert modal: a zero-delay double click on "Muuta keikaksi" sends one req
   await actions.getByRole('button', { name: `Muuta keikaksi: ${offer.eventName}` }).click();
   await expectConvertModal(page);
   await chooseCustomLineup(page, offer.eventName);
+  await field(page, 'Hinta (alv 0 %)').fill('1000'); // starts empty, required (TASK-216)
   await confirmButton(page).dblclick();
   await expect(convertModal(page)).toHaveCount(0);
   await expect(actions.getByRole('link', { name: `Keikka: ${offer.eventName}` })).toBeVisible();
