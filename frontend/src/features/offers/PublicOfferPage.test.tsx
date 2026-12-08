@@ -69,7 +69,6 @@ describe('PublicOfferPage /o/:token', () => {
           eventDate: '2026-06-13',
           venue: 'Venue X',
           city: null,
-          lineup: ['Person 1'],
           includesText: null,
           spotifyUrl: 'https://example.com/listen',
           references: null,

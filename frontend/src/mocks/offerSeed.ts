@@ -8,7 +8,7 @@ import { createOffer, logOfferEvent, markConverted, type OfferState } from './of
 
 /** Full demo offer: references, seller phone. Open `/o/<this>` with `npm run dev:mock`. */
 export const DEMO_OFFER_TOKEN = 'demo-offer-0123456789abcdefghijklmnopqrstuvwxyzABCDEF';
-/** Minimal demo offer: no references, no phone, one lineup line. */
+/** Minimal demo offer: no references, no phone. */
 export const MINIMAL_OFFER_TOKEN = 'demo-offer-minimal-0123456789abcdefghijklmnopqrstuvwxyz';
 
 /** Fixed ids of the seeded offers (`/offers/<id>` keeps working after a reload in dev:mock). */
@@ -37,7 +37,6 @@ export function seedOffers(events: EventState, partners: Partner[], year = new D
   const { settings } = state;
   const base = {
     city: null,
-    lineup: ['Vocals – Person 1', 'Guitar – Person 2', 'Bass – Person 3', 'Drums – Person 4'],
     includesText: settings.defaultIncludes,
     showReferences: true,
     priceCents: 100000,
@@ -72,7 +71,6 @@ export function seedOffers(events: EventState, partners: Partner[], year = new D
       eventName: 'Wedding Y',
       eventDate: '2026-08-22',
       venue: 'Venue Z',
-      lineup: ['Duo – Person 1 & Person 2'],
       includesText: null,
       showReferences: false,
       priceCents: null,

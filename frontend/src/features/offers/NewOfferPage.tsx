@@ -4,7 +4,6 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import type { FieldCode, OfferEventType, OfferSource } from '../../api/enums';
-import { isMusicianRole } from '../../api/enums';
 import { offersApi } from '../../api/endpoints';
 import type { OfferCreate } from '../../api/types';
 import { useSignedInPartner } from '../../auth/SignedInContext';
@@ -18,7 +17,6 @@ import { apiErrorMessage, apiFieldErrors } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
 import { parseMoneyField } from '../../lib/moneyField';
 import { activePartners } from '../../reference/partners';
-import { useRoleName } from '../../reference/roleNames';
 import { useReference } from '../../reference/useReference';
 import { ClientSelect } from '../clients/ClientSelect';
 import { PartnerOptions } from '../events/formParts';
@@ -33,7 +31,6 @@ interface FormState {
   venue: string;
   city: string;
   sellerId: string;
-  lineup: string;
   includesText: string;
   showReferences: boolean;
   price: string;
@@ -49,19 +46,12 @@ const FIELD_TO_CONTROL: Record<string, keyof FormState> = {
   venue: 'venue',
   city: 'city',
   sellerId: 'sellerId',
-  lineup: 'lineup',
   includesText: 'includesText',
   showReferences: 'showReferences',
   priceCents: 'price',
   source: 'source',
   eventType: 'eventType',
 };
-
-const lines = (text: string) =>
-  text
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean);
 
 /**
  * New offer (UC-029 step 1–2). Seller defaults to me. "What's included" is sent only when filled:
@@ -75,7 +65,6 @@ export function NewOfferPage() {
   const navigate = useNavigate();
   const applyOffer = useApplyOffer();
   const { data: reference } = useReference();
-  const roleName = useRoleName();
   const options = useOfferOptions();
   const [form, setForm] = useState<FormState>({
     clientId: null,
@@ -84,7 +73,6 @@ export function NewOfferPage() {
     venue: '',
     city: '',
     sellerId: me.id,
-    lineup: '',
     includesText: '',
     showReferences: false,
     price: '',
@@ -110,20 +98,6 @@ export function NewOfferPage() {
     },
   });
 
-  const fillFromTemplate = (templateId: string) => {
-    const template = reference?.lineupTemplates.find((tpl) => tpl.id === templateId);
-    // The offer lists the performers: the lineup's musician-role lines (own role = its description).
-    if (template) {
-      const performers = template.lines.filter((line) => isMusicianRole(line.type));
-      set(
-        'lineup',
-        performers
-          .map((line) => (line.type === 'OTHER_ROLE' && line.description ? line.description : roleName(line.type)))
-          .join('\n'),
-      );
-    }
-  };
-
   const priceParsed = parseMoneyField(form.price, lang, false);
 
   const onSubmit = (e: FormEvent) => {
@@ -145,7 +119,6 @@ export function NewOfferPage() {
       eventDate: form.eventDate,
       venue: form.venue.trim(),
       city: form.city.trim() || null,
-      lineup: lines(form.lineup),
       showReferences: form.showReferences,
       priceCents: priceParsed.cents,
       sellerId: form.sellerId,
@@ -198,26 +171,6 @@ export function NewOfferPage() {
                 <PartnerOptions partners={activePartners(reference?.partners)} />
               </select>
             )}
-          </Field>
-          <Field label={t('newOffer.fillFromTemplate')}>
-            {(p) => (
-              <select
-                {...p}
-                value=""
-                onChange={(e) => fillFromTemplate(e.target.value)}
-                disabled={!reference?.lineupTemplates.length}
-              >
-                <option value="">{t('newOffer.chooseTemplate')}</option>
-                {reference?.lineupTemplates.map((tpl) => (
-                  <option key={tpl.id} value={tpl.id}>
-                    {tpl.name}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <Field label={t('offer.fields.lineup')} error={errors.lineup} hint={t('offer.fields.lineupHint')}>
-            {(p) => <textarea {...p} rows={5} value={form.lineup} onChange={(e) => set('lineup', e.target.value)} />}
           </Field>
           <Field label={t('offer.fields.includes')} error={errors.includesText} hint={t('newOffer.includesHint')}>
             {(p) => (

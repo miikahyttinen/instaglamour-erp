@@ -17,7 +17,6 @@ export function addMockOffer(overrides: Partial<NewOfferInput> & { clientId: str
       eventDate: `${TEST_YEAR}-06-01`,
       venue: 'Venue X',
       city: null,
-      lineup: ['Line 1', 'Line 2'],
       includesText: 'Included 1',
       showReferences: false,
       priceCents: 100000,
