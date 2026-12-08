@@ -1,7 +1,7 @@
 # TASK-214: Producer table takes 40 % of the year summary width on desktop
 
 - **owner:** ui
-- **status:** todo
+- **status:** done
 - **spec:** owner request 2026-12-08 (UI only); follows TASK-213
 - **depends on:** TASK-213 (merged)
 
