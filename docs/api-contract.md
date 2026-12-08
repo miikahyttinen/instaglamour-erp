@@ -842,7 +842,14 @@ Musician (person) roles are no longer a fixed code list: partners add, rename, r
 - Asetukset gets a tab **"Roolit / Roles"** (`/settings/roles`): ordered list (up/down buttons, keyboard accessible; drag optional) with FI name, EN name (inline edit, Enter/blur saves, usual states), usage counts ("12 keikkariviä · 3 kokoonpanoa · 5 henkilöä"), an **Aktiivinen** switch, and **Poista** only when unused (otherwise a hint "Käytössä – voit piilottaa"). Add form at the bottom (FI name required, EN optional). Inactive roles shown muted.
 - Everywhere role names are shown, the UI uses `reference.musicianRoles` (FI/EN by UI language; EN falls back to FI; unknown key → the key). Musician role labels are removed from the i18n files. New choices (person roles picker, cost line type picker, lineup editor, convert dialog) offer only active roles in configured order; existing data with an inactive role still shows its name. Public freelancer page uses `typeNameFi/En`.
 
+## Offers have no lineup (owner request 2026-12-08)
+The lineup is chosen only when converting an offer to a gig or creating a gig (lineup template / custom lineup, unchanged).
+- `OfferDetail` and `PublicOffer` (public page and `preview`) **drop `lineup`**. `POST /api/offers` and `PATCH /api/offers/{id}` ignore a `lineup` key like any unknown key (no error, nothing stored).
+- The DB column is **kept** with its existing values (no data loss), just no longer read or written by the API. Seed/import still accepts `lineup` on offers (stored, not exposed) so existing seed files stay valid.
+- UI: no lineup / performers field on the new-offer form or the offer page; the customer's public offer page shows no lineup section. Convert dialog and new-gig form unchanged.
+
 ## Change log
+- 2026-12-08 – Offers have no lineup: dropped from OfferDetail/PublicOffer, ignored on POST/PATCH (PM)
 - 2026-12-07 – Role configuration: musician roles as data (GET/POST/PATCH/DELETE /api/musician-roles, order), reference.musicianRoles, typeName on public freelancer lines (PM)
 - 2026-12-07 – Tasks sortable by owner; My gigs renamed "Omat / For me" (/for-me) with My tasks section (PM, UI only)
 - 2026-12-07 – Compact partner badges (first name, fixed size) and compact partner selects (PM, UI only)
