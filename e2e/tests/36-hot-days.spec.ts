@@ -1,12 +1,13 @@
 import type { Page } from '@playwright/test';
 import { createEventViaApi, eventTable, suffix } from './events';
 import { api, expect, expectNoHorizontalScroll, fiDate, goNav, isMobile, signIn, tagOf, test } from './helpers';
-import { createClientViaApi, createOfferViaApi } from './offers';
+import { createClientViaApi, createOfferViaApi, offerRow } from './offers';
 
 // TASK-217 (api-contract "Hot days", owner request 2026-12-08): a date with ≥ 3 non-deleted offers
 // is a hot day. Keikat list: 🔥 after the gig date (tooltip / name "Kuuma päivä: N tarjousta"),
 // one GET /api/hot-days per year, refreshed after an offer change, the date column not wider.
-// Forms: "Kuuma päivä 🔥" + "N tarjousta" next to the date. Each project writes to its own year
+// Forms: "Kuuma päivä 🔥" + "N tarjousta" next to the date. Tarjoukset (TASK-218): 🔥 after
+// Tapahtumapäivä, one request per event-date year of the listed offers. Each project writes to its own year
 // (M 2063, D 2064); names carry a random suffix.
 
 const yearOf = (tag: string) => (tag === 'M' ? 2063 : 2064);
@@ -157,4 +158,93 @@ test('Forms: "Kuuma päivä 🔥" next to the date on New offer and New gig for 
     await expect(badge, `${path}: another date`).toHaveCount(0);
     await expect(offers).toHaveCount(0);
   }
+});
+
+test('Tarjoukset: 🔥 after Tapahtumapäivä on the offers of a hot date only; deleted view; column not wider', async ({
+  page,
+}, testInfo) => {
+  const tag = tagOf(testInfo);
+  const year = yearOf(tag);
+  await signIn(page, undefined, { selectedYear: year });
+  const s = `${tag}${suffix()}`;
+  const client = await createClientViaApi(page, `Client ${s}`);
+  const hot = `${year}-09-15`;
+  const cold = `${year}-09-16`;
+  const hotIds: string[] = [];
+  for (const i of [1, 2, 3, 4]) {
+    const offer = await createOfferViaApi(page, {
+      clientId: client.id,
+      eventName: `Offer ${s} ${i}`,
+      eventDate: hot,
+      venue: 'Venue X',
+    });
+    hotIds.push(offer.id);
+  }
+  await createOfferViaApi(page, { clientId: client.id, eventName: `Offer ${s} cold`, eventDate: cold, venue: 'Venue X' });
+  // A deleted offer does not count (3 left → still hot) but is marked in the deleted view.
+  await api(page).delete(`/offers/${hotIds[3]}`);
+  const count = await offerCountOn(page, hot);
+  expect(count).toBeGreaterThanOrEqual(3);
+
+  const requests = trackHotDayRequests(page);
+  await page.goto(`/offers?q=${encodeURIComponent(`Offer ${s}`)}`);
+  const name = `Kuuma päivä: ${count} tarjousta`;
+  for (const i of [1, 2, 3]) {
+    const row = offerRow(page, `Offer ${s} ${i}`);
+    const flame = row.getByRole('img', { name });
+    await expect(flame, `offer ${i}`).toBeVisible();
+    await expect(flame).toHaveText('🔥');
+    await expect(flame).toHaveAttribute('title', name);
+    // Right after the event date, in the Tapahtumapäivä cell.
+    await expect(row.locator('td.offer-col-event-date')).toHaveText(`${fiDate(hot)}🔥`);
+  }
+  const coldRow = offerRow(page, `Offer ${s} cold`);
+  await expect(coldRow).toBeVisible();
+  // The suite runs on a fresh database (README); a rerun could have made the other date hot too.
+  if ((await offerCountOn(page, cold)) === 0) {
+    await expect(coldRow.getByRole('img', { name: /^Kuuma päivä/ })).toHaveCount(0);
+  }
+  await page.waitForLoadState('networkidle');
+  expect(requests, 'one request for the one event-date year listed').toEqual([`${year}-01-01..${year}-12-31`]);
+  await expectNoHorizontalScroll(page, 'Tarjoukset with a hot day');
+
+  if (!isMobile(testInfo)) {
+    // The date column is as wide with the 🔥 as without it and the 🔥 stays clear of the next
+    // visible cell's text; no sideways scroll at 600–1920 px.
+    const dateCell = offerRow(page, `Offer ${s} 1`).locator('td.offer-col-event-date');
+    const geometry = () =>
+      dateCell.evaluate((td) => {
+        const flameBox = td.querySelector('.hot-day-flame')?.getBoundingClientRect() ?? null;
+        let next = td.nextElementSibling as HTMLElement | null;
+        while (next && next.getBoundingClientRect().width === 0) next = next.nextElementSibling as HTMLElement | null;
+        const nextText = next!.getBoundingClientRect().left + parseFloat(getComputedStyle(next!).paddingLeft);
+        return { width: td.getBoundingClientRect().width, flameRight: flameBox?.right ?? null, nextText };
+      });
+    for (const width of [600, 900, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth), { message: `${width} px: page width` })
+        .toBeLessThanOrEqual(width);
+      await expectNoHorizontalScroll(page, `Tarjoukset with a hot day at ${width} px`);
+      const withFlame = await geometry();
+      expect(withFlame.flameRight, `${width} px: 🔥 shown`).not.toBeNull();
+      expect(withFlame.flameRight!, `${width} px: 🔥 stays clear of the next cell's text`).toBeLessThanOrEqual(
+        withFlame.nextText + 0.5,
+      );
+      await dateCell.evaluate((td) => td.querySelector('.hot-day-flame-slot')!.setAttribute('hidden', ''));
+      const withoutFlame = await geometry();
+      await dateCell.evaluate((td) => td.querySelector('.hot-day-flame-slot')!.removeAttribute('hidden'));
+      expect(withFlame.width, `${width} px: the date column is not wider with the 🔥`).toBeCloseTo(withoutFlame.width, 0);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+  }
+
+  // Deleted view: the deleted offer on the hot date shows the 🔥 too.
+  await page.getByRole('button', { name: 'Poistetut', exact: true }).click();
+  const deletedRow = page
+    .getByRole('table', { name: 'Poistetut', exact: true })
+    .getByRole('row')
+    .filter({ hasText: `Offer ${s} 4` });
+  await expect(deletedRow.getByRole('img', { name })).toBeVisible();
+  await expectNoHorizontalScroll(page, 'Tarjoukset deleted view with a hot day');
 });
