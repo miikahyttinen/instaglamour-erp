@@ -309,7 +309,8 @@ describe('offer conversion uses the same rules', () => {
     const { world } = s;
     const lineup = await createLineup({ name: 'Lineup B', lines: [{ type: 'VOC', defaultCents: 30000 }, { type: 'SALES', defaultCents: 1000 }] });
     const offer = await wonOffer();
-    const draft = (await call(s, 'GET', `/api/offers/${offer.id}/event-draft`)).json();
+    // The draft has no price (TASK-068): the partner enters it.
+    const draft = { ...(await call(s, 'GET', `/api/offers/${offer.id}/event-draft`)).json(), priceCents: 100000 };
 
     await patch(lineup.id, { active: false });
     const inactive = await call(s, 'POST', `/api/offers/${offer.id}/convert`, { ...draft, lineupTemplateId: lineup.id });

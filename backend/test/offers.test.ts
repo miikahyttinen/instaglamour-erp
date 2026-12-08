@@ -757,7 +757,7 @@ describe('GET /api/offers/{id}/event-draft (BR-105)', () => {
       houseTechnician: false,
       sellerId: s.world.b.id,
       producerId: s.world.b.id,
-      priceCents: 300000,
+      priceCents: null, // TASK-068: the offer's price is only an estimate
       additionalSalesCents: 0,
       additionalSalesDescription: null,
       notes: null,
@@ -769,9 +769,11 @@ describe('GET /api/offers/{id}/event-draft (BR-105)', () => {
     expect((await history(offer.id)).map((e) => e.type)).toEqual(['DISPOSITION_CHANGED', 'CREATED']);
   });
 
-  it('price 0 when empty; venue without city', async () => {
+  it('price null with or without an offer estimate; venue without city', async () => {
     const offer = await createWonOffer({ priceCents: null, city: null });
-    expect((await draft(offer.id)).json()).toMatchObject({ priceCents: 0, venue: 'Venue X' });
+    expect((await draft(offer.id)).json()).toMatchObject({ priceCents: null, venue: 'Venue X' });
+    const priced = await createWonOffer({ eventName: 'Priced', priceCents: 300000 });
+    expect((await draft(priced.id)).json()).toMatchObject({ priceCents: null });
   });
 
   it('an inactive seller falls back to the caller as seller and producer (BR-111)', async () => {
@@ -785,7 +787,7 @@ describe('GET /api/offers/{id}/event-draft (BR-105)', () => {
     await testDb().client.update({ where: { id: clientA.id }, data: { deletedAt: new Date() } });
     const body = (await draft(offer.id)).json();
     expect(body).toMatchObject({ clientId: null, lineupTemplateId: null, lineupName: null });
-    const res = await call(s, 'POST', `/api/offers/${offer.id}/convert`, { ...body, lineupName: 'Lineup X' });
+    const res = await call(s, 'POST', `/api/offers/${offer.id}/convert`, { ...body, lineupName: 'Lineup X', priceCents: 300000 });
     expect(res.statusCode).toBe(201);
     expect(res.json().event).toMatchObject({ clientId: null, offerId: offer.id });
   });
@@ -817,18 +819,43 @@ describe('POST /api/offers/{id}/convert with an edited EventCreate', () => {
   const convert = (id: string, body: unknown) => call(s, 'POST', `/api/offers/${id}/convert`, body);
   const rawDraftOf = async (id: string) =>
     (await call(s, 'GET', `/api/offers/${id}/event-draft`)).json<Record<string, unknown>>();
-  // The draft as the partner submits it after choosing a custom lineup (the draft has no lineup).
-  const draftOf = async (id: string) => ({ ...(await rawDraftOf(id)), lineupName: 'Event 1' });
+  // The draft as the partner submits it after choosing a custom lineup and entering the price (the
+  // draft has neither).
+  const draftOf = async (id: string) => ({ ...(await rawDraftOf(id)), lineupName: 'Event 1', priceCents: 300000 });
 
-  it('the unchanged draft needs a lineup choice (no lineup prefill) → 400 REQUIRED, nothing created', async () => {
+  it('the unchanged draft needs a lineup choice and a price (no prefill) → 400 REQUIRED, nothing created', async () => {
     const offer = await createWonOffer({ sellerId: s.world.b.id });
-    const res = await convert(offer.id, await rawDraftOf(offer.id));
+    const raw = await rawDraftOf(offer.id);
+    const res = await convert(offer.id, raw);
     expect(res.statusCode).toBe(400);
-    expect(res.json()).toEqual(validation({ lineupName: 'REQUIRED' }));
+    // The price is checked with the other fields, the lineup choice after them (as in POST /api/events).
+    expect(res.json()).toEqual(validation({ priceCents: 'REQUIRED' }));
+    const noLineup = await convert(offer.id, { ...raw, priceCents: 300000 });
+    expect(noLineup.statusCode).toBe(400);
+    expect(noLineup.json()).toEqual(validation({ lineupName: 'REQUIRED' }));
     expect(await testDb().event.count()).toBe(0);
   });
 
-  it('the draft with the event name as custom lineup gives the same event as no body', async () => {
+  it('a body without priceCents (missing or null) → 400 priceCents REQUIRED, same as POST /api/events (TASK-068)', async () => {
+    const offer = await createWonOffer({ sellerId: s.world.b.id });
+    const { priceCents: _omit, ...withoutPrice } = await draftOf(offer.id);
+    for (const body of [withoutPrice, { ...withoutPrice, priceCents: null }]) {
+      const res = await convert(offer.id, body);
+      expect(res.statusCode).toBe(400);
+      expect(res.json()).toEqual(validation({ priceCents: 'REQUIRED' }));
+      const viaEvents = await call(s, 'POST', '/api/events', body);
+      expect(viaEvents.json()).toEqual(res.json());
+    }
+    expect(await testDb().event.count()).toBe(0);
+    expect((await get(offer.id)).json()).toMatchObject({ eventId: null });
+    // The entered price wins over the offer's estimate.
+    const ok = await convert(offer.id, { ...withoutPrice, priceCents: 250000 });
+    expect(ok.statusCode).toBe(201);
+    expect(ok.json().event).toMatchObject({ priceCents: 250000, offerId: offer.id });
+    expect(ok.json().offer).toMatchObject({ priceCents: 300000 });
+  });
+
+  it('the draft with the event name as custom lineup and the offer price gives the same event as no body', async () => {
     const offer = await createWonOffer({ sellerId: s.world.b.id });
     const res = await convert(offer.id, await draftOf(offer.id));
     expect(res.statusCode).toBe(201);
@@ -1021,7 +1048,7 @@ describe('BR-109: only accepted, upcoming offers convert', () => {
     }
     // With a body too.
     const withBody = await createWonOffer({ eventDate: today(), eventName: 'With body' });
-    const res = await convert(withBody.id, { ...(await draft(withBody.id)).json<Record<string, unknown>>(), lineupName: 'Lineup X' });
+    const res = await convert(withBody.id, { ...(await draft(withBody.id)).json<Record<string, unknown>>(), lineupName: 'Lineup X', priceCents: 300000 });
     expect(res.statusCode).toBe(201);
   });
 

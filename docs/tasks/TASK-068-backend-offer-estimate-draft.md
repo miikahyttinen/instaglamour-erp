@@ -1,7 +1,7 @@
 # TASK-068: event-draft without price (offer price is an estimate)
 
 - **owner:** backend
-- **status:** todo
+- **status:** done
 - **spec:** docs/api-contract.md "Offer price is an estimate (owner request 2026-12-08)"
 - **depends on:** none
 
