@@ -8,6 +8,7 @@ import { clientHandlers } from './clientHandlers';
 import { db, setMockSession } from './data';
 import { freelancerHandlers } from './freelancerHandlers';
 import { costLineHandlers, eventHandlers, invoiceRowHandlers } from './eventHandlers';
+import { hotDaysHandlers } from './hotDaysHandlers';
 import { hoursHandlers } from './hoursHandlers';
 import { importHandlers } from './importHandlers';
 import { lineupHandlers } from './lineupHandlers';
@@ -94,6 +95,7 @@ export const handlers = [
   ...freelancerHandlers,
   ...referenceHandlers,
   ...offerHandlers,
+  ...hotDaysHandlers,
   ...referencesHandlers,
   ...myEventsHandlers,
   ...eventHandlers,

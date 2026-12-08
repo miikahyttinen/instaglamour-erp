@@ -46,6 +46,8 @@ import type {
   OfferListQuery,
   OfferListResponse,
   OfferStats,
+  HotDay,
+  HotDayQuery,
   OfferUpdate,
   Reference,
   ReferenceCreate,
@@ -301,6 +303,13 @@ export const offersApi = {
   history: (id: Id) => apiRequest<OfferEvent[]>(`/offers/${id}/history`),
   /** BR-122: KPI cards (all offers; year series around `year`, default = current Helsinki year). */
   stats: (year?: number) => apiRequest<OfferStats>('/offers/stats', { query: { year } }),
+};
+
+// ---------- Hot days (contract "Hot days", owner request 2026-12-08) ----------
+
+export const hotDaysApi = {
+  /** Only the hot dates in the inclusive range, ascending (partners only). */
+  list: (query: HotDayQuery) => apiRequest<HotDay[]>('/hot-days', { query: { ...query } }),
 };
 
 // ---------- Tasks ----------
