@@ -1,7 +1,7 @@
 # TASK-218: Hot day 🔥 on the Tarjoukset list
 
 - **owner:** ui
-- **status:** todo
+- **status:** done
 - **spec:** docs/api-contract.md "Hot days" → "Tarjoukset list (2026-12-08)"
 - **depends on:** TASK-217 (merged)
 
