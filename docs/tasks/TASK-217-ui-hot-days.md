@@ -1,7 +1,7 @@
 # TASK-217: Hot day markers (Keikat list + offer/gig forms)
 
 - **owner:** ui
-- **status:** todo
+- **status:** done
 - **spec:** docs/api-contract.md "Hot days (owner request 2026-12-08)"
 - **depends on:** none (MSW mocks; real API via TASK-069)
 
