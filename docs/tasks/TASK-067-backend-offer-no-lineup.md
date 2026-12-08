@@ -1,7 +1,7 @@
 # TASK-067: Offers have no lineup (API)
 
 - **owner:** backend
-- **status:** todo
+- **status:** done
 - **spec:** docs/api-contract.md "Offers have no lineup (owner request 2026-12-08)"
 - **depends on:** none
 
