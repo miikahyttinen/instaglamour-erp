@@ -1,7 +1,7 @@
 # TASK-216: "Arvioitu hinta" on offers; price set when converting
 
 - **owner:** ui
-- **status:** todo
+- **status:** done
 - **spec:** docs/api-contract.md "Offer price is an estimate (owner request 2026-12-08)"
 - **depends on:** none (MSW mocks; real API via TASK-068)
 
