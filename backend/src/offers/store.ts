@@ -204,6 +204,8 @@ type DraftSource = Pick<Offer, 'eventDate' | 'eventName' | 'venue' | 'city' | 'p
  * named after the event, venue "venue, city", client, price (0 if empty), seller and producer =
  * offer seller. BR-111: a removed (inactive) partner is never chosen for a new event, so if the
  * offer's seller has been removed (or made an accountant, TASK-064), the converting partner is used instead.
+ * GET event-draft blanks the lineup and the price (the offer's price is an estimate, TASK-068); this
+ * full prefill is what convert without a body uses.
  */
 export async function offerEventDraft(
   tx: Tx,

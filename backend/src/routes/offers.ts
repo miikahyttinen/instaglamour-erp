@@ -322,10 +322,13 @@ export function offerRoutes(app: FastifyInstance, deps: AppDeps): void {
     // empty and the prefilled form submits cleanly (PM decision 2026-10-20). Convert without a
     // body is unchanged. The lineup is not prefilled (owner 2026-11-07): the partner picks a lineup
     // template or types a custom lineup name; convert without a body still uses the event name.
+    // The offer's price is only an estimate (owner 2026-12-08): the partner enters the real price,
+    // so it is not prefilled; convert without a body still uses the offer's price (0 if empty).
     return {
       ...draft,
       lineupTemplateId: null,
       lineupName: null,
+      priceCents: null,
       clientId: offer.client.deletedAt ? null : draft.clientId,
     };
   });
