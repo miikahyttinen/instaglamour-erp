@@ -604,6 +604,23 @@ describe('producer counts per quarter (TASK-203)', () => {
     expect(rowsOf[4]!.closest('tfoot')).not.toBeNull();
     // Grand total = the "Keikkoja" tile.
     expect(within(summary).getByText('Keikkoja').nextSibling).toHaveTextContent('4');
+
+    // TASK-213: two blocks in the summary body (side by side from 1080 px via CSS): the six tiles
+    // with the cancelled line under them, then the producer table; tile order unchanged.
+    const body = summary.querySelector('.event-year-summary-body')!;
+    const [tiles, table] = [...body.children];
+    expect(tiles).toHaveClass('event-year-summary-tiles');
+    expect(table).toContainElement(producerTable());
+    expect(body.children).toHaveLength(2);
+    expect([...tiles!.querySelectorAll('.stat-tile-label')].map((l) => l.textContent)).toEqual([
+      'Keikkoja',
+      'Myytyjen keikkojen summa',
+      'Kulut, budjetti',
+      'Kulut, toteuma',
+      'Kate, budjetti',
+      'Kate, toteuma',
+    ]);
+    expect(tiles!.lastElementChild).toHaveTextContent(/peru/i);
   });
 
   it('is in English with the language switched', async () => {

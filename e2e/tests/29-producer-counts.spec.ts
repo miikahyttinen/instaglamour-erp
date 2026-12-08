@@ -103,3 +103,61 @@ test('Keikat: "Tuottajat" table counts a new SOLD event of the producer in its q
   await expect(en).toBeVisible();
   await expect(en.locator('tfoot th')).toHaveText('Total');
 });
+
+// TASK-213: from a 1080 px wide summary (content width, so the sidebar state counts; same breakpoint
+// as the gig page columns) the six tiles (3 × 2, cancelled line below) are on the left and
+// "Tuottajat" on the right, top-aligned, the table as wide as its content; the gig table full width
+// below. Narrower: tiles, then the table under them. Read-only.
+test('Keikat: tiles and "Tuottajat" side by side on a wide page, stacked otherwise; gig table below', async ({ page }, testInfo) => {
+  const SIDEBAR_KEY = 'ig-sidebar'; // frontend/src/layout/sidebarState.ts
+  const summary = page.getByRole('region', { name: /^(Vuosi yhteensä|Year total)$/ });
+  const tiles = summary.locator('.event-stat-grid .stat-tile');
+  const box = async (l: Locator) => (await l.boundingBox())!;
+
+  const check = async (where: string, sideBySide: boolean) => {
+    await page.goto('/gigs');
+    await expect(summary.getByRole('table')).toBeVisible();
+    await expect(tiles).toHaveCount(6);
+    const grid = await box(summary.locator('.event-stat-grid'));
+    const table = await box(summary.locator('.event-producer-counts'));
+    const tileBoxes = await Promise.all([0, 1, 2, 3, 4, 5].map((i) => box(tiles.nth(i))));
+    const tileRows = new Set(tileBoxes.map((b) => Math.round(b.y))).size;
+    const whole = await box(summary);
+    if (sideBySide) {
+      expect(tileRows, `${where}: tiles 3 × 2`).toBe(2);
+      expect(table.x, `${where}: table right of the tiles`).toBeGreaterThanOrEqual(grid.x + grid.width);
+      expect(Math.abs(table.y - grid.y), `${where}: both columns top-aligned`).toBeLessThanOrEqual(1);
+      expect(table.width, `${where}: table sized to its content`).toBeLessThan(whole.width / 2);
+      expect(table.x + table.width, `${where}: table at the right edge`).toBeGreaterThan(whole.x + whole.width - 2);
+    } else {
+      expect(table.y, `${where}: table under the tiles`).toBeGreaterThanOrEqual(grid.y + grid.height);
+      expect(Math.abs(table.x - grid.x), `${where}: one column`).toBeLessThanOrEqual(1);
+      expect(table.width, `${where}: table full width`).toBeGreaterThan(whole.width - 2);
+    }
+    const gigs = await box(page.getByRole('table', { name: /^(Keikkalista|Gig list)$/ }));
+    expect(gigs.y, `${where}: gig table below the summary`).toBeGreaterThanOrEqual(
+      Math.max(grid.y + grid.height, table.y + table.height),
+    );
+    await expectNoHorizontalScroll(page, `Keikat summary, ${where}`);
+  };
+
+  if (isMobile(testInfo)) {
+    await signIn(page);
+    await check('375 px', false);
+    return;
+  }
+  for (const [mode, w, sideBySide, language] of [
+    ['expanded', 900, false, 'fi'],
+    ['expanded', 1280, false, 'fi'], // content ≈ 1000 px: below the breakpoint, as on the gig page
+    ['collapsed', 1280, true, 'fi'],
+    ['expanded', 1440, true, 'fi'],
+    ['collapsed', 1440, true, 'en'],
+    ['expanded', 1920, true, 'en'],
+    ['collapsed', 1920, true, 'fi'],
+  ] as const) {
+    await signIn(page, undefined, { language });
+    await page.addInitScript(([key, value]) => window.localStorage.setItem(key, value), [SIDEBAR_KEY, mode]);
+    await page.setViewportSize({ width: w, height: 900 });
+    await check(`sidebar ${mode}, ${w} px, ${language}`, sideBySide);
+  }
+});

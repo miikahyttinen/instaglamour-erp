@@ -298,7 +298,8 @@ test.describe('desktop sidebar', () => {
   test('Keikat and Tarjoukset: no page or table horizontal overflow at 1200 / 1440 / 1920 px, the table fills the width', async ({ page }) => {
     const tableBox = () =>
       page.evaluate(() => {
-        const wrap = document.querySelector<HTMLElement>('main .table-wrap');
+        // The list table, not the Keikat "Tuottajat" table (content-sized next to the tiles, TASK-213).
+        const wrap = document.querySelector<HTMLElement>('main .table-wrap:not(.event-producer-counts)');
         const table = wrap?.querySelector('table');
         const container = document.querySelector<HTMLElement>('main .page-container');
         if (!wrap || !table || !container) return null;
