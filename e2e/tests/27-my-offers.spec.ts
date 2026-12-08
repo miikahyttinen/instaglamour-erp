@@ -169,6 +169,8 @@ test('My gigs offers: contract not done until ticked on the gig; follow-up until
   await expect(contractBox).not.toBeChecked();
   await dialog.getByLabel('Kokoonpano', { exact: true }).selectOption({ label: 'Oma kokoonpano' });
   await dialog.getByLabel('Kokoonpanon nimi', { exact: true }).fill(`Lineup ${tag}`);
+  // The price starts empty and is required (TASK-216).
+  await dialog.getByLabel('Hinta (alv 0 %)', { exact: true }).fill('1000');
   await dialog.getByRole('button', { name: 'Muuta keikaksi' }).click();
   await expect(dialog).toBeHidden();
   const converted = (await api(page).get(`/offers/${won.id}`)) as { eventId: string | null };

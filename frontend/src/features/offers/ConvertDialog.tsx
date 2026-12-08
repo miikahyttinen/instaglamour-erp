@@ -3,9 +3,9 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { isApiError } from '../../api/client';
-import type { FieldCode, Language } from '../../api/enums';
+import type { FieldCode } from '../../api/enums';
 import { offersApi } from '../../api/endpoints';
-import type { EventCreate, Id, OfferConvertResponse, OfferSummary, ReferenceData } from '../../api/types';
+import type { EventCreate, EventDraft, Id, OfferConvertResponse, OfferSummary, ReferenceData } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { Field, MoneyInput } from '../../components/fields';
@@ -13,7 +13,7 @@ import { Notice } from '../../components/Notice';
 import { StatusTag } from '../../components/StatusTag';
 import { apiErrorMessage, apiFieldErrors } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
-import { centsToInput } from '../../lib/format';
+import { formatMoney } from '../../lib/format';
 import { parseMoneyField } from '../../lib/moneyField';
 import { partnerOptions } from '../../reference/partners';
 import { useReference } from '../../reference/useReference';
@@ -23,7 +23,8 @@ import { LineupOptions } from '../events/LineupOptions';
 import { offerKeys, useApplyConvert, useOffer } from './queries';
 
 interface Props {
-  offer: Pick<OfferSummary, 'id' | 'eventName'>;
+  /** `priceCents` = the offer's estimated price, shown as a hint next to the (empty) price field. */
+  offer: Pick<OfferSummary, 'id' | 'eventName' | 'priceCents'>;
   onClose: () => void;
   /** 201: the caller closes the dialog and shows the notice with the event link. */
   onConverted: (result: OfferConvertResponse) => void;
@@ -36,6 +37,7 @@ interface FormState {
   lineupName: string;
   venue: string;
   clientId: Id | null;
+  /** Starts empty and is required (owner 2026-12-08): the offer price is only an estimate. */
   price: string;
   sellerId: Id;
   producerId: Id;
@@ -60,7 +62,7 @@ const FIELD_TO_CONTROL: Record<string, keyof FormState> = {
   contractDone: 'contractDone',
 };
 
-function formFromDraft(draft: EventCreate, lang: Language, reference: ReferenceData | undefined): FormState {
+function formFromDraft(draft: EventDraft, reference: ReferenceData | undefined): FormState {
   // The lineup is not prefilled (BR-105, owner 2026-11-07): the partner picks an active lineup or
   // "Custom lineup" and types its name. A draft name (e.g. the offer's event name) is never used.
   const template = reference?.lineupTemplates.find((tpl) => tpl.id === draft.lineupTemplateId);
@@ -70,7 +72,7 @@ function formFromDraft(draft: EventCreate, lang: Language, reference: ReferenceD
     lineupName: '',
     venue: draft.venue,
     clientId: draft.clientId ?? null,
-    price: centsToInput(draft.priceCents, lang),
+    price: '',
     sellerId: draft.sellerId,
     producerId: draft.producerId,
     contractDone: false,
@@ -79,7 +81,8 @@ function formFromDraft(draft: EventCreate, lang: Language, reference: ReferenceD
 
 /**
  * Convert to event (UC-031): a small modal prefilled from `GET /api/offers/{id}/event-draft`
- * (BR-105) with the key fields editable (lineup must be chosen) and a yellow review tag. Confirm sends the draft merged
+ * (BR-105) with the key fields editable (lineup must be chosen; price typed, the offer's estimate
+ * shown as a hint) and a yellow review tag. Confirm sends the draft merged
  * with the edited fields to `POST /api/offers/{id}/convert`. The other event fields are edited
  * later on the event page.
  */
@@ -165,12 +168,12 @@ function ConvertForm({
   draft,
   onClose,
   onConverted,
-}: Props & { draft: EventCreate }) {
+}: Props & { draft: EventDraft }) {
   const { t } = useTranslation();
   const lang = useLang();
   const applyConvert = useApplyConvert();
   const { data: reference } = useReference();
-  const [form, setForm] = useState<FormState>(() => formFromDraft(draft, lang, reference));
+  const [form, setForm] = useState<FormState>(() => formFromDraft(draft, reference));
   const [errors, setErrors] = useState<Errors>({});
   // Inactive partners are not offered (BR-111), except the prefilled value.
   const sellerOptions = partnerOptions(reference?.partners, draft.sellerId);
@@ -224,7 +227,8 @@ function ConvertForm({
     const fieldErrors: Errors = {};
     for (const [key, code] of Object.entries(codes)) fieldErrors[key as keyof FormState] = t(`fields.${code}`);
     setErrors(fieldErrors);
-    if (Object.keys(fieldErrors).length > 0) return;
+    // price.cents is null only with an error (REQUIRED / invalid) – checked here for the type too.
+    if (Object.keys(fieldErrors).length > 0 || price.cents === null) return;
     submitting.current = true;
     convert.mutate({
       ...draft,
@@ -233,7 +237,7 @@ function ConvertForm({
       lineupName: custom ? lineupName : null,
       venue: form.venue.trim(),
       clientId: form.clientId,
-      priceCents: price.cents ?? 0,
+      priceCents: price.cents,
       sellerId: form.sellerId,
       producerId: form.producerId,
       contractDone: form.contractDone,
@@ -255,7 +259,11 @@ function ConvertForm({
               value={form.startDate} onChange={(e) => set('startDate', e.target.value)} />
           )}
         </Field>
-        <Field label={t('eventForm.price')} error={errors.price}>
+        <Field
+          label={t('eventForm.price')}
+          error={errors.price}
+          hint={offer.priceCents === null ? undefined : t('convert.estimate', { price: formatMoney(offer.priceCents, lang) })}
+        >
           {(p) => <MoneyInput {...p} value={form.price} onChange={(v) => set('price', v)} />}
         </Field>
       </div>

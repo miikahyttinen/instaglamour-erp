@@ -68,7 +68,7 @@ describe('offer list (UC-028)', () => {
       'Lähde',
       'Tapahtumatyyppi',
       'Lopputulos',
-      'Hinta',
+      'Arvioitu hinta',
       'Linkitetty keikka',
       'Toiminnot',
     ]);
@@ -110,7 +110,7 @@ describe('offer list (UC-028)', () => {
       'Source',
       'Event type',
       'Disposition',
-      'Price',
+      'Estimated price',
       'Linked gig',
       'Actions',
     ]);
@@ -127,11 +127,11 @@ describe('offer list (UC-028)', () => {
     expect(within(cellOf('Tapahtuma')).getByRole('link', { name: 'Event 1' })).toHaveAttribute('title', 'Event 1');
     expect(cellOf('Tila')).toHaveClass('cell-inline');
     expect(cellOf('Tila').querySelector('.tag')).toHaveTextContent('Hyväksytty');
-    expect(cellOf('Hinta')).toHaveClass('cell-main');
+    expect(cellOf('Arvioitu hinta')).toHaveClass('cell-main');
     // Line 1 order from the CSS order: title 0 · inline 1 · end 2 · main 3 (price last).
     const rank = (c: Element) => ['cell-primary', 'cell-inline', 'cell-end', 'cell-main'].findIndex((k) => c.classList.contains(k));
     const line1 = [...row.querySelectorAll('td')].filter((c) => rank(c) >= 0).sort((x, y) => rank(x) - rank(y));
-    expect(line1.map((c) => c.getAttribute('data-label'))).toEqual(['Tapahtuma', 'Tila', 'Hinta']);
+    expect(line1.map((c) => c.getAttribute('data-label'))).toEqual(['Tapahtuma', 'Tila', 'Arvioitu hinta']);
     // Line 2: bare values (no labels).
     for (const label of ['Tapahtumapäivä', 'Asiakas', 'Luotu']) {
       expect(cellOf(label), label).toHaveClass('cell-bare');
@@ -177,11 +177,11 @@ describe('offer list (UC-028)', () => {
     addMockOffer({ clientId, eventName: 'Event 3', priceCents: 100 });
     const { user } = renderApp('/offers');
     await screen.findByRole('table', { name: 'Tarjoukset' });
-    await user.click(within(table()).getByRole('button', { name: /Hinta/ }));
+    await user.click(within(table()).getByRole('button', { name: /Arvioitu hinta/ }));
     expect(eventNames()).toEqual(['Event 3', 'Event 1', 'Event 2']);
-    await user.click(within(table()).getByRole('button', { name: /Hinta/ }));
+    await user.click(within(table()).getByRole('button', { name: /Arvioitu hinta/ }));
     expect(eventNames()).toEqual(['Event 1', 'Event 3', 'Event 2']);
-    expect(within(table()).getByRole('columnheader', { name: /Hinta/ })).toHaveAttribute('aria-sort', 'descending');
+    expect(within(table()).getByRole('columnheader', { name: /Arvioitu hinta/ })).toHaveAttribute('aria-sort', 'descending');
     await user.click(within(table()).getByRole('button', { name: /Tapahtuma$/ }));
     expect(eventNames()).toEqual(['Event 1', 'Event 2', 'Event 3']);
   });
@@ -277,7 +277,7 @@ describe('offer list (UC-028)', () => {
     // "(tyhjä)" = offers without a source.
     expect(eventNames()).toEqual(['Event 2']);
     expect(text(await screen.findByRole('region', { name: 'Tapahtumatyypeittäin' }))).toContain(fiMoney(300000));
-    expect(within(table()).getByRole('columnheader', { name: /Hinta/ })).toHaveAttribute('aria-sort', 'descending');
+    expect(within(table()).getByRole('columnheader', { name: /Arvioitu hinta/ })).toHaveAttribute('aria-sort', 'descending');
 
     await user.click(within(table()).getByRole('button', { name: 'Suodata: Lähde' }));
     const popover = screen.getByRole('dialog', { name: 'Suodata: Lähde' });
@@ -320,6 +320,7 @@ describe('offer list (UC-028)', () => {
     const dialog = screen.getByRole('dialog', { name: 'Muuta keikaksi' });
     expect(await within(dialog).findByRole('textbox', { name: 'Paikka' })).toHaveValue('Venue X, City Y');
     await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Kokoonpano' }), 'Template A');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Hinta (alv 0 %)' }), '1500');
     await user.click(within(dialog).getByRole('button', { name: 'Muuta keikaksi' }));
 
     expect(await screen.findByText('Keikka luotu tarjouksesta Event 1.', { exact: false })).toBeInTheDocument();

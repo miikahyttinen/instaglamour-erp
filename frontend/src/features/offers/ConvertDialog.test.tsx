@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { EventCreate } from '../../api/types';
+import type { EventCreate, EventDraft } from '../../api/types';
 import { db } from '../../mocks/data';
 import { server } from '../../mocks/server';
 import { addMockClient, partnerA, partnerB, TEST_YEAR } from '../../test/eventFixtures';
@@ -13,6 +13,7 @@ const partnerC = () => db.partners[2]!;
 const addMockOffer = (overrides: Parameters<typeof addAnyOffer>[0]) =>
   addAnyOffer({ disposition: 'WON', ...overrides });
 const dialog = () => screen.getByRole('dialog', { name: 'Muuta keikaksi' });
+const priceBox = () => within(dialog()).getByRole('textbox', { name: 'Hinta (alv 0 %)' });
 const optionNames = (name: string) =>
   within(within(dialog()).getByRole('combobox', { name })).getAllByRole('option').map((o) => o.textContent);
 
@@ -21,6 +22,13 @@ async function openConvert(offerId: string) {
   const app = renderApp(`/offers/${offerId}`);
   await app.user.click(await screen.findByRole('button', { name: /^Muuta keikaksi:/ }));
   await within(dialog()).findByRole('textbox', { name: 'Paikka' });
+  return app;
+}
+
+/** Opens the modal and types a price (it starts empty, owner 2026-12-08). */
+async function openConvertWithPrice(offerId: string, price = '1000') {
+  const app = await openConvert(offerId);
+  await app.user.type(priceBox(), price);
   return app;
 }
 
@@ -51,7 +59,9 @@ describe('convert offer to event in a modal (UC-031, BR-105)', () => {
     expect(d.queryByRole('textbox', { name: 'Kokoonpanon nimi' })).not.toBeInTheDocument();
     expect(d.getByRole('textbox', { name: 'Paikka' })).toHaveValue('Venue X, City Y');
     expect(d.getByRole('combobox', { name: 'Asiakas' })).toHaveValue(clientId);
-    expect(d.getByRole('textbox', { name: 'Hinta (alv 0 %)' })).toHaveValue('1234,56');
+    // The offer price is only an estimate (owner 2026-12-08): the price starts empty, the estimate is a hint.
+    expect(priceBox()).toHaveValue('');
+    expect(priceBox()).toHaveAccessibleDescription(/^Arvio: 1\s234,56\s€$/);
     expect(d.getByRole('combobox', { name: 'Myyjä' })).toHaveValue(partnerB().id);
     expect(d.getByRole('combobox', { name: 'Tuottaja' })).toHaveValue(partnerB().id);
     // Focus moves to the first field once the draft has loaded.
@@ -124,6 +134,7 @@ describe('convert offer to event in a modal (UC-031, BR-105)', () => {
     });
     const { user } = await openConvert(offer.id);
     const d = within(dialog());
+    await user.type(priceBox(), '1500');
     const select = d.getByRole('combobox', { name: 'Kokoonpano' });
     expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual([
       'Valitse kokoonpano',
@@ -178,7 +189,7 @@ describe('convert offer to event in a modal (UC-031, BR-105)', () => {
     server.events.on('request:start', ({ request }) => {
       if (request.method === 'POST' && request.url.endsWith(`/api/offers/${offer.id}/convert`)) requests.push(request.url);
     });
-    const { user } = await openConvert(offer.id);
+    const { user } = await openConvertWithPrice(offer.id);
     const d = within(dialog());
     const select = d.getByRole('combobox', { name: 'Kokoonpano' });
     await user.click(d.getByRole('button', { name: 'Muuta keikaksi' }));
@@ -227,17 +238,16 @@ describe('convert offer to event in a modal (UC-031, BR-105)', () => {
     );
     await user.type(d.getByRole('textbox', { name: 'Paikka' }), 'Venue X');
     await user.type(d.getByRole('textbox', { name: 'Kokoonpanon nimi' }), 'Event 1');
+    await user.type(priceBox(), '1000');
     await user.click(d.getByRole('button', { name: 'Muuta keikaksi' }));
-    await waitFor(() =>
-      expect(d.getByRole('textbox', { name: 'Hinta (alv 0 %)' })).toHaveAttribute('aria-invalid', 'true'),
-    );
+    await waitFor(() => expect(priceBox()).toHaveAttribute('aria-invalid', 'true'));
     expect(d.getByRole('textbox', { name: 'Paikka' })).not.toHaveAttribute('aria-invalid');
     expect(d.getByRole('button', { name: 'Muuta keikaksi' })).toBeEnabled();
   });
 
   it('409 ALREADY_CONVERTED on confirm shows the message and a link to the existing event (E1)', async () => {
     const offer = addMockOffer({ clientId, eventName: 'Event 1' });
-    const { user } = await openConvert(offer.id);
+    const { user } = await openConvertWithPrice(offer.id);
     offer.eventId = '00000000-0000-4000-8000-00000000ffff'; // converted elsewhere meanwhile
     await user.selectOptions(within(dialog()).getByRole('combobox', { name: 'Kokoonpano' }), 'Template A');
     await user.click(within(dialog()).getByRole('button', { name: 'Muuta keikaksi' }));
@@ -267,7 +277,7 @@ describe('convert offer to event in a modal (UC-031, BR-105)', () => {
 
   it('409 OFFER_NOT_CONVERTIBLE on confirm shows the message and refetches the offer (BR-109)', async () => {
     const offer = addMockOffer({ clientId, eventName: 'Event 1' });
-    const { user } = await openConvert(offer.id);
+    const { user } = await openConvertWithPrice(offer.id);
     offer.disposition = 'LOST_PRICE'; // changed elsewhere meanwhile
     await user.selectOptions(within(dialog()).getByRole('combobox', { name: 'Kokoonpano' }), 'Template A');
     await user.click(within(dialog()).getByRole('button', { name: 'Muuta keikaksi' }));
@@ -307,13 +317,13 @@ describe('convert offer to event in a modal (UC-031, BR-105)', () => {
     // A backend draft may carry an inactive partner; it stays selectable as the prefilled value.
     server.use(
       http.get('/api/offers/:id/event-draft', () => {
-        const draft: EventCreate = {
+        const draft: EventDraft = {
           startDate: `${TEST_YEAR}-06-01`,
           lineupName: 'Event 1',
           venue: 'Venue X',
           sellerId: partnerC().id,
           producerId: partnerA().id,
-          priceCents: 0,
+          priceCents: null,
           clientId,
         };
         return HttpResponse.json(draft);
@@ -336,7 +346,7 @@ describe('convert offer to event in a modal (UC-031, BR-105)', () => {
           .then((b) => requests.push(b as EventCreate));
       }
     });
-    const { user } = await openConvert(offer.id);
+    const { user } = await openConvertWithPrice(offer.id);
     const d = within(dialog());
     const box = d.getByRole('checkbox', { name: 'Sopimus tehty' });
     expect(box).not.toBeChecked();
@@ -352,11 +362,85 @@ describe('convert offer to event in a modal (UC-031, BR-105)', () => {
 
   it('converting without ticking it sends contractDone: false', async () => {
     const offer = addMockOffer({ clientId, eventName: 'Event 1' });
-    const { user } = await openConvert(offer.id);
+    const { user } = await openConvertWithPrice(offer.id);
     const d = within(dialog());
     await user.selectOptions(d.getByRole('combobox', { name: 'Kokoonpano' }), 'Template A');
     await user.click(d.getByRole('button', { name: 'Muuta keikaksi' }));
     expect(await screen.findByText(/Keikka luotu\./)).toBeInTheDocument();
     expect(db.events.events.find((g) => g.offerId === offer.id)).toMatchObject({ contractDone: false });
+  });
+  it('price is required: empty blocks the convert, the gig gets the typed price, not the estimate (2026-12-08)', async () => {
+    const offer = addMockOffer({ clientId, eventName: 'Event 1', priceCents: 500000 });
+    const requests: EventCreate[] = [];
+    server.events.on('request:start', ({ request }) => {
+      if (request.method === 'POST' && request.url.endsWith(`/api/offers/${offer.id}/convert`)) {
+        void request
+          .clone()
+          .json()
+          .then((b) => requests.push(b as EventCreate));
+      }
+    });
+    const { user } = await openConvert(offer.id);
+    const d = within(dialog());
+    expect(priceBox()).toHaveValue('');
+    // Both checked in the browser at once (the server reports priceCents first, the lineup only next).
+    await user.click(d.getByRole('button', { name: 'Muuta keikaksi' }));
+    expect(priceBox()).toHaveAttribute('aria-invalid', 'true');
+    expect(d.getByRole('combobox', { name: 'Kokoonpano' })).toHaveAttribute('aria-invalid', 'true');
+    await user.selectOptions(d.getByRole('combobox', { name: 'Kokoonpano' }), 'Template A');
+    await user.click(d.getByRole('button', { name: 'Muuta keikaksi' }));
+    expect(d.getByRole('combobox', { name: 'Kokoonpano' })).not.toHaveAttribute('aria-invalid');
+    expect(priceBox()).toHaveAttribute('aria-invalid', 'true');
+    expect(priceBox()).toHaveAccessibleDescription(/Pakollinen tieto\./);
+    expect(priceBox()).toHaveAccessibleDescription(/Arvio: 5\s000,00\s€/);
+    expect(requests).toHaveLength(0);
+    expect(offer.eventId).toBeNull();
+
+    await user.type(priceBox(), '4200');
+    await user.click(d.getByRole('button', { name: 'Muuta keikaksi' }));
+    expect(await screen.findByText(/Keikka luotu\./)).toBeInTheDocument();
+    server.events.removeAllListeners();
+    await waitFor(() => expect(requests).toHaveLength(1));
+    expect(requests[0]).toMatchObject({ priceCents: 420000 });
+    expect(db.events.events.find((g) => g.offerId === offer.id)).toMatchObject({ priceCents: 420000 });
+    // The offer keeps its estimate.
+    expect(offer.priceCents).toBe(500000);
+  });
+
+  it('shows no estimate hint when the offer has no estimated price', async () => {
+    const offer = addMockOffer({ clientId, eventName: 'Event 1', priceCents: null });
+    await openConvert(offer.id);
+    expect(priceBox()).toHaveValue('');
+    expect(priceBox()).not.toHaveAccessibleDescription(/Arvio/);
+    expect(within(dialog()).queryByText(/Arvio:/)).not.toBeInTheDocument();
+  });
+
+  it('shows a server 400 priceCents REQUIRED next to the price', async () => {
+    const offer = addMockOffer({ clientId, eventName: 'Event 1', priceCents: 100000 });
+    server.use(
+      http.post('/api/offers/:id/convert', () =>
+        HttpResponse.json(
+          { error: { code: 'VALIDATION_ERROR', message: 'x', fields: { priceCents: 'REQUIRED' } } },
+          { status: 400 },
+        ),
+      ),
+    );
+    const { user } = await openConvertWithPrice(offer.id);
+    await user.selectOptions(within(dialog()).getByRole('combobox', { name: 'Kokoonpano' }), 'Template A');
+    await user.click(within(dialog()).getByRole('button', { name: 'Muuta keikaksi' }));
+    await waitFor(() => expect(priceBox()).toHaveAttribute('aria-invalid', 'true'));
+    expect(priceBox()).toHaveAccessibleDescription(/Pakollinen tieto\./);
+    expect(offer.eventId).toBeNull();
+  });
+
+  it('English: the estimate hint reads "Estimate: …"', async () => {
+    const offer = addMockOffer({ clientId, eventName: 'Event 1', priceCents: 100000 });
+    signInMock().language = 'en';
+    const { user } = renderApp(`/offers/${offer.id}`);
+    await user.click(await screen.findByRole('button', { name: /^Convert to gig:/ }));
+    const d = within(screen.getByRole('dialog', { name: 'Convert to gig' }));
+    const price = await d.findByRole('textbox', { name: 'Price (excl. VAT)' });
+    expect(price).toHaveValue('');
+    expect(price).toHaveAccessibleDescription(/^Estimate: €?1,000\.00\s?€?$/);
   });
 });

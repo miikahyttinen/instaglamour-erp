@@ -5,6 +5,7 @@ import type { FieldCode } from '../api/enums';
 import { OFFER_DISPOSITIONS, OFFER_EVENT_TYPES, OFFER_SOURCES, OFFER_STATUS_FILTERS } from '../api/enums';
 import type {
   EventCreate,
+  EventDraft,
   OfferConvertResponse,
   OfferCreate,
   OfferListResponse,
@@ -259,11 +260,13 @@ export const offerHandlers = [
     if (offer.eventId) return alreadyConverted();
     const blocked = notConvertible(offer);
     if (blocked) return blocked;
-    const draft: EventCreate = {
+    const draft: EventDraft = {
       ...eventInputFromOffer(offer, { isActive: isActivePartner, callerId: me.id }),
       // No lineup prefill (owner 2026-11-07); the body-less convert keeps the BR-105 defaults.
       lineupTemplateId: null,
       lineupName: null,
+      // The offer price is only an estimate (owner 2026-12-08): the partner types the price.
+      priceCents: null,
     };
     // A deleted client can't be linked (UC-027): the draft leaves it empty.
     if (!db.events.clients.some((c) => c.id === draft.clientId && c.deletedAt === null)) draft.clientId = null;
