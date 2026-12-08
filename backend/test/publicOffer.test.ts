@@ -45,7 +45,6 @@ beforeEach(async () => {
     eventDate: '2026-11-14',
     venue: 'Venue X',
     city: 'City A',
-    lineup: ['Vocals', 'Guitar'],
     includesText: 'Included 1\nIncluded 2',
     showReferences: true,
     priceCents: PRICE,
@@ -53,6 +52,8 @@ beforeEach(async () => {
     eventType: 'WEDDING',
   });
   offer = res.json();
+  // Offers have no lineup (TASK-067): a value stored earlier or by seed/import is never exposed.
+  await testDb().offer.update({ where: { id: offer.id }, data: { lineup: ['Vocals', 'Guitar'] } });
   await call(s, 'PATCH', `/api/offers/${offer.id}`, { disposition: 'NO_CAPACITY' });
   token = offer.sharePath.slice('/o/'.length);
   withImageUrl = await versionedUrl(token, withImage.id as string);
@@ -82,7 +83,6 @@ const expected = () => ({
   eventDate: '2026-11-14',
   venue: 'Venue X',
   city: 'City A',
-  lineup: ['Vocals', 'Guitar'],
   includesText: 'Included 1\nIncluded 2',
   spotifyUrl: SPOTIFY_URL,
   references: [
@@ -107,7 +107,7 @@ describe('GET /api/public/offers/{token}', () => {
     expect(res.json()).toStrictEqual(expected());
     expect([...new Set(keyPaths(res.json()))].sort()).toEqual(
       [
-        'eventName', 'clientName', 'eventDate', 'venue', 'city', 'lineup', 'includesText', 'spotifyUrl', 'references',
+        'eventName', 'clientName', 'eventDate', 'venue', 'city', 'includesText', 'spotifyUrl', 'references',
         'references.id', 'references.quote', 'references.quote.fi', 'references.quote.en', 'references.author',
         'references.imageUrl', 'seller', 'seller.name', 'seller.email', 'seller.phone',
       ].sort(),
@@ -144,6 +144,9 @@ describe('GET /api/public/offers/{token}', () => {
       'eventStatus',
       'notes',
       'Internal client notes',
+      'lineup', // offers have no lineup (TASK-067); the stored column is never exposed
+      'Vocals',
+      'Guitar',
       'sharePath',
       'showReferences',
       'deletedAt',

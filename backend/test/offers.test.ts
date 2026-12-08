@@ -44,7 +44,6 @@ function offerBody(overrides: Record<string, unknown> = {}) {
     eventDate: `${YEAR}-11-14`,
     venue: 'Venue X',
     city: 'City A',
-    lineup: ['Vocals', 'Guitar'],
     priceCents: 300000,
     source: 'EMAIL',
     eventType: 'CORPORATE',
@@ -149,7 +148,6 @@ describe('POST /api/offers', () => {
       createdAt: expect.any(String),
       updatedAt: expect.any(String),
       deletedAt: null,
-      lineup: ['Vocals', 'Guitar'],
       includesText: null,
       showReferences: false,
       sharePath: expect.stringMatching(/^\/o\/[A-Za-z0-9_-]{43}$/),
@@ -159,7 +157,6 @@ describe('POST /api/offers', () => {
         eventDate: EVENT_DATE,
         venue: 'Venue X',
         city: 'City A',
-        lineup: ['Vocals', 'Guitar'],
         includesText: null,
         spotifyUrl: SPOTIFY_URL,
         references: null,
@@ -194,17 +191,32 @@ describe('POST /api/offers', () => {
   it('only the four required fields are needed; optional ones default', async () => {
     const offer = await createOffer({
       city: undefined,
-      lineup: undefined,
       priceCents: undefined,
       source: undefined,
       eventType: undefined,
     });
-    expect(offer).toMatchObject({ city: null, lineup: [], priceCents: null, source: null, eventType: null, showReferences: false });
+    expect(offer).toMatchObject({ city: null, priceCents: null, source: null, eventType: null, showReferences: false });
   });
 
-  it('accepts another seller; lineup items are trimmed and blank ones dropped', async () => {
-    const offer = await createOffer({ sellerId: s.world.b.id, lineup: ['  Vocals ', '', '   ', 'Bass'], showReferences: true });
-    expect(offer).toMatchObject({ sellerId: s.world.b.id, lineup: ['Vocals', 'Bass'], showReferences: true });
+  it('accepts another seller', async () => {
+    const offer = await createOffer({ sellerId: s.world.b.id, showReferences: true });
+    expect(offer).toMatchObject({ sellerId: s.world.b.id, showReferences: true });
+  });
+
+  // Offers have no lineup (2026-12-08, TASK-067): a lineup key is ignored like any unknown key.
+  it.each<[string, unknown]>([
+    ['a list', ['Vocals', 'Guitar']],
+    ['null', null],
+    ['a non-list (formerly 400)', 'Vocals'],
+    ['non-strings (formerly 400)', ['Vocals', 5]],
+    ['too many items (formerly 400)', Array.from({ length: 101 }, (_, i) => `Item ${i}`)],
+  ])('ignores lineup as %s: 201, nothing stored, not in the response', async (_name, lineup) => {
+    const res = await post(offerBody({ lineup }));
+    expect(res.statusCode).toBe(201);
+    const offer = res.json();
+    expect(offer).not.toHaveProperty('lineup');
+    expect(offer.preview).not.toHaveProperty('lineup');
+    expect((await testDb().offer.findUniqueOrThrow({ where: { id: offer.id } })).lineup).toEqual([]);
   });
 
   it.each<[string, Record<string, unknown>, Record<string, string>]>([
@@ -222,10 +234,6 @@ describe('POST /api/offers', () => {
     ['a spotify link (fixed in code)', { spotifyUrl: 'https://open.spotify.com/x' }, { spotifyUrl: 'INVALID_VALUE' }],
     ['a null spotify link', { spotifyUrl: null }, { spotifyUrl: 'INVALID_VALUE' }],
     ['an empty spotify link', { spotifyUrl: '' }, { spotifyUrl: 'INVALID_VALUE' }],
-    ['lineup not a list', { lineup: 'Vocals' }, { lineup: 'INVALID_VALUE' }],
-    ['lineup with non-strings', { lineup: ['Vocals', 5] }, { lineup: 'INVALID_VALUE' }],
-    ['lineup item too long', { lineup: ['x'.repeat(501)] }, { lineup: 'TOO_LONG' }],
-    ['too many lineup items', { lineup: Array.from({ length: 101 }, (_, i) => `Item ${i}`) }, { lineup: 'INVALID_VALUE' }],
     ['showReferences not boolean', { showReferences: 'yes' }, { showReferences: 'INVALID_VALUE' }],
     ['event name too long', { eventName: 'x'.repeat(501) }, { eventName: 'TOO_LONG' }],
   ])('400 for %s', async (_name, overrides, fields) => {
@@ -486,7 +494,6 @@ describe('PATCH /api/offers/{id} (BR-103)', () => {
       eventDate: `${YEAR}-12-01`,
       venue: 'Venue Y',
       city: null,
-      lineup: ['DJ'],
       includesText: 'Text',
       showReferences: true,
       priceCents: 200000,
@@ -502,7 +509,6 @@ describe('PATCH /api/offers/{id} (BR-103)', () => {
       eventDate: `${YEAR}-12-01`,
       venue: 'Venue Y',
       city: null,
-      lineup: ['DJ'],
       includesText: 'Text',
       showReferences: true,
       priceCents: 200000,
@@ -520,7 +526,6 @@ describe('PATCH /api/offers/{id} (BR-103)', () => {
       { field: 'eventDate', from: `${YEAR}-11-14`, to: `${YEAR}-12-01` },
       { field: 'venue', from: 'Venue X', to: 'Venue Y' },
       { field: 'city', from: 'City A', to: null },
-      { field: 'lineup', from: ['Vocals', 'Guitar'], to: ['DJ'] },
       { field: 'includesText', from: null, to: 'Text' },
       { field: 'showReferences', from: false, to: true },
       { field: 'priceCents', from: 300000, to: 200000 },
@@ -542,6 +547,31 @@ describe('PATCH /api/offers/{id} (BR-103)', () => {
       ['CREATED', {}],
     ]);
     expect(events.every((e) => e.partnerId === s.world.a.id)).toBe(true);
+  });
+
+  it('ignores lineup (TASK-067): the stored value is untouched, no history, not in the response', async () => {
+    const offer = await createOffer();
+    // A value stored before 2026-12-08 (or by seed/import) stays as it is.
+    await testDb().offer.update({ where: { id: offer.id }, data: { lineup: ['Person 1', 'Person 2'] } });
+    for (const lineup of [['DJ'], [], null, 'Vocals', ['Vocals', 5]]) {
+      const res = await patch(offer.id, { lineup });
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).not.toHaveProperty('lineup');
+      expect(res.json().preview).not.toHaveProperty('lineup');
+    }
+    // With another field: only that field changes and is logged.
+    const res = await patch(offer.id, { venue: 'Venue Y', lineup: ['DJ'] });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().venue).toBe('Venue Y');
+    expect((await testDb().offer.findUniqueOrThrow({ where: { id: offer.id } })).lineup).toEqual(['Person 1', 'Person 2']);
+    const events = await history(offer.id);
+    expect(events.map((e) => [e.type, e.details])).toEqual([
+      ['UPDATED', { changes: [{ field: 'venue', from: 'Venue X', to: 'Venue Y' }] }],
+      ['CREATED', {}],
+    ]);
+    const detail = (await get(offer.id)).json();
+    expect(detail).not.toHaveProperty('lineup');
+    expect(detail.preview).not.toHaveProperty('lineup');
   });
 
   it('a no-op request writes no event', async () => {

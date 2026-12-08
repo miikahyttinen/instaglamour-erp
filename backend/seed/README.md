@@ -180,7 +180,7 @@ musician roles (a fixed type there is an error; `OTHER_ROLE` is silently dropped
       "client": "Client A Oy",                              // required; a name from clients
       "eventName": "Event 1", "eventDate": "2026-11-14", "venue": "Venue X",  // required
       "city": "City A",                                     // optional
-      "lineup": ["Vocals", "Guitar"],                       // optional, one item per line
+      "lineup": ["Vocals", "Guitar"],                       // optional; stored but not shown (offers have no lineup, 2026-12-08)
       "includesText": "…",                                  // optional; default from offers.default_includes
       "showReferences": true,                               // optional, default false
       "priceCents": 300000,                                 // optional, internal only
