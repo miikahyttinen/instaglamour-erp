@@ -83,7 +83,7 @@ async function expectCompactPhoneRows(page: Page): Promise<void> {
       const row = tr.getBoundingClientRect();
       const name = box('Tapahtuma');
       const status = box('Tila');
-      const price = box('Hinta');
+      const price = box('Arvioitu hinta');
       const line2 = ['Tapahtumapäivä', 'Asiakas', 'Luotu'].map(box);
       return {
         event: tr.querySelector('a.offer-link')!.textContent,
@@ -103,7 +103,7 @@ async function expectCompactPhoneRows(page: Page): Promise<void> {
   );
   for (const r of rows) {
     const where = `phone row ${r.event}`;
-    expect(r.shown, where).toEqual(['Tapahtuma', 'Luotu', 'Tapahtumapäivä', 'Asiakas', 'Tila', 'Hinta']); // DOM (table) order
+    expect(r.shown, where).toEqual(['Tapahtuma', 'Luotu', 'Tapahtumapäivä', 'Asiakas', 'Tila', 'Arvioitu hinta']); // DOM (table) order
     for (const c of r.labels) expect(c, `${where}: no labels`).toMatch(/^(none|normal)$/);
     // Line 1: name, tag right after it, price at the right edge.
     expect(Math.max(...r.line1Top) - Math.min(...r.line1Top), `${where}: line 1`).toBeLessThanOrEqual(6);
@@ -172,7 +172,7 @@ test('new offer: required fields refused, "what\'s included" default applied, no
   // Offers have no lineup (owner 2026-12-08): no lineup / performers field, no template helper.
   await expect(page.getByLabel('Kokoonpano', { exact: true })).toHaveCount(0);
   await expect(page.getByLabel('Täytä kokoonpanopohjasta')).toHaveCount(0);
-  await page.getByLabel('Hinta', { exact: true }).fill(fiInput(300000));
+  await page.getByLabel('Arvioitu hinta', { exact: true }).fill(fiInput(300000));
   await page.getByLabel('Lähde', { exact: true }).selectOption({ label: 'Sähköposti' });
   await page.getByLabel('Tapahtumatyyppi', { exact: true }).selectOption({ label: 'Häät' });
   await page.getByRole('switch', { name: 'Näytä referenssit' }).check();
@@ -379,9 +379,9 @@ test('list: KPI cards = offer stats API (open value = BR-106); rows of every yea
     }
     await expect(page).toHaveURL(new RegExp(`sort=${key}&dir=${dir}`));
   };
-  await sortBy('Hinta', 'price', 'asc');
+  await sortBy('Arvioitu hinta', 'price', 'asc');
   await expect.poll(() => rowEvents(page)).toEqual([...byPrice, name('Bravo')]);
-  await sortBy('Hinta', 'price', 'desc');
+  await sortBy('Arvioitu hinta', 'price', 'desc');
   await expect.poll(() => rowEvents(page)).toEqual([...byPrice].reverse().concat(name('Bravo')));
   await sortBy('Tapahtuma', 'event', 'asc');
   await expect.poll(() => rowEvents(page)).toEqual(['Alfa', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'].map(name));
@@ -627,7 +627,7 @@ test('inline source, event type and disposition: saved on change, kept after rel
 
   // Offer page fields edit in place too (NFR-8): price, event name, disposition.
   const internal = page.getByRole('main');
-  expect(await editInline(page, internal.getByLabel('Hinta', { exact: true }), fiInput(400000))).toEqual({ priceCents: 400000 });
+  expect(await editInline(page, internal.getByLabel('Arvioitu hinta', { exact: true }), fiInput(400000))).toEqual({ priceCents: 400000 });
   const renamed = `${ev} B`;
   expect(await editInline(page, internal.getByLabel('Tapahtuma', { exact: true }), renamed, { commit: 'Enter' })).toEqual({
     eventName: renamed,
@@ -637,10 +637,10 @@ test('inline source, event type and disposition: saved on change, kept after rel
   });
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: renamed })).toBeVisible();
-  await expect(internal.getByLabel('Hinta', { exact: true })).toHaveValue(fiInput(400000));
+  await expect(internal.getByLabel('Arvioitu hinta', { exact: true })).toHaveValue(fiInput(400000));
   await expect(internal.getByLabel('Lopputulos', { exact: true }).locator('option:checked')).toHaveText(DISPOSITION_FI.NO_RESPONSE);
   await expect(page.getByRole('article', { name: renamed })).toBeVisible(); // the preview follows
-  await expect(log).toContainText(`Hinta: ${fiMoney(200000)} → ${fiMoney(400000)}`);
+  await expect(log).toContainText(`Arvioitu hinta: ${fiMoney(200000)} → ${fiMoney(400000)}`);
 });
 
 test('regenerate link, copy link, delete and restore; a deleted offer is read-only', async ({ page, context }, testInfo) => {
@@ -710,7 +710,7 @@ test('regenerate link, copy link, delete and restore; a deleted offer is read-on
   await expect(page.getByRole('heading', { level: 1, name: offer.eventName })).toBeVisible();
   await expect(page.getByRole('note')).toContainText('Tarjous on poistettu.');
   await expect(page.getByRole('group', { name: 'Tarjouksen toiminnot' })).toHaveCount(0);
-  for (const label of ['Tapahtuma', 'Paikka', 'Hinta', 'Lopputulos', 'Lähde', 'Asiakas']) {
+  for (const label of ['Tapahtuma', 'Paikka', 'Arvioitu hinta', 'Lopputulos', 'Lähde', 'Asiakas']) {
     await expect(page.getByRole('main').getByLabel(label, { exact: true }), `${label} read-only`).toBeDisabled();
   }
   for (const name of ['Kopioi julkinen linkki', 'Luo uusi linkki', 'Poista tarjous']) {
@@ -831,14 +831,15 @@ test('convert to event: prefilled editable modal → event from the edited value
     await expect(offerRow(page, ev).getByRole('button', { name: `Muuta keikaksi: ${ev}` })).toBeVisible();
   }
 
-  // API draft per BR-105: no lineup prefill (owner 2026-11-07, TASK-055).
+  // API draft per BR-105: no lineup prefill (owner 2026-11-07, TASK-055); no price: the offer's
+  // price is only an estimate (owner 2026-12-08, TASK-216).
   expect(await api(page).get(`/offers/${offer.id}/event-draft`)).toMatchObject({
     startDate: `${year}-09-19`,
     venue: 'Venue Q, City Q',
     lineupName: null,
     lineupTemplateId: null,
     clientId: client.id,
-    priceCents: 500000,
+    priceCents: null,
     sellerId: partnerB,
     producerId: partnerB,
   });
@@ -862,7 +863,9 @@ test('convert to event: prefilled editable modal → event from the edited value
   await expect(field(page, 'Asiakas').locator('option:checked')).toHaveText(client.name);
   await expect(field(page, 'Myyjä')).toHaveValue(partnerB);
   await expect(field(page, 'Tuottaja')).toHaveValue(partnerB);
-  await expect(field(page, 'Hinta (alv 0 %)')).toHaveValue('5000,00');
+  // The price starts empty; the offer's estimate is the field's hint (TASK-216).
+  await expect(field(page, 'Hinta (alv 0 %)')).toHaveValue('');
+  await expect(field(page, 'Hinta (alv 0 %)')).toHaveAccessibleDescription(`Arvio: ${fiMoney(500000)}`);
   await expectNoHorizontalScroll(page, 'convert modal');
 
   // A lineup must be chosen: no choice → REQUIRED on the select; "Oma kokoonpano" with an empty
@@ -879,13 +882,23 @@ test('convert to event: prefilled editable modal → event from the edited value
   await expect(field(page, 'Kokoonpanon nimi')).toHaveValue('');
   await confirmButton(page).click();
   await expect(field(page, 'Kokoonpanon nimi')).toHaveAccessibleDescription('Pakollinen tieto.');
+  // The price is required too (TASK-216): empty → REQUIRED next to the estimate hint.
+  await field(page, 'Kokoonpanon nimi').fill(`${ev} live`);
+  await confirmButton(page).click();
+  await expect(field(page, 'Hinta (alv 0 %)')).toHaveAttribute('aria-invalid', 'true');
+  await expect(field(page, 'Hinta (alv 0 %)')).toHaveAccessibleDescription(`Pakollinen tieto. Arvio: ${fiMoney(500000)}`);
   await expect(convertModal(page)).toBeVisible();
   page.off('request', onEarly);
   expect(early).toHaveLength(0);
 
-  // Edit: date, custom lineup name, producer, price.
+  // API: a body without a price → 400 priceCents REQUIRED (TASK-068); nothing is created.
+  const { priceCents: _estimate, ...noPrice } = (await api(page).get(`/offers/${offer.id}/event-draft`)) as Record<string, unknown>;
+  const noPriceRes = await page.request.post(`/api/offers/${offer.id}/convert`, { data: { ...noPrice, lineupName: `${ev} live` } });
+  expect(noPriceRes.status()).toBe(400);
+  expect((await noPriceRes.json()).error.fields).toMatchObject({ priceCents: 'REQUIRED' });
+
+  // Edit: date, producer, price (typed; the gig gets it, not the estimate).
   await field(page, 'Alkupäivä').fill(`${year}-09-20`);
-  await field(page, 'Kokoonpanon nimi').fill(`${ev} live`);
   await field(page, 'Tuottaja').selectOption(partnerA);
   await field(page, 'Hinta (alv 0 %)').fill('5500');
 
@@ -989,7 +1002,7 @@ test('convert to event: prefilled editable modal → event from the edited value
   await expectNoHorizontalScroll(page, 'client page after convert');
 });
 
-test('convert modal: Cancel / Esc close it; validation errors next to the fields; no price → 0 €; a stale modal shows the event link (409); two parallel requests make one event', async ({ page }, testInfo) => {
+test('convert modal: Cancel / Esc close it; validation errors next to the fields; price empty and required, no estimate → no hint; a stale modal shows the event link (409); two parallel requests make one event', async ({ page }, testInfo) => {
   const tag = tagOf(testInfo);
   const year = offerYear(testInfo);
   await signIn(page, PARTNER_A, { selectedYear: year });
@@ -1008,7 +1021,9 @@ test('convert modal: Cancel / Esc close it; validation errors next to the fields
   const opener = actions.getByRole('button', { name: `Muuta keikaksi: ${cancelled.eventName}` });
   await opener.click();
   await expectConvertModal(page);
-  await expect(field(page, 'Hinta (alv 0 %)')).toHaveValue('0,00'); // no price → 0 (BR-105)
+  // No estimate on the offer: the price is empty and has no "Arvio" hint (TASK-216).
+  await expect(field(page, 'Hinta (alv 0 %)')).toHaveValue('');
+  await expect(field(page, 'Hinta (alv 0 %)')).not.toHaveAccessibleDescription(/Arvio/);
   await expectNoHorizontalScroll(page, 'convert modal');
   // Focus trap: Shift+Tab from the first field stays in the modal.
   await page.keyboard.press('Shift+Tab');
@@ -1022,7 +1037,7 @@ test('convert modal: Cancel / Esc close it; validation errors next to the fields
   await expect(convertModal(page)).toHaveCount(0);
   expect(((await api(page).get(`/offers/${cancelled.id}`)) as OfferDetail).eventId).toBeNull();
 
-  // Validation: empty venue → field error, nothing sent; fixed → 0 € event.
+  // Validation: empty venue / price → field errors, nothing sent; fixed → event with the typed price.
   await opener.click();
   await expectConvertModal(page);
   const writes: string[] = [];
@@ -1033,12 +1048,17 @@ test('convert modal: Cancel / Esc close it; validation errors next to the fields
   await confirmButton(page).click();
   await expect(field(page, 'Paikka')).toHaveAttribute('aria-invalid', 'true');
   expect(writes).toEqual([]);
+  await expect(field(page, 'Hinta (alv 0 %)')).toHaveAttribute('aria-invalid', 'true');
   await field(page, 'Paikka').fill('Venue R');
   await chooseCustomLineup(page, cancelled.eventName);
+  await confirmButton(page).click();
+  await expect(field(page, 'Hinta (alv 0 %)')).toHaveAccessibleDescription('Pakollinen tieto.');
+  expect(writes).toEqual([]);
+  await field(page, 'Hinta (alv 0 %)').fill('1200');
   const created = page.waitForResponse((r) => r.url().endsWith(`/api/offers/${cancelled.id}/convert`));
   await confirmButton(page).click();
   const { event } = await (await created).json();
-  expect(event).toMatchObject({ priceCents: 0, venue: 'Venue R', lineupName: cancelled.eventName });
+  expect(event).toMatchObject({ priceCents: 120000, venue: 'Venue R', lineupName: cancelled.eventName });
   await expect(convertModal(page)).toHaveCount(0);
   await expect(page.getByRole('main').getByRole('status').getByRole('link', { name: 'Avaa keikka' })).toHaveAttribute('href', `/gigs/${event.id}`);
   await expect(actions.getByRole('link', { name: `Keikka: ${cancelled.eventName}` })).toHaveAttribute('href', `/gigs/${event.id}`);
@@ -1050,6 +1070,7 @@ test('convert modal: Cancel / Esc close it; validation errors next to the fields
   await expectConvertModal(page);
   const other = await api(page).post(`/offers/${stale.id}/convert`);
   await chooseCustomLineup(page, stale.eventName);
+  await field(page, 'Hinta (alv 0 %)').fill('1000');
   const conflict = page.waitForResponse((r) => r.url().endsWith(`/api/offers/${stale.id}/convert`));
   await confirmButton(page).click();
   expect((await conflict).status()).toBe(409);
@@ -1065,6 +1086,7 @@ test('convert modal: Cancel / Esc close it; validation errors next to the fields
   await expectConvertModal(page);
   await setDisposition(page, lost.id, 'LOST_PRICE');
   await chooseCustomLineup(page, lost.eventName);
+  await field(page, 'Hinta (alv 0 %)').fill('1000');
   const refused = page.waitForResponse((r) => r.url().endsWith(`/api/offers/${lost.id}/convert`));
   await confirmButton(page).click();
   expect((await refused).status()).toBe(409);
