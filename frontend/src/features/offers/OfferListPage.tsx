@@ -310,6 +310,8 @@ interface OfferTableProps {
  * on the coded / text columns. From 600 px it fills the width without scrolling sideways; columns
  * with priority 2 / 3 are hidden on narrower tables (TASK-147, TASK-160: 1 event, date, created,
  * client, price, status, actions · 2 place, seller, disposition, event · 3 source, event type).
+ * Column order (TASK-212): event, created, event date, place, client, status, seller, source,
+ * event type, disposition, price, linked gig, actions.
  * Phones (< 600 px): compact rows (design.md "Compact density"): line 1 = event name (truncates
  * first) + status tag, flexible gap, price at the right edge; line 2 = event date, client, created
  * (no labels). Place, seller, source, event type, disposition, linked gig and the row actions are
@@ -339,14 +341,21 @@ function OfferTable(props: OfferTableProps) {
       ),
     },
     {
-      key: 'client',
-      phoneBare: true, // phone rows: line 2, after the event date, no label
-      label: t('offers.columns.client'),
-      className: 'offer-col-text offer-col-client',
-      sortValue: (o) => o.clientName,
-      filterValue: (o) => o.clientId,
-      filterLabel: (id) => clientNames.get(id) ?? '–',
-      cell: (o) => <Link to={`/clients/${o.clientId}`} className="offer-client-link">{o.clientName}</Link>,
+      key: 'created',
+      phoneBare: true, // phone rows: line 2, last (CSS order; it is before the event date here)
+      label: t('offers.columns.created'),
+      className: 'offer-col-date offer-col-created excel-col-fit',
+      sortValue: (o) => o.createdAt,
+      // Local date of the creation time, formatted like the other dates.
+      cell: (o) => formatDate(o.createdAt, lang),
+    },
+    {
+      key: 'eventDate',
+      phoneBare: true, // phone rows: line 2, first
+      label: t('offers.columns.eventDate'),
+      className: 'offer-col-date offer-col-event-date excel-col-fit',
+      sortValue: (o) => o.eventDate,
+      cell: (o) => formatDate(o.eventDate, lang),
     },
     {
       key: 'place',
@@ -359,30 +368,14 @@ function OfferTable(props: OfferTableProps) {
       cell: place,
     },
     {
-      key: 'eventDate',
-      phoneBare: true, // phone rows: line 2, first
-      label: t('offers.columns.eventDate'),
-      className: 'offer-col-date offer-col-event-date excel-col-fit',
-      sortValue: (o) => o.eventDate,
-      cell: (o) => formatDate(o.eventDate, lang),
-    },
-    {
-      key: 'created',
-      phoneBare: true, // phone rows: line 2, last
-      label: t('offers.columns.created'),
-      className: 'offer-col-date offer-col-created excel-col-fit',
-      sortValue: (o) => o.createdAt,
-      // Local date of the creation time, formatted like the other dates.
-      cell: (o) => formatDate(o.createdAt, lang),
-    },
-    {
-      key: 'price',
-      phoneMain: true, // phone rows: line 1, last at the right edge
-      label: t('offers.columns.price'),
-      className: 'excel-col-fit',
-      numeric: true,
-      sortValue: (o) => o.priceCents,
-      cell: (o) => (o.priceCents === null ? '–' : formatMoney(o.priceCents, lang)),
+      key: 'client',
+      phoneBare: true, // phone rows: line 2, after the event date, no label
+      label: t('offers.columns.client'),
+      className: 'offer-col-text offer-col-client',
+      sortValue: (o) => o.clientName,
+      filterValue: (o) => o.clientId,
+      filterLabel: (id) => clientNames.get(id) ?? '–',
+      cell: (o) => <Link to={`/clients/${o.clientId}`} className="offer-client-link">{o.clientName}</Link>,
     },
     {
       key: 'status',
@@ -482,6 +475,15 @@ function OfferTable(props: OfferTableProps) {
           onSave={(next) => onPatch(o, { disposition: next })}
         />
       ),
+    },
+    {
+      key: 'price',
+      phoneMain: true, // phone rows: line 1, last at the right edge
+      label: t('offers.columns.price'),
+      className: 'excel-col-fit',
+      numeric: true,
+      sortValue: (o) => o.priceCents,
+      cell: (o) => (o.priceCents === null ? '–' : formatMoney(o.priceCents, lang)),
     },
     {
       key: 'linkedEvent',
