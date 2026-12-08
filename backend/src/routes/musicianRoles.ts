@@ -32,7 +32,10 @@ const patchBody = z.object({
   nameEn: optionalText(ROLE_NAME_MAX),
   active: flag.optional(),
 });
-const orderBody = z.object({ keys: z.array(z.string(), { message: 'INVALID_VALUE' }) });
+/** Any problem with `keys` (not a list of strings, missing/extra/duplicate key) → `keys: INVALID_VALUE`. */
+const orderBody = z.object({
+  keys: z.custom<string[]>((v) => Array.isArray(v) && v.every((k) => typeof k === 'string'), { message: 'INVALID_VALUE' }),
+});
 
 const duplicateName = () => validationError({ nameFi: 'DUPLICATE' }, 'A role with this name already exists');
 const roleNotFound = () => notFound('Musician role not found');
