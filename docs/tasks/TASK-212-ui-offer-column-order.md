@@ -1,7 +1,7 @@
 # TASK-212: Tarjoukset list column order
 
 - **owner:** ui
-- **status:** todo
+- **status:** done
 - **spec:** owner request 2026-12-08 (UI only, no API change)
 - **depends on:** none
 
