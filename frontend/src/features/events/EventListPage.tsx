@@ -30,6 +30,8 @@ import { StatusTag } from '../../components/StatusTag';
 import { apiErrorMessage, eventDisplayStatus, invoiceStateLabel } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
 import { formatDate, formatDateRange, formatMoney, formatPercent } from '../../lib/format';
+import { HotDayFlame } from '../hotDays/HotDayFlame';
+import { useHotDaysOfYear } from '../hotDays/queries';
 import { useRoleName } from '../../reference/roleNames';
 import { useReference } from '../../reference/useReference';
 import { EventStatusTag, InvoiceStateTag } from './EventStatusTag';
@@ -112,6 +114,8 @@ export function EventListPage() {
     ? { year, status: 'ALL', deleted: true, q: q || undefined }
     : { year, status: 'ALL', q: q || undefined };
   const list = useEventList(query);
+  // Hot days (≥ 3 offers on a date): one request per selected year, shared by both views.
+  const hotDays = useHotDaysOfYear(year);
   const applyEvent = useApplyEvent();
   const restore = useMutation({
     mutationFn: (id: string) => eventsApi.restore(id),
@@ -234,12 +238,18 @@ export function EventListPage() {
             {!deletedView && !filtered && newEventLink}
           </div>
         ) : deletedView ? (
-          <DeletedList events={list.data.events} onRestore={(id) => restore.mutate(id)} pending={restore.isPending} />
+          <DeletedList
+            events={list.data.events}
+            hotDays={hotDays}
+            onRestore={(id) => restore.mutate(id)}
+            pending={restore.isPending}
+          />
         ) : (
           <EventTable
             events={list.data.events}
             partners={reference?.partners}
             lang={lang}
+            hotDays={hotDays}
             tableState={tableState}
             paging={paging}
             onPartnerSave={savePartner}
@@ -397,6 +407,8 @@ interface EventTableProps {
   events: EventSummary[];
   partners: Partner[] | undefined;
   lang: 'fi' | 'en';
+  /** Hot start dates of the year → offer count (contract "Hot days"). */
+  hotDays: ReadonlyMap<string, number>;
   tableState: ExcelTableState;
   paging: Paging;
   /** Seller / producer picked in a row (PATCH; rejects with the API error). */
@@ -418,6 +430,12 @@ function TableDateRange({ start, end, lang }: { start: string; end: string | nul
   );
 }
 
+/** 🔥 after the date when the gig's start date is a hot day (contract "Hot days"). */
+function HotDayFlameOf({ date, hotDays }: { date: string; hotDays: ReadonlyMap<string, number> }) {
+  const count = hotDays.get(date);
+  return count === undefined ? null : <HotDayFlame count={count} />;
+}
+
 /**
  * Excel-style table (UC-003 change 2026-10-14, design.md "Excel-style tables"), the same component
  * and look as the offer list: every column sortable, filter icons on the coded / text columns. From
@@ -426,7 +444,7 @@ function TableDateRange({ start, end, lang }: { start: string; end: string | nul
  * seller, staffing · 3 producer, budgeted, actual costs; TASK-192: no balance column, it is on the gig page). Phones (< 600 px): one compact
  * row per event (line 1: lineup, status tag … invoicing tag, total at the right edge; line 2: date, venue, client, staffing, margin values without a label) + the "Suodattimet" sheet.
  */
-function EventTable({ events, partners, lang, tableState, paging, onPartnerSave }: EventTableProps) {
+function EventTable({ events, partners, lang, hotDays, tableState, paging, onPartnerSave }: EventTableProps) {
   const { t } = useTranslation();
   const clientNames = useMemo(
     () => new Map(events.filter((g) => g.clientId).map((g) => [g.clientId!, g.clientName ?? '–'])),
@@ -474,7 +492,12 @@ function EventTable({ events, partners, lang, tableState, paging, onPartnerSave 
       label: t('events.columns.date'),
       className: 'event-col-date excel-col-fit',
       sortValue: (g) => g.startDate,
-      cell: (g) => <TableDateRange start={g.startDate} end={g.endDate} lang={lang} />,
+      cell: (g) => (
+        <>
+          <TableDateRange start={g.startDate} end={g.endDate} lang={lang} />
+          <HotDayFlameOf date={g.startDate} hotDays={hotDays} />
+        </>
+      ),
     },
     {
       key: 'venue',
@@ -635,10 +658,12 @@ function EventTable({ events, partners, lang, tableState, paging, onPartnerSave 
 
 function DeletedList({
   events,
+  hotDays,
   onRestore,
   pending,
 }: {
   events: EventSummary[];
+  hotDays: ReadonlyMap<string, number>;
   onRestore: (id: string) => void;
   pending: boolean;
 }) {
@@ -652,7 +677,10 @@ function DeletedList({
         const link = rowLink(`/gigs/${event.id}`)!;
         return (
           <li key={event.id} {...link} className={`event-deleted-row ${link.className}`}>
-            <span className="event-date">{formatDateRange(event.startDate, event.endDate, lang)}</span>
+            <span className="event-date">
+              {formatDateRange(event.startDate, event.endDate, lang)}
+              <HotDayFlameOf date={event.startDate} hotDays={hotDays} />
+            </span>
             <span className="event-main">
               <Link to={`/gigs/${event.id}`} className="event-link">
                 {event.lineupName} · {event.venue}

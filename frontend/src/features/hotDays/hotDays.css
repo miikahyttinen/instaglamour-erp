@@ -1,0 +1,38 @@
+/* Hot days (contract "Hot days", owner request 2026-12-08). */
+
+/* 🔥 after a date in the Keikat list. */
+.hot-day-flame-slot {
+  white-space: nowrap;
+}
+.hot-day-flame {
+  margin-left: 2px;
+  font-size: 0.95em;
+  line-height: 1;
+  letter-spacing: 0;
+  cursor: help;
+}
+/* Table rows (≥ 600 px): the 🔥 sits in the cell's right padding (≥ 8 px) and the gap to the next
+   cell, so the fit-content date column keeps its width (no sideways scroll at 600–1920 px). */
+@media (min-width: 600px) {
+  .data-table .hot-day-flame-slot {
+    display: inline-block;
+    width: 0;
+    overflow: visible;
+  }
+}
+
+/* Badge under the date field on the forms. Empty (not hot / loading / error) → no height. */
+.hot-day-badge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-1);
+}
+.hot-day-badge:empty {
+  margin-top: 0;
+}
+.hot-day-count {
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}

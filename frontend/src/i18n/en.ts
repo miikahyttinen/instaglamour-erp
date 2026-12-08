@@ -5,6 +5,7 @@ import { en as budgetEn } from '../features/budget/i18n';
 import { en as clientsEn } from '../features/clients/i18n';
 import { en as freelancerEn } from '../features/freelancer/i18n';
 import { en as hoursEn } from '../features/hours/i18n';
+import { en as hotDaysEn } from '../features/hotDays/i18n';
 import { en as offersEn } from '../features/offers/i18n';
 import { en as offerPreviewEn } from '../features/offers/offerPreviewI18n';
 import { en as referencesEn } from '../features/offers/referencesI18n';
@@ -517,6 +518,7 @@ const en: Resources = {
   },
   ...offerPreviewEn,
   ...offersEn,
+  ...hotDaysEn,
   ...referencesEn,
   myEvents: myEventsEn,
   ...invoicingEn,

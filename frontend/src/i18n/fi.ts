@@ -8,6 +8,7 @@ import { fi as budgetFi } from '../features/budget/i18n';
 import { fi as clientsFi } from '../features/clients/i18n';
 import { fi as freelancerFi } from '../features/freelancer/i18n';
 import { fi as hoursFi } from '../features/hours/i18n';
+import { fi as hotDaysFi } from '../features/hotDays/i18n';
 import { fi as offersFi } from '../features/offers/i18n';
 import { fi as offerPreviewFi } from '../features/offers/offerPreviewI18n';
 import { fi as referencesFi } from '../features/offers/referencesI18n';
@@ -520,6 +521,7 @@ const fi = {
   },
   ...offerPreviewFi,
   ...offersFi,
+  ...hotDaysFi,
   ...referencesFi,
   myEvents: myEventsFi,
   ...invoicingFi,

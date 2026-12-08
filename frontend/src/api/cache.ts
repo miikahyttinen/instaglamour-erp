@@ -23,6 +23,9 @@ export const rootKeys = {
   clients: ['clients'],
   /** Offer lists, offer pages and offer history: ['offers', …] (UC-028). */
   offers: ['offers'],
+  /** Hot days (≥ 3 offers on a date): ['hot-days', from, to] (Keikat list: the selected year;
+   *  forms: one date). Refetched after every offer change (offer count per date). */
+  hotDays: ['hot-days'],
   /** Purchase order lists, pages, history and the log: ['purchase-orders', …] (UC-034). */
   purchaseOrders: ['purchase-orders'],
   /** Hour entries and totals: ['hours', …]. */

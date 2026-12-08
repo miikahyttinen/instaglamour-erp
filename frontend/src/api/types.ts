@@ -929,6 +929,19 @@ export interface OfferConvertResponse {
   event: EventDetail;
 }
 
+/** Hot days (contract "Hot days"): a date with at least 3 non-deleted offers (any status). */
+export interface HotDay {
+  date: IsoDate;
+  /** Non-deleted offers with this event date (≥ 3). */
+  offerCount: number;
+}
+
+/** `GET /api/hot-days`: inclusive range, both required, `from ≤ to`, at most 400 days. */
+export interface HotDayQuery {
+  from: IsoDate;
+  to: IsoDate;
+}
+
 /** Offer history entry (BR-103). Unknown or missing `details` are shown without detail lines. */
 export interface OfferEvent {
   id: Id;

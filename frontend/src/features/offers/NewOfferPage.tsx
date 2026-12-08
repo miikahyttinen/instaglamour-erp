@@ -19,6 +19,7 @@ import { parseMoneyField } from '../../lib/moneyField';
 import { activePartners } from '../../reference/partners';
 import { useReference } from '../../reference/useReference';
 import { ClientSelect } from '../clients/ClientSelect';
+import { HotDayBadge } from '../hotDays/HotDayBadge';
 import { PartnerOptions } from '../events/formParts';
 import { useOfferOptions } from './offerOptions';
 import { useApplyOffer } from './queries';
@@ -151,7 +152,12 @@ export function NewOfferPage() {
             )}
           </Field>
           <Field label={t('offer.fields.eventDate')} error={errors.eventDate}>
-            {(p) => <input {...p} type="date" value={form.eventDate} onChange={(e) => set('eventDate', e.target.value)} />}
+            {(p) => (
+              <>
+                <input {...p} type="date" value={form.eventDate} onChange={(e) => set('eventDate', e.target.value)} />
+                <HotDayBadge date={form.eventDate} />
+              </>
+            )}
           </Field>
           <div className="form-row">
             <Field label={t('offer.fields.venue')} error={errors.venue}>

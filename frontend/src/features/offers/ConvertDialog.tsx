@@ -18,6 +18,7 @@ import { parseMoneyField } from '../../lib/moneyField';
 import { partnerOptions } from '../../reference/partners';
 import { useReference } from '../../reference/useReference';
 import { ClientSelect } from '../clients/ClientSelect';
+import { HotDayBadge } from '../hotDays/HotDayBadge';
 import { CUSTOM_LINEUP, lineupPreview } from '../events/lineupChoice';
 import { LineupOptions } from '../events/LineupOptions';
 import { offerKeys, useApplyConvert, useOffer } from './queries';
@@ -252,11 +253,16 @@ function ConvertForm({
       <div className="form-row">
         <Field label={t('eventForm.startDate')} error={errors.startDate}>
           {(p) => (
-            <input
-              {...p}
-              ref={firstField}
-              type="date"
-              value={form.startDate} onChange={(e) => set('startDate', e.target.value)} />
+            <>
+              <input
+                {...p}
+                ref={firstField}
+                type="date"
+                value={form.startDate}
+                onChange={(e) => set('startDate', e.target.value)}
+              />
+              <HotDayBadge date={form.startDate} />
+            </>
           )}
         </Field>
         <Field

@@ -20,6 +20,7 @@ import { parseMoneyField } from '../../lib/moneyField';
 import { partnerOptions } from '../../reference/partners';
 import { useReference } from '../../reference/useReference';
 import { ClientSelect } from '../clients/ClientSelect';
+import { HotDayBadge } from '../hotDays/HotDayBadge';
 import { CUSTOM_LINEUP, lineupPreview } from './lineupChoice';
 import { LineupOptions } from './LineupOptions';
 import { NONE_LABEL, useLogisticsOptions, useTechnicalSetupOptions } from './eventOptions';
@@ -189,12 +190,15 @@ export function NewEventPage() {
           <div className="form-row">
             <Field label={t('eventForm.startDate')} error={errors.startDate}>
               {(p) => (
-                <input
-                  {...p}
-                  type="date"
-                  value={form.startDate}
-                  onChange={(e) => set('startDate', e.target.value)}
-                />
+                <>
+                  <input
+                    {...p}
+                    type="date"
+                    value={form.startDate}
+                    onChange={(e) => set('startDate', e.target.value)}
+                  />
+                  <HotDayBadge date={form.startDate} />
+                </>
               )}
             </Field>
             <Field label={t('eventForm.endDate')} error={errors.endDate} hint={t('eventForm.endDateHint')}>
