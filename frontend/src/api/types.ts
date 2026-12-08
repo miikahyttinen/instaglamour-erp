@@ -370,7 +370,6 @@ export interface PublicOffer {
   eventDate: IsoDate;
   venue: string;
   city: string | null;
-  lineup: string[];
   includesText: string | null;
   /** Always set: the one fixed listening link from the backend (not editable per offer). */
   spotifyUrl: string;
@@ -837,8 +836,6 @@ export interface OfferSummary {
 
 /** `GET /api/offers/{id}`: the summary plus the customer-facing content and the public link. */
 export interface OfferDetail extends OfferSummary {
-  /** One item per line, shown to the customer. */
-  lineup: string[];
   includesText: string | null;
   showReferences: boolean;
   /** `/o/<token>`; the UI makes it absolute with the current origin. */
@@ -901,7 +898,6 @@ export interface OfferCreate {
   eventDate: IsoDate;
   venue: string;
   city?: string | null;
-  lineup?: string[];
   /** Omitted → default text from settings; `null` / `""` → none. */
   includesText?: string | null;
   showReferences?: boolean;

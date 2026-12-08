@@ -31,7 +31,7 @@ describe('new offer (UC-029)', () => {
     expect(screen.queryByRole('textbox', { name: /Spotify/ })).not.toBeInTheDocument();
   });
 
-  it('creates with seller = me, lineup from a template and setting defaults, then opens the offer', async () => {
+  it('creates with seller = me and setting defaults (no lineup field), then opens the offer', async () => {
     const { user } = renderApp('/offers/new');
     await screen.findByRole('option', { name: 'Client X' });
     await user.selectOptions(screen.getByLabelText('Asiakas'), 'Client X');
@@ -40,8 +40,9 @@ describe('new offer (UC-029)', () => {
     await user.type(screen.getByLabelText('Paikka'), 'Venue Q');
     await user.type(screen.getByLabelText('Kaupunki'), 'City Q');
     expect(screen.getByLabelText('Myyjä')).toHaveDisplayValue('Partner A');
-    await user.selectOptions(screen.getByLabelText('Täytä kokoonpanopohjasta'), 'Template B');
-    expect(screen.getByLabelText('Kokoonpano')).toHaveValue('Laulu\nKoskettimet');
+    // Offers have no lineup (owner 2026-12-08): no lineup / performers field, no template helper.
+    expect(screen.queryByLabelText('Kokoonpano')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Täytä kokoonpanopohjasta')).not.toBeInTheDocument();
     await user.click(screen.getByRole('switch', { name: 'Näytä referenssit' }));
     await user.type(screen.getByLabelText('Hinta'), '1 500');
     await user.selectOptions(screen.getByLabelText('Lähde'), 'Sähköposti');
@@ -49,12 +50,12 @@ describe('new offer (UC-029)', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Event New' })).toBeInTheDocument();
     const offer = db.offers.offers.find((o) => o.eventName === 'Event New')!;
+    expect(offer).not.toHaveProperty('lineup');
     expect(offer).toMatchObject({
       clientId,
       venue: 'Venue Q',
       city: 'City Q',
       sellerId: db.partners[0]!.id,
-      lineup: ['Laulu', 'Koskettimet'],
       includesText: db.offers.settings.defaultIncludes,
       showReferences: true,
       priceCents: 150000,
@@ -77,7 +78,8 @@ describe('offer page (UC-029, UC-031)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Event 1' })).toBeInTheDocument();
     expect(within(preview()).getByRole('heading', { level: 2, name: 'Event 1' })).toBeInTheDocument();
     expect(within(preview()).getByRole('region', { name: 'Referenssit' })).toHaveTextContent('Esimerkkilainaus A');
-    expect(within(preview()).getByRole('region', { name: 'Kokoonpano' })).toHaveTextContent('Line 1');
+    expect(within(preview()).queryByRole('region', { name: 'Kokoonpano' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Kokoonpano' })).not.toBeInTheDocument();
     expect(preview().textContent).not.toMatch(/9\s?876/);
     expect(screen.getByRole('textbox', { name: 'Hinta' })).toHaveDisplayValue(/^9\s?876,00$/);
     expect(screen.getByRole('group', { name: 'Tarjouksen toiminnot' })).toBeInTheDocument();
@@ -95,12 +97,6 @@ describe('offer page (UC-029, UC-031)', () => {
     await user.clear(venue);
     await user.type(venue, 'Venue New{Enter}');
     await waitFor(() => expect(within(preview()).getByText('Venue New')).toBeInTheDocument());
-
-    const lineup = screen.getByRole('textbox', { name: 'Kokoonpano' });
-    await user.clear(lineup);
-    await user.type(lineup, 'Duo{Enter}{Enter}Trio');
-    await user.tab();
-    await waitFor(() => expect(offer.lineup).toEqual(['Duo', 'Trio']));
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Lopputulos' }), 'Ei vastausta');
     await waitFor(() => expect(offer.disposition).toBe('NO_RESPONSE'));

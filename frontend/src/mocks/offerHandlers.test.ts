@@ -65,9 +65,15 @@ describe('offers mock (contract → Offers, BR-102…BR-106)', () => {
       eventDate: `${TEST_YEAR}-05-05`,
       venue: 'V',
       includesText: '',
+      // Contract 2026-12-08: a `lineup` key is ignored like any unknown key (no error, nothing stored).
       lineup: [' A ', '', 'B'],
-    });
-    expect(none).toMatchObject({ includesText: null, lineup: ['A', 'B'] });
+    } as OfferCreate);
+    expect(none).toMatchObject({ includesText: null });
+    expect(none).not.toHaveProperty('lineup');
+    expect(none.preview).not.toHaveProperty('lineup');
+    const patched = await offersApi.update(none.id, { lineup: ['C'] } as OfferUpdate);
+    expect(patched).not.toHaveProperty('lineup');
+    expect(db.offers.offers.find((o) => o.id === none.id)).not.toHaveProperty('lineup');
     const error = await expectApiError(
       offersApi.create({
         clientId: '',

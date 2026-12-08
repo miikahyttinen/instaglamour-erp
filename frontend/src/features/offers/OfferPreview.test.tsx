@@ -10,7 +10,6 @@ const offer: PublicOffer = {
   eventDate: '2026-05-01',
   venue: 'Venue X',
   city: 'City Y',
-  lineup: ['Vocals – Person 1', 'Drums – Person 2'],
   includesText: 'Two sets\nSound system',
   spotifyUrl: 'https://example.com/listen',
   references: [
@@ -38,12 +37,10 @@ describe('OfferPreview', () => {
     expect(screen.getByText('Perjantai 1.5.2026')).toHaveAttribute('datetime', '2026-05-01');
     expect(screen.getByText('Venue X, City Y')).toBeInTheDocument();
 
-    const lineup = screen.getByRole('region', { name: 'Kokoonpano' });
-    expect(within(lineup).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'Vocals – Person 1',
-      'Drums – Person 2',
-    ]);
-    const spotify = within(lineup).getByRole('link', { name: /Kuuntele settilistaa Spotifyssä/ });
+    // Offers have no lineup (owner 2026-12-08): no lineup section, the Spotify button stays.
+    expect(screen.queryByRole('region', { name: 'Kokoonpano' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Kokoonpano')).not.toBeInTheDocument();
+    const spotify = within(article).getByRole('link', { name: /Kuuntele settilistaa Spotifyssä/ });
     expect(spotify).toHaveAttribute('href', 'https://example.com/listen');
     expect(spotify).toHaveAttribute('target', '_blank');
     expect(spotify).toHaveAttribute('rel', 'noopener noreferrer');
@@ -170,6 +167,6 @@ describe('OfferPreview', () => {
     render(<OfferPreview offer={offer} titleLevel={2} />);
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Summer Party X' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 3, name: 'Kokoonpano' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Tarjoukseen sisältyy' })).toBeInTheDocument();
   });
 });

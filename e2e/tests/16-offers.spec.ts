@@ -151,6 +151,7 @@ test('new offer: required fields refused, "what\'s included" default applied, no
   await expectNoHorizontalScroll(page, 'new offer');
   // The Spotify link is fixed in the backend (contract 2026-10-15): no field to enter it.
   await expect(page.getByRole('main').getByRole('textbox', { name: /Spotify/ })).toHaveCount(0);
+  await expect(page.getByRole('main').getByRole('textbox', { name: 'Kokoonpano' })).toHaveCount(0);
 
   // E1: client, event, date and venue are required; nothing is sent.
   const writes = trackWrites(page);
@@ -168,8 +169,9 @@ test('new offer: required fields refused, "what\'s included" default applied, no
   await page.getByLabel('Tapahtumapäivä', { exact: true }).fill(`${year}-06-12`);
   await page.getByLabel('Paikka', { exact: true }).fill('Venue Q');
   await page.getByLabel('Kaupunki', { exact: true }).fill('City Q');
-  await page.getByLabel('Täytä kokoonpanopohjasta').selectOption({ label: 'Template B' });
-  await expect(page.getByLabel('Kokoonpano', { exact: true })).toHaveValue('Laulu\nKitara\nDJ');
+  // Offers have no lineup (owner 2026-12-08): no lineup / performers field, no template helper.
+  await expect(page.getByLabel('Kokoonpano', { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('Täytä kokoonpanopohjasta')).toHaveCount(0);
   await page.getByLabel('Hinta', { exact: true }).fill(fiInput(300000));
   await page.getByLabel('Lähde', { exact: true }).selectOption({ label: 'Sähköposti' });
   await page.getByLabel('Tapahtumatyyppi', { exact: true }).selectOption({ label: 'Häät' });
@@ -186,7 +188,6 @@ test('new offer: required fields refused, "what\'s included" default applied, no
     eventDate: `${year}-06-12`,
     venue: 'Venue Q',
     city: 'City Q',
-    lineup: ['Laulu', 'Kitara', 'DJ'],
     showReferences: true,
     priceCents: 300000,
     sellerId: me.id,
@@ -201,6 +202,8 @@ test('new offer: required fields refused, "what\'s included" default applied, no
   const saved = (await api(page).get(`/offers/${offer.id}`)) as OfferDetail;
   expect(saved.includesText).toBe('Placeholder: what is included in the offer.\nSecond placeholder line.');
   expect(saved, 'offers have no own Spotify link').not.toHaveProperty('spotifyUrl');
+  expect(saved, 'offers have no lineup').not.toHaveProperty('lineup');
+  expect(saved.preview, 'the customer view has no lineup').not.toHaveProperty('lineup');
   expect(saved.preview.spotifyUrl, 'the fixed link is in the preview').toMatch(/^https:\/\//);
   expect(saved).toMatchObject({ disposition: 'PENDING', status: 'OPEN', expired: false, eventId: null, sellerId: me.id });
   expect(saved.sharePath).toMatch(/^\/o\/[A-Za-z0-9_-]{43,}$/); // ≥ 32 random bytes, URL-safe (BR-104)
@@ -211,6 +214,8 @@ test('new offer: required fields refused, "what\'s included" default applied, no
   await expect(preview).toContainText(fiDateWithWeekday(`${year}-06-12`));
   await expect(preview.getByRole('link', { name: /Kuuntele settilistaa Spotifyssä/ })).toHaveAttribute('href', saved.preview.spotifyUrl as string);
   await expect(page.getByRole('main').getByRole('textbox', { name: /Spotify/ })).toHaveCount(0);
+  await expect(page.getByRole('main').getByRole('textbox', { name: 'Kokoonpano' })).toHaveCount(0);
+  await expect(preview.getByRole('region', { name: 'Kokoonpano' })).toHaveCount(0);
   // References: only presence (their content and shape are being redesigned).
   await expect(preview.getByRole('region', { name: 'Referenssit' })).toBeVisible();
   await expect(preview).not.toContainText(fiMoney(300000));

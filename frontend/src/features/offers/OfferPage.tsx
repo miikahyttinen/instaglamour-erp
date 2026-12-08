@@ -258,12 +258,6 @@ function useOfferPatch(offer: OfferDetail) {
   };
 }
 
-const toLines = (text: string | null) =>
-  (text ?? '')
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean);
-
 /** The customer-facing fields, edited in place. */
 function OfferDetailFields({ offer, readOnly }: { offer: OfferDetail; readOnly: boolean }) {
   const { t } = useTranslation();
@@ -326,16 +320,6 @@ function OfferDetailFields({ offer, readOnly }: { offer: OfferDetail; readOnly: 
           field="sellerId"
           disabled={readOnly}
           onSave={(sellerId) => patch({ sellerId })}
-        />
-        <InlineTextarea
-          label={t('offer.fields.lineup')}
-          value={offer.lineup.length ? offer.lineup.join('\n') : null}
-          field="lineup"
-          rows={4}
-          placeholder="–"
-          hint={readOnly ? undefined : t('offer.fields.lineupHint')}
-          disabled={readOnly}
-          onSave={(text) => patch({ lineup: toLines(text) })}
         />
         <InlineTextarea
           label={t('offer.fields.includes')}

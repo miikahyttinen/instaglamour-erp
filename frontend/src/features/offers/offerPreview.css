@@ -59,26 +59,16 @@
   overflow-wrap: anywhere;
 }
 
-/* Lineup | what's included */
+/* What's included, then the Spotify button: one column (no lineup since 2026-12-08). */
 .offer-preview-body {
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--section-gap);
+  gap: var(--space-5);
   padding-top: var(--section-gap);
   border-top: var(--hairline) solid var(--border);
 }
 .offer-preview .section-label {
   margin: 0 0 var(--space-4);
-}
-
-.offer-preview-lineup {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  font-size: var(--fs-lg);
 }
 
 .offer-preview-text {
@@ -89,8 +79,8 @@
   overflow-wrap: anywhere;
 }
 
-.offer-preview-spotify {
-  margin-top: var(--space-5);
+.offer-preview-listen {
+  margin: 0;
 }
 
 .offer-preview-references,
@@ -170,9 +160,6 @@
   .offer-preview-facts {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-5);
-  }
-  .offer-preview-body {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .offer-preview-contact-list a {
     min-height: 0;

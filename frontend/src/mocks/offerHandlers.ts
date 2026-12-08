@@ -48,7 +48,6 @@ const notConvertible = (offer: MockOffer) =>
     ? errorResponse(409, 'OFFER_NOT_CONVERTIBLE', 'Offer is not accepted or its date has passed')
     : null;
 const isActivePartner = (id: string) => businessPartners().some((p) => p.id === id && p.active !== false);
-const LINEUP_MAX_ITEMS = 100;
 const detail = (offer: MockOffer, status = 200) =>
   HttpResponse.json(toOfferDetail(db.offers, offer, ctx()), { status });
 
@@ -110,15 +109,7 @@ function parseOfferBody(body: Partial<OfferUpdate>, create: boolean): { patch: O
   optionalString('includesText', TEXT_MAX);
   // Contract 2026-10-15: the Spotify link is fixed in code; sending it at all is refused.
   if ('spotifyUrl' in body) fields.spotifyUrl = 'INVALID_VALUE';
-  if (body.lineup !== undefined) {
-    const lines = Array.isArray(body.lineup) ? body.lineup : null;
-    if (!lines || lines.some((l) => typeof l !== 'string')) fields.lineup = 'INVALID_VALUE';
-    else {
-      const items = lines.map((l) => l.trim()).filter(Boolean);
-      if (items.length > LINEUP_MAX_ITEMS || items.some((l) => l.length > STRING_MAX)) fields.lineup = 'TOO_LONG';
-      else patch.lineup = items;
-    }
-  }
+  // Contract 2026-12-08: offers have no lineup; a `lineup` key is ignored like any unknown key.
   if (body.showReferences !== undefined) {
     if (typeof body.showReferences !== 'boolean') fields.showReferences = 'INVALID_VALUE';
     else patch.showReferences = body.showReferences;
@@ -209,7 +200,6 @@ export const offerHandlers = [
         eventDate: patch.eventDate!,
         venue: patch.venue!,
         city: patch.city ?? null,
-        lineup: patch.lineup ?? [],
         includesText: patch.includesText === undefined ? settings.defaultIncludes : patch.includesText,
         showReferences: patch.showReferences ?? false,
         priceCents: patch.priceCents ?? null,

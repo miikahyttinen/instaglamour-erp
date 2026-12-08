@@ -28,7 +28,6 @@ export interface MockOffer {
   eventDate: IsoDate;
   venue: string;
   city: string | null;
-  lineup: string[];
   includesText: string | null;
   showReferences: boolean;
   priceCents: number | null;
@@ -120,7 +119,6 @@ export function toPublicView(state: OfferState, offer: MockOffer, ctx: OfferCont
     eventDate: offer.eventDate,
     venue: offer.venue,
     city: offer.city,
-    lineup: [...offer.lineup],
     includesText: offer.includesText,
     spotifyUrl: MOCK_SPOTIFY_URL,
     references: offer.showReferences
@@ -144,7 +142,6 @@ export function toPublicOffer(offer: PublicOffer): PublicOffer {
     eventDate: offer.eventDate,
     venue: offer.venue,
     city: offer.city,
-    lineup: [...offer.lineup],
     includesText: offer.includesText,
     spotifyUrl: offer.spotifyUrl,
     references: offer.references
@@ -162,7 +159,6 @@ export function toPublicOffer(offer: PublicOffer): PublicOffer {
 export function toOfferDetail(state: OfferState, offer: MockOffer, ctx: OfferContext): OfferDetail {
   return {
     ...toOfferSummary(offer, ctx),
-    lineup: [...offer.lineup],
     includesText: offer.includesText,
     showReferences: offer.showReferences,
     sharePath: `/o/${offer.shareToken}`,
@@ -307,7 +303,6 @@ export interface NewOfferInput {
   eventDate: IsoDate;
   venue: string;
   city: string | null;
-  lineup: string[];
   includesText: string | null;
   showReferences: boolean;
   priceCents: number | null;
@@ -331,7 +326,6 @@ export function createOffer(state: OfferState, input: NewOfferInput, actorId: Id
     eventDate: input.eventDate,
     venue: input.venue,
     city: input.city,
-    lineup: [...input.lineup],
     includesText: input.includesText,
     showReferences: input.showReferences,
     priceCents: input.priceCents,
@@ -358,7 +352,6 @@ export const OFFER_PATCH_FIELDS = [
   'eventDate',
   'venue',
   'city',
-  'lineup',
   'includesText',
   'showReferences',
   'priceCents',

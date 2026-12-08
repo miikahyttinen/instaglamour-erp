@@ -440,7 +440,8 @@ offer page preview (TASK-138). Presentational only: no fetching, no shell, **nev
 | `className` | `string` | On the root `<article>`. |
 
 Content: logo, "Offer" eyebrow, event name, client, date with weekday (`formatDateWithWeekday`),
-venue + city, lineup (one line per item), what's included (line breaks kept), Spotify button
+venue + city, what's included (line breaks kept), then the Spotify button below it in one column
+(no lineup: offers have none since 2026-12-08, the lineup is chosen on convert / new gig)
 (`PublicOffer.spotifyUrl`, always set: one fixed link from the backend, not editable per offer;
 only `http(s)` URLs are rendered; opens in a new tab), references (BR-108: one item per entry of the
 `references` list — `ReferencePhoto` (the photo, or a neutral grey square with the author's initials
@@ -452,8 +453,8 @@ a phone, a full page and an app column. Texts: `offerPreview.*` and `publicOffer
 `src/features/offers/offerPreviewI18n.ts`.
 
 Accessible names: the `<article>` is named by the event name; regions "Event details"
-(heading visually hidden), "Lineup", "What's included", "References", "Contact" (FI:
-Tapahtuman tiedot, Kokoonpano, Tarjoukseen sisältyy, Referenssit, Yhteystiedot); the logo image
+(heading visually hidden), "What's included", "References", "Contact" (FI:
+Tapahtuman tiedot, Tarjoukseen sisältyy, Referenssit, Yhteystiedot); the logo image
 "Instaglamour"; link "Listen to the setlist on Spotify (opens in a new tab)".
 
 **Public page `/o/:token`** (`PublicOfferPage.tsx`) is routed in `App.tsx` **outside**
@@ -509,8 +510,8 @@ offer's link is not found there either.
   Source / event type / disposition are `InlineSelect`s. Linked event column (key `linkedEvent`): "Convert to event" (confirm
   dialog `ConvertDialog`, BR-105 fields) or the "Keikka →" link. Row actions: copy public link
   (fetches the offer for `sharePath`), delete (confirm). Deleted view with Restore.
-- **New offer** (`NewOfferPage`): `ClientSelect` with "New client…", lineup textarea (one item per
-  line) filled from a lineup template (role labels), seller = me. "What's included" is only sent when filled, so the server applies the setting
+- **New offer** (`NewOfferPage`): `ClientSelect` with "New client…", seller = me. No lineup / performers
+  field (offers have no lineup, owner 2026-12-08; it is chosen in `ConvertDialog` / new gig). "What's included" is only sent when filled, so the server applies the setting
   default. There is no Spotify field: the link is fixed in the backend (contract 2026-10-15), and
   the mock answers `spotifyUrl` in POST / PATCH with 400 `fields.spotifyUrl = INVALID_VALUE`.
 - **Offer page** (`OfferPage`): `OfferPreview` with `offer.preview` (the same payload as the

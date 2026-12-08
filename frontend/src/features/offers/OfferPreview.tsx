@@ -82,7 +82,8 @@ function shownReferences(list: PublicOfferReference[] | null, language: Language
 
 /**
  * Customer view of an offer (UC-030, BR-104): logo, event name, client, date with weekday,
- * venue / city, lineup, what's included, Spotify button, references, seller contact.
+ * venue / city, what's included, Spotify button, references, seller contact. No lineup: it is
+ * chosen only when the offer becomes a gig (owner request 2026-12-08).
  * Never shows a price. Presentational only: no data fetching, no app shell.
  */
 export function OfferPreview({ offer, lang, titleLevel = 1, logoTheme, className }: OfferPreviewProps) {
@@ -95,7 +96,6 @@ export function OfferPreview({ offer, lang, titleLevel = 1, logoTheme, className
   const sectionTag = titleLevel === 1 ? 'h2' : 'h3';
 
   const place = [nonEmpty(offer.venue), nonEmpty(offer.city)].filter(Boolean).join(', ');
-  const lineup = offer.lineup.map((line) => line.trim()).filter(Boolean);
   const includes = nonEmpty(offer.includesText);
   const spotifyUrl = safeHttpUrl(nonEmpty(offer.spotifyUrl));
   const references = shownReferences(offer.references, language);
@@ -137,34 +137,8 @@ export function OfferPreview({ offer, lang, titleLevel = 1, logoTheme, className
         </dl>
       </section>
 
-      {(lineup.length > 0 || spotifyUrl || includes) && (
+      {(includes || spotifyUrl) && (
         <div className="offer-preview-body">
-          {(lineup.length > 0 || spotifyUrl) && (
-            <section aria-labelledby={`${ids}-lineup`}>
-              <SectionLabel as={sectionTag} id={`${ids}-lineup`}>
-                {t('offerPreview.lineup')}
-              </SectionLabel>
-              {lineup.length > 0 && (
-                <ul className="offer-preview-lineup">
-                  {lineup.map((line, index) => (
-                    <li key={`${index}-${line}`}>{line}</li>
-                  ))}
-                </ul>
-              )}
-              {spotifyUrl && (
-                <a
-                  className={buttonClass({ className: 'offer-preview-spotify' })}
-                  href={spotifyUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {t('offerPreview.spotify')}
-                  <ExternalLink aria-hidden="true" />
-                  <span className="visually-hidden"> {t('offerPreview.newTab')}</span>
-                </a>
-              )}
-            </section>
-          )}
           {includes && (
             <section aria-labelledby={`${ids}-includes`}>
               <SectionLabel as={sectionTag} id={`${ids}-includes`}>
@@ -172,6 +146,20 @@ export function OfferPreview({ offer, lang, titleLevel = 1, logoTheme, className
               </SectionLabel>
               <p className="offer-preview-text">{includes}</p>
             </section>
+          )}
+          {spotifyUrl && (
+            <p className="offer-preview-listen">
+              <a
+                className={buttonClass({ className: 'offer-preview-spotify' })}
+                href={spotifyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t('offerPreview.spotify')}
+                <ExternalLink aria-hidden="true" />
+                <span className="visually-hidden"> {t('offerPreview.newTab')}</span>
+              </a>
+            </p>
           )}
         </div>
       )}
