@@ -858,6 +858,7 @@ A date is a **hot day** when at least **3 offers** have that event date. Counted
 
 - **`GET /api/hot-days?from=YYYY-MM-DD&to=YYYY-MM-DD`** → 200 `[{ date, offerCount }]` — only hot dates in the inclusive range, ascending. `from`/`to` required, valid dates, `from ≤ to`, range ≤ 400 days → else 400 `VALIDATION_ERROR` (`from`/`to`: `REQUIRED` / `INVALID_VALUE`). Partners only (accountants 403 via the allowlist).
 - Offer `eventDate` is a calendar date (no time zone math).
+- Details (TASK-069): `from > to` and a span over 400 days (`to − from > 400`) → `to: INVALID_VALUE`; an unparsable or impossible date → `INVALID_VALUE`; empty `from=` → `REQUIRED`.
 
 **UI**
 - **Keikat list:** a 🔥 after the date of every gig whose **start date** is a hot day (desktop and phone rows), tooltip/accessible label "Kuuma päivä: N tarjousta / Hot day: N offers". Data: one `GET /api/hot-days` for the selected year (Jan 1 – Dec 31); refreshed when offers change.
