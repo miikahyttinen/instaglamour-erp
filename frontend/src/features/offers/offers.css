@@ -172,6 +172,12 @@
     .offers-page .offer-table td.offer-col-date {
       letter-spacing: 0;
     }
+    /* Hot day 🔥 (TASK-218): the cell paddings are 6 + 6 px here, so the zero-width 🔥 drops its
+       gap and shrinks a little to stay clear of the next cell's text. */
+    .offers-page .offer-table .hot-day-flame {
+      margin-left: 0;
+      font-size: 0.85em;
+    }
     /* Compact cells and header controls: seven columns incl. EN headers / dates fit in 566 px. */
     .offers-page .offer-table .excel-table-grid :is(th, td):not(:first-child, :last-child) {
       padding-left: 6px;

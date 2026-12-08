@@ -30,7 +30,7 @@ import { StatusTag } from '../../components/StatusTag';
 import { apiErrorMessage, eventDisplayStatus, invoiceStateLabel } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
 import { formatDate, formatDateRange, formatMoney, formatPercent } from '../../lib/format';
-import { HotDayFlame } from '../hotDays/HotDayFlame';
+import { HotDayFlameOf } from '../hotDays/HotDayFlame';
 import { useHotDaysOfYear } from '../hotDays/queries';
 import { useRoleName } from '../../reference/roleNames';
 import { useReference } from '../../reference/useReference';
@@ -428,12 +428,6 @@ function TableDateRange({ start, end, lang }: { start: string; end: string | nul
       <span className="event-date-part">{formatDate(end, lang)}</span>
     </span>
   );
-}
-
-/** 🔥 after the date when the gig's start date is a hot day (contract "Hot days"). */
-function HotDayFlameOf({ date, hotDays }: { date: string; hotDays: ReadonlyMap<string, number> }) {
-  const count = hotDays.get(date);
-  return count === undefined ? null : <HotDayFlame count={count} />;
 }
 
 /**

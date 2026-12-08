@@ -28,6 +28,8 @@ import {
 import { useLang } from '../../i18n/useLang';
 import { formatDate, formatMoney } from '../../lib/format';
 import { useReference } from '../../reference/useReference';
+import { HotDayFlameOf } from '../hotDays/HotDayFlame';
+import { useHotDaysOfDates } from '../hotDays/queries';
 import { ConvertDialog } from './ConvertDialog';
 import { OfferKpis } from './OfferKpis';
 import { copyToClipboard, useOfferOptions, type CopyResult } from './offerOptions';
@@ -115,6 +117,10 @@ export function OfferListPage() {
   const query: OfferListQuery = deletedView ? { deleted: true, q: q || undefined } : { q: q || undefined };
   const list = useOfferList(query);
   const deletedRows = useMemo(() => [...(list.data?.offers ?? [])].sort(offerTieBreak), [list.data]);
+  // Hot days (≥ 3 offers on a date): one request per distinct event-date year of the listed
+  // offers, the same cache as Keikat; refetched after offer changes (refreshAfterOfferChange).
+  const eventDates = useMemo(() => (list.data?.offers ?? []).map((o) => o.eventDate), [list.data]);
+  const hotDays = useHotDaysOfDates(eventDates);
 
   const patch = async (offer: OfferSummary, body: OfferUpdate) => {
     const updated = await offersApi.update(offer.id, body);
@@ -207,12 +213,18 @@ export function OfferListPage() {
             {!deletedView && !q && newOfferLink}
           </div>
         ) : deletedView ? (
-          <DeletedTable offers={deletedRows} pending={restore.isPending} onRestore={(id) => restore.mutate(id)} />
+          <DeletedTable
+            offers={deletedRows}
+            hotDays={hotDays}
+            pending={restore.isPending}
+            onRestore={(id) => restore.mutate(id)}
+          />
         ) : (
           <OfferTable
             offers={list.data.offers}
             partners={partners}
             lang={lang}
+            hotDays={hotDays}
             tableState={tableState}
             paging={paging}
             onPatch={patch}
@@ -297,6 +309,8 @@ interface OfferTableProps {
   offers: OfferSummary[];
   partners: Partner[] | undefined;
   lang: 'fi' | 'en';
+  /** Hot event dates → offer count (contract "Hot days"). */
+  hotDays: ReadonlyMap<string, number>;
   tableState: ExcelTableState;
   paging: Paging;
   onPatch: (offer: OfferSummary, body: OfferUpdate) => Promise<void>;
@@ -318,7 +332,7 @@ interface OfferTableProps {
  * left out (they are on the offer page); filters and sort in the "Suodattimet" sheet.
  */
 function OfferTable(props: OfferTableProps) {
-  const { offers, partners, lang, tableState, onPatch } = props;
+  const { offers, partners, lang, hotDays, tableState, onPatch } = props;
   const { t } = useTranslation();
   const options = useOfferOptions();
   const clientNames = useMemo(() => new Map(offers.map((o) => [o.clientId, o.clientName])), [offers]);
@@ -355,7 +369,13 @@ function OfferTable(props: OfferTableProps) {
       label: t('offers.columns.eventDate'),
       className: 'offer-col-date offer-col-event-date excel-col-fit',
       sortValue: (o) => o.eventDate,
-      cell: (o) => formatDate(o.eventDate, lang),
+      // 🔥 right after the date on a hot day (TASK-218); zero width in the table (hotDays.css).
+      cell: (o) => (
+        <>
+          {formatDate(o.eventDate, lang)}
+          <HotDayFlameOf date={o.eventDate} hotDays={hotDays} />
+        </>
+      ),
     },
     {
       key: 'place',
@@ -536,10 +556,12 @@ function OfferTable(props: OfferTableProps) {
 
 function DeletedTable({
   offers,
+  hotDays,
   pending,
   onRestore,
 }: {
   offers: OfferSummary[];
+  hotDays: ReadonlyMap<string, number>;
   pending: boolean;
   onRestore: (id: string) => void;
 }) {
@@ -557,7 +579,17 @@ function DeletedTable({
       ),
     },
     { key: 'client', phoneBare: true, label: t('offers.columns.client'), cell: (o) => o.clientName },
-    { key: 'eventDate', phoneBare: true, label: t('offers.columns.eventDate'), cell: (o) => formatDate(o.eventDate, lang) },
+    {
+      key: 'eventDate',
+      phoneBare: true,
+      label: t('offers.columns.eventDate'),
+      cell: (o) => (
+        <>
+          {formatDate(o.eventDate, lang)}
+          <HotDayFlameOf date={o.eventDate} hotDays={hotDays} />
+        </>
+      ),
+    },
     {
       key: 'deletedAt',
       label: t('offers.columns.deletedAt'),
