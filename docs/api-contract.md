@@ -853,7 +853,18 @@ The lineup is chosen only when converting an offer to a gig or creating a gig (l
 - `GET /api/offers/{id}/event-draft` returns **`priceCents: null`** (no longer prefilled from the offer). All other prefilled fields unchanged. `POST /api/offers/{id}/convert` with a body requires `priceCents` like `POST /api/events` (missing → 400 `priceCents: REQUIRED`). Convert without a body (BR-105 defaults, unused by the UI) unchanged.
 - UI: offer forms/pages/lists label the field "Arvioitu hinta / Estimated price" (offer list column header and KPI texts that say "hinta" about offers follow). The convert dialog's **Hinta** field starts **empty and is required**; the offer's estimate is shown next to it as a hint ("Arvio: 1 000 €" style, formatted money; hidden if the offer has no estimate). The new-gig form is unchanged (price required).
 
+## Hot days (owner request 2026-12-08)
+A date is a **hot day** when at least **3 offers** have that event date. Counted: every **non-deleted** offer, any status (open, won, lost, expired). Gigs do not count. Threshold is a code constant (`HOT_DAY_MIN_OFFERS = 3`).
+
+- **`GET /api/hot-days?from=YYYY-MM-DD&to=YYYY-MM-DD`** → 200 `[{ date, offerCount }]` — only hot dates in the inclusive range, ascending. `from`/`to` required, valid dates, `from ≤ to`, range ≤ 400 days → else 400 `VALIDATION_ERROR` (`from`/`to`: `REQUIRED` / `INVALID_VALUE`). Partners only (accountants 403 via the allowlist).
+- Offer `eventDate` is a calendar date (no time zone math).
+
+**UI**
+- **Keikat list:** a 🔥 after the date of every gig whose **start date** is a hot day (desktop and phone rows), tooltip/accessible label "Kuuma päivä: N tarjousta / Hot day: N offers". Data: one `GET /api/hot-days` for the selected year (Jan 1 – Dec 31); refreshed when offers change.
+- **Forms:** when the chosen date is already a hot day, show a badge **"Kuuma päivä 🔥 / Hot day 🔥"** with "N tarjousta / N offers" next to the date field — on the new-offer form (event date), the new-gig form (start date) and the offer convert dialog (start date). Uses `GET /api/hot-days?from=<date>&to=<date>`; nothing shown while loading, on error, or when not hot. The count is of existing offers (the one being created is not included).
+
 ## Change log
+- 2026-12-08 – Hot days (≥ 3 offers on a date): GET /api/hot-days; 🔥 in the Keikat list and on offer/gig forms (PM)
 - 2026-12-08 – Offer price = estimated price; event-draft priceCents null; convert dialog price empty + required (PM)
 - 2026-12-08 – Offers have no lineup: dropped from OfferDetail/PublicOffer, ignored on POST/PATCH (PM)
 - 2026-12-07 – Role configuration: musician roles as data (GET/POST/PATCH/DELETE /api/musician-roles, order), reference.musicianRoles, typeName on public freelancer lines (PM)
