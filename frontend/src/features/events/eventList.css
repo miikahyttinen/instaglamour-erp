@@ -43,18 +43,25 @@
 .event-list-page .event-producer-counts .num {
   width: 1%; /* number columns as narrow as their content; the name column takes the rest */
 }
-/* Desktop (TASK-213): from a 1080 px wide summary (container query, so the sidebar state counts;
-   the same breakpoint as the gig page's two columns) the tiles (3 × 2, cancelled line below) sit
-   on the left and the producer table on the right, both top-aligned. The table column is as wide
-   as the table needs; the tiles take the rest. Below 1080 px the body is a plain block: tiles,
-   then the table under them (as before). */
+/* Desktop (TASK-213, TASK-214): from a 1080 px wide summary (container query, so the sidebar
+   state counts; the same breakpoint as the gig page's two columns) the tiles (3 × 2, cancelled line
+   below) sit on the left and the producer table on the right, both top-aligned. The table column
+   is 40 % of the summary width, the tiles get the rest (60 % minus the gap). The table fills its
+   column: the name column is as wide as its content (one line), the five number columns share the
+   rest evenly. Every column has a percentage (name 1 %, numbers 15 % each, < 100 % in total), so
+   the auto table layout gives each column max(its content, its share) and hands the spare width
+   out in proportion to the percentages: equal parts to the number columns, next to nothing to the
+   name. Only where "Yhteensä" needs more than an even share (narrowest desktop widths) is that
+   column wider. (20 % each would not be even: the layout then blends content and percentage
+   widths.)
+   Below 1080 px the body is a plain block: tiles, then the table under them (as before). */
 .event-list-page .event-year-summary {
   container: event-year-summary / inline-size;
 }
 @container event-year-summary (min-width: 1080px) {
   .event-list-page .event-year-summary-body {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 40%);
     align-items: start;
     gap: var(--grid-gap);
   }
@@ -63,6 +70,13 @@
   }
   .event-list-page .event-year-summary-body .event-producer-counts {
     margin-top: 0;
+  }
+  .event-list-page .event-year-summary-body .event-producer-counts .num {
+    width: 15%;
+  }
+  .event-list-page .event-year-summary-body .event-producer-counts th:not(.num) {
+    width: 1%;
+    white-space: nowrap;
   }
 }
 @media (max-width: 599px) {
