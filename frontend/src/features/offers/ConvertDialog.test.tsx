@@ -382,9 +382,14 @@ describe('convert offer to event in a modal (UC-031, BR-105)', () => {
     });
     const { user } = await openConvert(offer.id);
     const d = within(dialog());
-    await user.selectOptions(d.getByRole('combobox', { name: 'Kokoonpano' }), 'Template A');
     expect(priceBox()).toHaveValue('');
+    // Both checked in the browser at once (the server reports priceCents first, the lineup only next).
     await user.click(d.getByRole('button', { name: 'Muuta keikaksi' }));
+    expect(priceBox()).toHaveAttribute('aria-invalid', 'true');
+    expect(d.getByRole('combobox', { name: 'Kokoonpano' })).toHaveAttribute('aria-invalid', 'true');
+    await user.selectOptions(d.getByRole('combobox', { name: 'Kokoonpano' }), 'Template A');
+    await user.click(d.getByRole('button', { name: 'Muuta keikaksi' }));
+    expect(d.getByRole('combobox', { name: 'Kokoonpano' })).not.toHaveAttribute('aria-invalid');
     expect(priceBox()).toHaveAttribute('aria-invalid', 'true');
     expect(priceBox()).toHaveAccessibleDescription(/Pakollinen tieto\./);
     expect(priceBox()).toHaveAccessibleDescription(/Arvio: 5\s000,00\s€/);
