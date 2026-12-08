@@ -1,7 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { ApiError } from '../api/client';
 import type {
-  CostType,
   FieldCode,
   InvoiceRowStatus,
   InvoiceState,
@@ -24,7 +23,7 @@ import { formatDate } from '../lib/format';
 // Helpers that turn contract codes into translated labels. Every code list in api/enums.ts
 // has a matching namespace in the translation files.
 
-export const costTypeLabel = (t: TFunction, code: CostType) => t(`costType.${code}`);
+// Cost type / role names: `useRoleName()` / `costTypeName()` in src/reference/roleNames.ts.
 export const technicalSetupLabel = (t: TFunction, code: TechnicalSetup) =>
   t(`technicalSetup.${code}`);
 export const logisticsLabel = (t: TFunction, code: Logistics) => t(`logistics.${code}`);

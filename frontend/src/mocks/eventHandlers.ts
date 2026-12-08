@@ -3,7 +3,6 @@
 import { http, HttpResponse } from 'msw';
 import type { CostType, FieldCode, Logistics, TechnicalSetup } from '../api/enums';
 import {
-  COST_TYPES,
   INVOICE_ROW_STATUSES,
   INVOICE_STATES,
   isMusicianRole,
@@ -28,6 +27,7 @@ import type {
   Warning,
 } from '../api/types';
 import { todayIso } from '../lib/format';
+import { isTypeAllowed } from './musicianRoleStore';
 import { db } from './data';
 import type { MockEvent, NewEventInput } from './eventStore';
 import {
@@ -465,7 +465,8 @@ export const costLineHandlers = [
     const body = await readJson<CostLineCreate>(request);
     const fields: Fields = {};
     if (!body.type) fields.type = 'REQUIRED';
-    else if (!(COST_TYPES as readonly string[]).includes(body.type)) fields.type = 'INVALID_VALUE';
+    // A role type must be an active configured role (api-contract "Role configuration").
+    else if (!isTypeAllowed(body.type)) fields.type = 'INVALID_VALUE';
     checkPerson(fields, body.personId);
     if (!fields.type) checkPartnerPerson(fields, body.type, body.personId);
     checkString(fields, 'description', body.description, false);

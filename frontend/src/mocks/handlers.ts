@@ -11,6 +11,8 @@ import { costLineHandlers, eventHandlers, invoiceRowHandlers } from './eventHand
 import { hoursHandlers } from './hoursHandlers';
 import { importHandlers } from './importHandlers';
 import { lineupHandlers } from './lineupHandlers';
+import { musicianRoleHandlers } from './musicianRoleHandlers';
+import { roleCostTypes } from './musicianRoleStore';
 import { myEventsHandlers } from './myEventsHandlers';
 import { offerHandlers } from './offerHandlers';
 import { parameterHandlers } from './parameterHandlers';
@@ -73,6 +75,8 @@ export const referenceHandlers = [
     const body: ReferenceData = {
       partners: db.partners,
       ...db.reference,
+      musicianRoles: db.reference.musicianRoles.map((r) => ({ ...r })),
+      costTypes: { ...roleCostTypes(), ...db.reference.costTypes },
       // Active lineups only, without the store-only fields.
       lineupTemplates: db.reference.lineupTemplates
         .filter((l) => l.active)
@@ -103,6 +107,7 @@ export const handlers = [
   ...budgetHandlers,
   ...budgetCategoryHandlers,
   ...lineupHandlers,
+  ...musicianRoleHandlers,
   ...parameterHandlers,
   ...importHandlers,
 ];

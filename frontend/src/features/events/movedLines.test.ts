@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EventDetail, EventUpdateResponse, Partner } from '../../api/types';
 import i18n from '../../i18n';
+import { costTypeName } from '../../reference/roleNames';
 import { listMovedLineTexts } from './movedLines';
 
 const partners = [
@@ -20,11 +21,12 @@ describe('listMovedLineTexts (TASK-206)', () => {
       movedCostLineIds: ['s1', 'p1'],
     } as EventUpdateResponse;
     const t = i18n.getFixedT('fi');
+    const roleName = (code: string) => costTypeName(t, [], code, 'fi');
     const before = { sellerId: 'pa', producerId: 'pb' };
-    expect(listMovedLineTexts(t, result, before, partners)).toEqual([
+    expect(listMovedLineTexts(t, roleName, result, before, partners)).toEqual([
       'Myynti: Partner A → Partner B',
       'Tuotanto: Partner B → Partner A',
     ]);
-    expect(listMovedLineTexts(t, { ...result, movedCostLineIds: [] }, before, partners)).toEqual([]);
+    expect(listMovedLineTexts(t, roleName, { ...result, movedCostLineIds: [] }, before, partners)).toEqual([]);
   });
 });

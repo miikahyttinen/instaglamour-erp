@@ -34,6 +34,7 @@ describe('references page (UC-029 "References", BR-108)', () => {
     const tabs = screen.getByRole('navigation', { name: 'Asetusten osiot' });
     expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual([
       'Kokoonpanot',
+      'Roolit',
       'Parametrit',
       'Referenssit',
       'Tietojen tuonti',

@@ -13,30 +13,17 @@ export type PartnerRole = (typeof PARTNER_ROLES)[number];
 export const PARTNER_COLORS = ['RED', 'ORANGE', 'YELLOW', 'GREEN', 'BLUE', 'PURPLE', 'PINK', 'TEAL'] as const;
 export type PartnerColor = (typeof PARTNER_COLORS)[number];
 
-export const MUSICIAN_ROLES = [
-  'VOC',
-  'BACKING_VOC',
-  'VOC_KEYS',
-  'BASS',
-  'GUITAR',
-  'DRUMS',
-  'KEYS',
-  'MIX',
-  'SAX',
-  'TRUMPET',
-  'TROMBONE',
-  'VIOLIN',
-  'DJ',
-  'OTHER_ROLE',
-] as const;
-export type MusicianRole = (typeof MUSICIAN_ROLES)[number];
-
 /**
- * Roles a person can have: every musician role but OTHER_ROLE, which is a cost line type only
- * (api-contract "Piano merged into Keys; custom role is not a person role"). Mirrors
- * `reference.costTypes.personRoles`; used only until the reference data has loaded.
+ * Musician (person) roles are data, not a code list (api-contract "Role configuration"): partners
+ * add, rename, reorder and hide them in Asetukset → Roolit. The API keeps them as uppercase string
+ * keys wherever a cost type / role appears; names come from `reference.musicianRoles`
+ * (`src/reference/roleNames.ts`). Any cost type that is not one of the fixed types below is a
+ * configured role key.
  */
-export const PERSON_ROLES = MUSICIAN_ROLES.filter((r) => r !== 'OTHER_ROLE');
+export type RoleKey = string;
+
+/** Custom role with a description: a fixed musician cost type, never a person role. */
+export const CUSTOM_ROLE = 'OTHER_ROLE';
 
 /**
  * Roles removed on 2026-10-30 (api-contract "Role cleanup"; converted to TRUMPET / SAX|TROMBONE /
@@ -63,8 +50,13 @@ export const EXPENSE_CATEGORIES = [
 ] as const;
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 
-export const COST_TYPES = [...MUSICIAN_ROLES, ...INTERNAL_ROLES, ...EXPENSE_CATEGORIES] as const;
-export type CostType = MusicianRole | InternalRole | ExpenseCategory;
+/** Fixed cost types (not configurable; labels in the i18n files under `costType`). */
+export const FIXED_COST_TYPES = [CUSTOM_ROLE, ...INTERNAL_ROLES, ...EXPENSE_CATEGORIES] as const;
+export type FixedCostType = (typeof FIXED_COST_TYPES)[number];
+
+/** A cost line type: a fixed type or a configured musician role key. */
+// `string & {}` keeps editor completion for the fixed types while any role key is accepted.
+export type CostType = FixedCostType | (RoleKey & {});
 
 /** One choice per event: house tech or one of the own PA sets A–C. */
 export const TECHNICAL_SETUPS = ['HOUSE_TECH', 'SET_A', 'SET_B', 'SET_C'] as const;
@@ -148,6 +140,7 @@ export const ERROR_CODES = [
   'COST_LINE_ON_PURCHASE_ORDER',
   'COST_LINE_NOT_ELIGIBLE',
   'PERSON_IS_PARTNER',
+  'ROLE_IN_USE',
   'FILE_TOO_LARGE',
   'UNSUPPORTED_FILE_TYPE',
   'RATE_LIMITED',
@@ -217,8 +210,23 @@ export type OfferHistoryType = (typeof OFFER_HISTORY_TYPES)[number];
 export const SIGN_IN_ERROR_CODES = ['WRONG_DOMAIN', 'NOT_A_PARTNER', 'SIGN_IN_FAILED'] as const;
 export type SignInErrorCode = (typeof SIGN_IN_ERROR_CODES)[number];
 
-export function isMusicianRole(type: CostType): type is MusicianRole {
-  return (MUSICIAN_ROLES as readonly string[]).includes(type);
+const NON_MUSICIAN_TYPES: readonly string[] = [...INTERNAL_ROLES, ...EXPENSE_CATEGORIES];
+
+/**
+ * Musician line: a configured role or OTHER_ROLE, i.e. anything but an internal role or an expense
+ * category (every configured role behaves like today's musician roles; no role has special logic).
+ */
+export function isMusicianRole(type: CostType): boolean {
+  return !NON_MUSICIAN_TYPES.includes(type);
+}
+
+/** A configured role key (a musician type other than OTHER_ROLE): what a person can have. */
+export function isConfiguredRole(type: CostType): boolean {
+  return type !== CUSTOM_ROLE && isMusicianRole(type);
+}
+
+export function isFixedCostType(type: string): type is FixedCostType {
+  return (FIXED_COST_TYPES as readonly string[]).includes(type);
 }
 
 /** SALES / PRODUCTION lines may only have a person linked to an active partner (400 NOT_PARTNER). */

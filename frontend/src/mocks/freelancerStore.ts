@@ -10,6 +10,7 @@ import type {
   FreelancerView,
   Id,
   IsoDate,
+  MusicianRole,
   PublicPurchaseOrder,
   PurchaseOrder,
   PurchaseOrderEvent,
@@ -114,7 +115,18 @@ export function feeLines(events: EventState, personId: Id): FeeLine[] {
   return out.sort((a, b) => b.event.startDate.localeCompare(a.event.startDate));
 }
 
-function toFreelancerLine(state: FreelancerState, { line, event }: FeeLine, today: IsoDate): FreelancerLine {
+/** `typeNameFi/En` of a public line: the configured role's names; null for fixed types. */
+function typeNames(roles: readonly MusicianRole[], type: string): { typeNameFi: string | null; typeNameEn: string | null } {
+  const role = roles.find((r) => r.key === type);
+  return { typeNameFi: role?.nameFi ?? null, typeNameEn: role?.nameEn ?? null };
+}
+
+function toFreelancerLine(
+  state: FreelancerState,
+  { line, event }: FeeLine,
+  today: IsoDate,
+  roles: readonly MusicianRole[] = [],
+): FreelancerLine {
   const po = activePurchaseOrderOf(state, line.id);
   const base = {
     costLineId: line.id,
@@ -122,6 +134,7 @@ function toFreelancerLine(state: FreelancerState, { line, event }: FeeLine, toda
     eventEndDate: event.endDate,
     venue: event.venue,
     type: line.type,
+    ...typeNames(roles, line.type),
     description: line.description,
     joinsLoadIn: line.joinsLoadIn,
     loadInDeductionAppliedCents: line.loadInDeductionAppliedCents,
@@ -144,7 +157,7 @@ function toFreelancerLine(state: FreelancerState, { line, event }: FeeLine, toda
 }
 
 /** Whitelist of the public PO: no ids, partner names or cancel reason. */
-export function toPublicPurchaseOrder(po: PurchaseOrder): PublicPurchaseOrder {
+export function toPublicPurchaseOrder(po: PurchaseOrder, roles: readonly MusicianRole[] = []): PublicPurchaseOrder {
   return {
     number: po.number,
     status: po.status,
@@ -157,6 +170,7 @@ export function toPublicPurchaseOrder(po: PurchaseOrder): PublicPurchaseOrder {
       eventStartDate: l.eventStartDate,
       venue: l.eventVenue,
       type: l.type,
+      ...typeNames(roles, l.type),
       description: l.description,
       baseCents: l.baseCents,
       soundcheck: l.soundcheck,
@@ -174,15 +188,16 @@ export function freelancerView(
   person: MockPerson,
   soundcheckDeductionCents: number,
   today: IsoDate = todayIso(),
+  roles: readonly MusicianRole[] = [],
 ): FreelancerView {
   return {
     name: person.name,
-    lines: feeLines(events, person.id).map((fee) => toFreelancerLine(state, fee, today)),
+    lines: feeLines(events, person.id).map((fee) => toFreelancerLine(state, fee, today, roles)),
     purchaseOrders: state.purchaseOrders
       .filter((po) => po.personId === person.id)
       .slice()
       .reverse()
-      .map(toPublicPurchaseOrder),
+      .map((po) => toPublicPurchaseOrder(po, roles)),
     settings: { soundcheckDeductionCents, vatRatesBp: [...state.vatRatesBp] },
   };
 }

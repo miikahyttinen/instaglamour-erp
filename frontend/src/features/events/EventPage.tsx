@@ -8,9 +8,10 @@ import { Notice as NoticeBox } from '../../components/Notice';
 import { PageHead } from '../../components/PageHead';
 import { StatGrid, StatTile } from '../../components/StatTile';
 import { StatusTag } from '../../components/StatusTag';
-import { apiErrorMessage, costTypeLabel, eventDisplayStatus } from '../../i18n/labels';
+import { apiErrorMessage, eventDisplayStatus } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
 import { formatDate, formatDateRange, formatMoney, formatPercent } from '../../lib/format';
+import { useRoleName, type RoleNamer } from '../../reference/roleNames';
 import { CostList } from './CostList';
 import { EventActions } from './EventActions';
 import { EventBasicFields, EventPriceFields } from './EventInfoFields';
@@ -41,6 +42,7 @@ function Section({ title, className, children }: { title: string; className?: st
 /** Which Sales / Production lines moved to another person after a seller/producer change. */
 function movedLineTexts(
   t: ReturnType<typeof useTranslation>['t'],
+  roleName: RoleNamer,
   result: EventUpdateResponse,
   before: EventDetail,
   people: Person[] | undefined,
@@ -49,7 +51,7 @@ function movedLineTexts(
     const after = result.event.costLines.find((l) => l.id === id);
     const old = before.costLines.find((l) => l.id === id);
     return t('event.movedLine', {
-      type: after ? costTypeLabel(t, after.type) : '–',
+      type: after ? roleName(after.type) : '–',
       from: personName(people, old?.personId ?? null) ?? '–',
       to: personName(people, after?.personId ?? null) ?? '–',
     });
@@ -60,6 +62,7 @@ function movedLineTexts(
 export function EventPage() {
   const { id = '' } = useParams();
   const { t } = useTranslation();
+  const roleName = useRoleName();
   const eventQuery = useEvent(id);
   const { data: people } = usePeople();
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -87,7 +90,7 @@ export function EventPage() {
 
   // Each field shows its own saved state; the page notice only names moved lines (BR-027).
   const onPartnerSaved = (result: EventUpdateResponse, before: EventDetail) => {
-    const movedLines = movedLineTexts(t, result, before, people);
+    const movedLines = movedLineTexts(t, roleName, result, before, people);
     if (movedLines.length > 0) setNotice({ kind: 'saved', movedLines });
   };
 

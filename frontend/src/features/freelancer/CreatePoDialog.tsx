@@ -118,7 +118,7 @@ export function CreatePoDialog({ lines, settings, pending, onConfirm, onClose }:
           <ul className="fl-po-lines">
             {rows.map(({ line, locked, soundcheck, amounts }) => {
               const date = formatDate(line.eventStartDate, lang);
-              const role = feeRoleLabel(t, line);
+              const role = feeRoleLabel(t, line, lang);
               const noteId = `${baseId}-locked-${line.costLineId}`;
               return (
                 <li key={line.costLineId} className="fl-po-line" data-testid="po-preview-line">

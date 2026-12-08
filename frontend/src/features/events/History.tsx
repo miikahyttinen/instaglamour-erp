@@ -30,7 +30,13 @@ export function History({ eventId, people }: { eventId: Id; people: Person[] | u
     );
   }
   const entries = history.data.filter((e) => matchesFilter(e, filter));
-  const ctx = { partners: reference?.partners, people, clients, partnerBadges: true };
+  const ctx = {
+    partners: reference?.partners,
+    people,
+    clients,
+    musicianRoles: reference?.musicianRoles,
+    partnerBadges: true,
+  };
 
   return (
     <div className="history">

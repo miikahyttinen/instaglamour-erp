@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
-import type { MusicianRole } from '../../api/enums';
+import type { RoleKey } from '../../api/enums';
 import type { PeopleActiveFilter, Person } from '../../api/types';
 import { Button } from '../../components/Button';
 import { PersonName } from '../../components/PartnerBadge';
@@ -12,10 +12,11 @@ import { Notice as NoticeMessage } from '../../components/Notice';
 import { PageHead } from '../../components/PageHead';
 import { SectionLabel } from '../../components/SectionLabel';
 import { StatusTag } from '../../components/StatusTag';
-import { costTypeLabel, warningMessage } from '../../i18n/labels';
+import { warningMessage } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
 import { TABLET_QUERY, useMediaQuery } from '../../lib/useMediaQuery';
-import { usePersonRoles } from '../../reference/usePersonRoles';
+import { useRoleName } from '../../reference/roleNames';
+import { useReference } from '../../reference/useReference';
 import { NameForm } from './NameForm';
 import { NoticeBox, type Notice } from './Notices';
 import { isAccountantPerson } from './partnerRules';
@@ -45,9 +46,13 @@ function parseOnlyPartners(value: string | null): boolean {
   return value === 'true';
 }
 
-/** `?role=<person role>`; unknown codes (and OTHER_ROLE, not a person role) are ignored. */
-function parseRole(roles: readonly MusicianRole[], value: string | null): MusicianRole | undefined {
-  return (roles as readonly string[]).includes(value ?? '') ? (value as MusicianRole) : undefined;
+/**
+ * `?role=<role key>`: any configured role, inactive too (the API accepts every existing key);
+ * unknown keys (and OTHER_ROLE, not a person role) are ignored, as is every key until the
+ * reference data (the role list) has loaded.
+ */
+function parseRole(roles: readonly RoleKey[], value: string | null): RoleKey | undefined {
+  return value && roles.includes(value) ? value : undefined;
 }
 
 /**
@@ -81,8 +86,11 @@ export function PeoplePage() {
   const [params, setParams] = useSearchParams();
   const filter = parseFilter(params.get('active'));
   const onlyPartners = parseOnlyPartners(params.get('partner'));
-  const personRoles = usePersonRoles();
-  const role = parseRole(personRoles, params.get('role'));
+  const roleName = useRoleName();
+  // Role filter: every configured role (inactive ones too: existing data still has them).
+  const { data: reference } = useReference();
+  const filterRoles = useMemo(() => reference?.musicianRoles.map((r) => r.key) ?? [], [reference]);
+  const role = parseRole(filterRoles, params.get('role'));
   const sort = parsePeopleSort(readTableParams(params).sort);
   const paging = useUrlPaging(PEOPLE_PAGE_SIZE);
   const wide = useMediaQuery(TABLET_QUERY);
@@ -103,7 +111,7 @@ export function PeoplePage() {
   };
   const setFilter = (value: PeopleActiveFilter) => setParam('active', value === 'true' ? undefined : value);
   const setOnlyPartners = (checked: boolean) => setParam('partner', checked ? 'true' : undefined);
-  const setRole = (value: string) => setParam('role', parseRole(personRoles, value));
+  const setRole = (value: string) => setParam('role', parseRole(filterRoles, value));
   const setSort = (next: PeopleSort) =>
     setParams(
       (prev) => {
@@ -165,7 +173,7 @@ export function PeoplePage() {
         person.roles.length > 0 ? (
           <span className="people-roles">
             {person.roles.map((r) => (
-              <StatusTag key={r}>{costTypeLabel(t, r)}</StatusTag>
+              <StatusTag key={r}>{roleName(r)}</StatusTag>
             ))}
           </span>
         ) : (
@@ -241,9 +249,9 @@ export function PeoplePage() {
           <span className="visually-hidden">{t('people.roleFilter')}</span>
           <select value={role ?? ''} onChange={(e) => setRole(e.target.value)}>
             <option value="">{t('people.allRoles')}</option>
-            {personRoles.map((r) => (
+            {filterRoles.map((r) => (
               <option key={r} value={r}>
-                {costTypeLabel(t, r)}
+                {roleName(r)}
               </option>
             ))}
           </select>

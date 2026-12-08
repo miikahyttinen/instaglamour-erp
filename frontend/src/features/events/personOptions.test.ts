@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { MusicianRole } from '../../api/enums';
+import type { RoleKey } from '../../api/enums';
 import type { Person } from '../../api/types';
 import { roleFilterOf, selectablePeople } from './personOptions';
 
 // Synthetic people only (BR-090).
-const make = (name: string, roles: MusicianRole[], extra: Partial<Person> = {}): Person => ({
+const make = (name: string, roles: RoleKey[], extra: Partial<Person> = {}): Person => ({
   id: name,
   name,
   active: true,

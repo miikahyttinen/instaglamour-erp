@@ -1,14 +1,21 @@
 import type { TFunction } from 'i18next';
 import type { CostType, Language } from '../../api/enums';
 import type { PurchaseOrderStatus } from '../../api/types';
-import { costTypeLabel } from '../../i18n/labels';
 import { formatDate } from '../../lib/format';
+import { publicTypeName } from '../../reference/roleNames';
 
-/** Role text of a fee: the type label; "Other" types show their description instead. */
-export function feeRoleLabel(t: TFunction, line: { type: CostType; description: string | null }): string {
+/**
+ * Role text of a fee: the role name from the line (`typeNameFi/En`, the public page has no
+ * reference data) or the fixed type's label; "Other" types show their description instead.
+ */
+export function feeRoleLabel(
+  t: TFunction,
+  line: { type: CostType; typeNameFi?: string | null; typeNameEn?: string | null; description: string | null },
+  lang: Language,
+): string {
   const description = line.description?.trim();
   if ((line.type === 'OTHER' || line.type === 'OTHER_ROLE') && description) return description;
-  return costTypeLabel(t, line.type);
+  return publicTypeName(t, line, lang);
 }
 
 /** Local clock time: FI `14.32`, EN `14:32`. */

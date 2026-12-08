@@ -8,9 +8,10 @@ import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { Field } from '../../components/fields';
 import { Notice } from '../../components/Notice';
-import { apiErrorMessage, costTypeLabel } from '../../i18n/labels';
+import { apiErrorMessage } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
 import { formatDate, formatMoney } from '../../lib/format';
+import { useRoleName } from '../../reference/roleNames';
 import { purchaseOrderKeys, useApplyPurchaseOrder } from './queries';
 import './createPurchaseOrder.css';
 
@@ -37,6 +38,7 @@ interface Props {
  */
 export function CreatePurchaseOrderDialog({ candidates, eventId, searchable, onClose, onCreated }: Props) {
   const { t } = useTranslation();
+  const roleName = useRoleName();
   const lang = useLang();
   const apply = useApplyPurchaseOrder();
   const [search, setSearch] = useState('');
@@ -169,7 +171,7 @@ export function CreatePurchaseOrderDialog({ candidates, eventId, searchable, onC
             ) : (
               <ul className="po-create-list">
                 {available.map((line) => {
-                  const role = costTypeLabel(t, line.type);
+                  const role = roleName(line.type);
                   return (
                     <li key={line.costLineId}>
                       <label className="po-create-line">

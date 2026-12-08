@@ -11,9 +11,9 @@ import { PageHead } from '../../components/PageHead';
 import { SectionLabel } from '../../components/SectionLabel';
 import { StatGrid, StatTile } from '../../components/StatTile';
 import { StatusTag } from '../../components/StatusTag';
-import { costTypeLabel } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
 import { formatDate, formatMoney } from '../../lib/format';
+import { useRoleName } from '../../reference/roleNames';
 import { FreelancerLinkSection } from '../freelancer/FreelancerLinkSection';
 import { EventStatusTag } from '../events/EventStatusTag';
 import { NoticeBox, type Notice } from './Notices';
@@ -100,6 +100,7 @@ export function PersonPage() {
 function CostLines({ personId }: { personId: Id }) {
   const { t } = useTranslation();
   const lang = useLang();
+  const roleName = useRoleName();
   const query = usePersonCostLines(personId);
   const title = t('people.lines.title');
   const heading = (
@@ -133,7 +134,7 @@ function CostLines({ personId }: { personId: Id }) {
   const { lines, totals } = query.data;
   const money = (cents: number | null) => formatMoney(cents, lang);
   const typeText = (line: PersonCostLine) => {
-    const label = costTypeLabel(t, line.costLine.type);
+    const label = roleName(line.costLine.type);
     return line.costLine.description ? `${label}: ${line.costLine.description}` : label;
   };
   const isPaid = (line: PersonCostLine) => line.costLine.paidAt !== null;

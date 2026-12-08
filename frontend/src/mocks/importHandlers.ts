@@ -50,6 +50,8 @@ export function validateImportDocument(doc: unknown): string[] {
     errors.push('gigs: must be a list');
   }
   if (doc.settings !== undefined && !isObject(doc.settings)) errors.push('settings: must be an object');
+  // Optional configured roles (api-contract "Role configuration"); not counted in the summary.
+  if (doc.musicianRoles !== undefined && !Array.isArray(doc.musicianRoles)) errors.push('musicianRoles: must be a list');
   if (Array.isArray(doc.references)) {
     doc.references.forEach((r, i) => {
       if (isObject(r) && r.image !== undefined) {

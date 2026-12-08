@@ -57,10 +57,25 @@ const LINE_KEYS = [
   'purchaseOrderNumber',
   'state',
   'type',
+  // Role names for the public page (contract "Role configuration", TASK-211).
+  'typeNameEn',
+  'typeNameFi',
   'venue',
 ];
 const PUBLIC_PO_KEYS = ['createdAt', 'lines', 'number', 'paidAt', 'status', 'totalCents', 'vatLiable', 'vatRateBp'];
-const PUBLIC_PO_LINE_KEYS = ['amountCents', 'baseCents', 'deductionCents', 'description', 'eventStartDate', 'soundcheck', 'type', 'vatCents', 'venue'];
+const PUBLIC_PO_LINE_KEYS = [
+  'amountCents',
+  'baseCents',
+  'deductionCents',
+  'description',
+  'eventStartDate',
+  'soundcheck',
+  'type',
+  'typeNameEn',
+  'typeNameFi',
+  'vatCents',
+  'venue',
+];
 
 /** Contract "Freelancer PO: VAT and sound check" / "VAT rate choice": fee − deduction (≥ 0), then × (1 + rate) rounded. */
 function poAmount(fee: number, soundcheck: boolean, vatRateBp: number, settings: { soundcheckDeductionCents: number }) {

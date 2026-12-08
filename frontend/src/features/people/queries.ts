@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { rootKeys } from '../../api/cache';
 import { peopleApi } from '../../api/endpoints';
-import type { MusicianRole, PartnerColor, PartnerRole } from '../../api/enums';
+import type { PartnerColor, PartnerRole, RoleKey } from '../../api/enums';
 import type { Id, PeopleActiveFilter, PeoplePartnerFilter, PersonUpdate } from '../../api/types';
 import { meKey } from '../../auth/useMe';
 import { referenceKey } from '../../reference/useReference';
@@ -11,7 +11,7 @@ import { referenceKey } from '../../reference/useReference';
 // cost lines through invalidateYearData (api/cache.ts).
 export const peopleKeys = {
   all: ['people'] as const,
-  list: (filter: PeopleActiveFilter, partner?: PeoplePartnerFilter, role?: MusicianRole) =>
+  list: (filter: PeopleActiveFilter, partner?: PeoplePartnerFilter, role?: RoleKey) =>
     ['people', 'list', filter, partner ?? 'any', role ?? 'any'] as const,
   costLines: (id: Id) => [...rootKeys.personCostLines, id] as const,
 };
@@ -19,7 +19,7 @@ export const peopleKeys = {
 export function usePeopleList(
   filter: PeopleActiveFilter,
   partner?: PeoplePartnerFilter,
-  role?: MusicianRole,
+  role?: RoleKey,
 ) {
   return useQuery({
     queryKey: peopleKeys.list(filter, partner, role),

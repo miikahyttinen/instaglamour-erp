@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http } from 'msw';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { MUSICIAN_ROLES, type CostType } from '../../api/enums';
+import { isMusicianRole, type CostType } from '../../api/enums';
 import type { CostLine } from '../../api/types';
 import { db } from '../../mocks/data';
 import { addCostLine, linesOf } from '../../mocks/eventStore';
@@ -505,7 +505,7 @@ describe('cost list: musician-role lines first (TASK-181)', () => {
   beforeEach(() => {
     signInMock().selectedYear = TEST_YEAR;
   });
-  const isMusician = (type: string) => (MUSICIAN_ROLES as readonly string[]).includes(type);
+  const isMusician = (type: string) => isMusicianRole(type);
   const groups = () => Array.from(costs().querySelectorAll<HTMLElement>('tbody.cost-group'));
   const groupNames = () => groups().map((g) => g.getAttribute('aria-label'));
   const musicianFlags = () => groups().map((g) => g.classList.contains('is-musician'));

@@ -21,10 +21,11 @@ import { Dialog } from '../../components/Dialog';
 import { InlineFieldFrame, InlineMoney, InlineSwitch, InlineText } from '../../components/inline';
 import { Notice } from '../../components/Notice';
 import { StatusTag } from '../../components/StatusTag';
-import { apiErrorMessage, apiFieldErrors, costTypeLabel } from '../../i18n/labels';
+import { apiErrorMessage, apiFieldErrors } from '../../i18n/labels';
 import { useLang } from '../../i18n/useLang';
 import { formatMoney } from '../../lib/format';
 import { parseMoneyField } from '../../lib/moneyField';
+import { useRoleName } from '../../reference/roleNames';
 import { useReference } from '../../reference/useReference';
 import { orderCostLines } from './costLineOrder';
 import { EventPurchaseOrder } from './EventPurchaseOrder';
@@ -171,8 +172,9 @@ interface LineProps {
 function CostLineItem({ line, people, readOnly, columnCount, onResult }: LineProps) {
   const { t } = useTranslation();
   const lang = useLang();
+  const roleName = useRoleName();
   const [mode, setMode] = useState<'view' | 'remove'>('view');
-  const typeLabel = costTypeLabel(t, line.type);
+  const typeLabel = roleName(line.type);
   const label = line.description ? `${typeLabel} (${line.description})` : typeLabel;
   const paid = line.paidAt !== null;
   const musician = isMusicianRole(line.type);
@@ -416,6 +418,7 @@ function DraftCostRow({ event, people, columnCount, typeRef, onSaved, onDiscard 
   const { t } = useTranslation();
   const lang = useLang();
   const { data: reference } = useReference();
+  const roleName = useRoleName();
   const [type, setType] = useState<CostType | ''>('');
   const [personId, setPersonId] = useState<string | null>(null);
   const [description, setDescription] = useState('');
@@ -531,7 +534,7 @@ function DraftCostRow({ event, people, columnCount, typeRef, onSaved, onDiscard 
                   <optgroup key={groupLabel} label={groupLabel}>
                     {codes.map((code) => (
                       <option key={code} value={code}>
-                        {costTypeLabel(t, code)}
+                        {roleName(code)}
                       </option>
                     ))}
                   </optgroup>

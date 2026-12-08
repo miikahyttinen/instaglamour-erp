@@ -288,13 +288,17 @@ describe('people register (UC-014)', () => {
     expect(within(roleSelect).getByRole('option', { name: 'Laulu & koskettimet' })).toBeInTheDocument();
   });
 
-  it('role filter choices come from reference.costTypes.personRoles', async () => {
-    db.reference.costTypes.personRoles = ['VOC', 'DJ'];
+  it('role filter choices = every configured role in order, inactive too, by name (TASK-211)', async () => {
+    db.reference.musicianRoles = [
+      { key: 'DJ', nameFi: 'Levyt', nameEn: null, sortOrder: 1, active: true },
+      { key: 'VOC', nameFi: 'Laulu', nameEn: 'Vocals', sortOrder: 2, active: false },
+    ];
     await openPeople();
     const roleSelect = screen.getByRole('combobox', { name: 'Rooli' });
     await waitFor(() =>
-      expect(within(roleSelect).getAllByRole('option').map((o) => (o as HTMLOptionElement).value)).toEqual(['', 'VOC', 'DJ']),
+      expect(within(roleSelect).getAllByRole('option').map((o) => (o as HTMLOptionElement).value)).toEqual(['', 'DJ', 'VOC']),
     );
+    expect(within(roleSelect).getAllByRole('option').map((o) => o.textContent)).toEqual(['Kaikki roolit', 'Levyt', 'Laulu']);
   });
 
   it('reads the filters from the URL', async () => {
