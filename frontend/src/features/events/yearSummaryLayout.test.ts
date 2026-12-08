@@ -22,18 +22,26 @@ function block(atRule: string): string {
   throw new Error('unbalanced block');
 }
 
-describe('Keikat year summary layout (TASK-213)', () => {
+describe('Keikat year summary layout (TASK-213, TASK-214)', () => {
   it('the summary is a size container, so the switch follows the content width (sidebar state counts)', () => {
     expect(css).toMatch(/\.event-list-page \.event-year-summary \{\s*container: event-year-summary \/ inline-size;/);
   });
 
-  it('from 1080 px: tiles (3 × 2) left, producer table right sized to its content, both top-aligned', () => {
+  it('from 1080 px: tiles (3 × 2) left, producer table right in 40 % of the width, both top-aligned', () => {
     const desktop = block('@container event-year-summary (min-width: 1080px)');
     expect(desktop).toMatch(
-      /\.event-year-summary-body \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\) auto;[^}]*align-items: start;/,
+      /\.event-year-summary-body \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 40%\);[^}]*align-items: start;/,
     );
     expect(desktop).toMatch(/\.event-year-summary-body \.event-stat-grid > \* \{\s*grid-column: span 4;/);
     expect(desktop).toMatch(/\.event-year-summary-body \.event-producer-counts \{\s*margin-top: 0;/);
+  });
+
+  it('from 1080 px (TASK-214): the five number columns share the spare width evenly, names stay on one line', () => {
+    const desktop = block('@container event-year-summary (min-width: 1080px)');
+    expect(desktop).toMatch(/\.event-year-summary-body \.event-producer-counts \.num \{\s*width: 15%;/);
+    expect(desktop).toMatch(
+      /\.event-year-summary-body \.event-producer-counts th:not\(\.num\) \{\s*width: 1%;\s*white-space: nowrap;/,
+    );
   });
 
   it('no other rule turns the summary body into columns (below 1080 px it stays one block)', () => {

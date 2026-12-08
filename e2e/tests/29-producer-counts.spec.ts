@@ -104,9 +104,10 @@ test('Keikat: "Tuottajat" table counts a new SOLD event of the producer in its q
   await expect(en.locator('tfoot th')).toHaveText('Total');
 });
 
-// TASK-213: from a 1080 px wide summary (content width, so the sidebar state counts; same breakpoint
-// as the gig page columns) the six tiles (3 × 2, cancelled line below) are on the left and
-// "Tuottajat" on the right, top-aligned, the table as wide as its content; the gig table full width
+// TASK-213 / TASK-214: from a 1080 px wide summary (content width, so the sidebar state counts; same
+// breakpoint as the gig page columns) the six tiles (3 × 2, cancelled line below) are on the left and
+// "Tuottajat" on the right, top-aligned, the table 40 % of the summary width and filling it (name
+// column first, the five number columns equally wide, right-aligned); the gig table full width
 // below. Narrower: tiles, then the table under them. Read-only.
 test('Keikat: tiles and "Tuottajat" side by side on a wide page, stacked otherwise; gig table below', async ({ page }, testInfo) => {
   const SIDEBAR_KEY = 'ig-sidebar'; // frontend/src/layout/sidebarState.ts
@@ -127,8 +128,43 @@ test('Keikat: tiles and "Tuottajat" side by side on a wide page, stacked otherwi
       expect(tileRows, `${where}: tiles 3 × 2`).toBe(2);
       expect(table.x, `${where}: table right of the tiles`).toBeGreaterThanOrEqual(grid.x + grid.width);
       expect(Math.abs(table.y - grid.y), `${where}: both columns top-aligned`).toBeLessThanOrEqual(1);
-      expect(table.width, `${where}: table sized to its content`).toBeLessThan(whole.width / 2);
+      expect(Math.abs(table.width - whole.width * 0.4), `${where}: table 40 % of the summary`).toBeLessThanOrEqual(3);
       expect(table.x + table.width, `${where}: table at the right edge`).toBeGreaterThan(whole.x + whole.width - 2);
+      const inner = await box(summary.getByRole('table'));
+      expect(inner.width, `${where}: table fills its column (wrap border aside)`).toBeGreaterThanOrEqual(table.width - 3);
+      const head = summary.getByRole('table').locator('thead th');
+      await expect(head).toHaveCount(6);
+      const cols = await Promise.all([0, 1, 2, 3, 4, 5].map((i) => box(head.nth(i))));
+      expect(cols[0].x, `${where}: name column first`).toBeLessThan(cols[1].x);
+      const nums = cols.slice(1).map((c) => c.width);
+      const quarters = nums.slice(0, 4);
+      expect(Math.max(...quarters) - Math.min(...quarters), `${where}: Q1–Q4 equally wide`).toBeLessThanOrEqual(1);
+      // "Yhteensä" / "Total" is as wide as the others, or wider only where its header needs more
+      // than an even share (FI at the narrowest desktop widths).
+      const totalHead = await head.nth(5).evaluate((el) => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        const s = getComputedStyle(el);
+        return r.getBoundingClientRect().width + parseFloat(s.paddingLeft) + parseFloat(s.paddingRight);
+      });
+      expect(nums[4], `${where}: total column even, or just its header`).toBeLessThanOrEqual(
+        Math.max(quarters[0], totalHead) + 2,
+      );
+      expect(nums[4], `${where}: total column not narrower`).toBeGreaterThanOrEqual(quarters[0] - 1);
+      // The name column is as wide as its widest cell (badge / "Tuottaja" / "Yhteensä"): no spare width.
+      const nameContent = await summary.getByRole('table').evaluate((t) =>
+        Math.max(
+          ...[...t.querySelectorAll<HTMLElement>('tr > :first-child')].map((el) => {
+            const r = document.createRange();
+            r.selectNodeContents(el);
+            const s = getComputedStyle(el);
+            return r.getBoundingClientRect().width + parseFloat(s.paddingLeft) + parseFloat(s.paddingRight);
+          }),
+        ),
+      );
+      expect(cols[0].width, `${where}: name column sized to its content`).toBeLessThanOrEqual(nameContent + 3);
+      const align = await head.nth(5).evaluate((el) => getComputedStyle(el).textAlign);
+      expect(align, `${where}: number columns right-aligned`).toBe('right');
     } else {
       expect(table.y, `${where}: table under the tiles`).toBeGreaterThanOrEqual(grid.y + grid.height);
       expect(Math.abs(table.x - grid.x), `${where}: one column`).toBeLessThanOrEqual(1);
