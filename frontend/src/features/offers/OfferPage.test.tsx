@@ -44,7 +44,7 @@ describe('new offer (UC-029)', () => {
     expect(screen.queryByLabelText('Kokoonpano')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Täytä kokoonpanopohjasta')).not.toBeInTheDocument();
     await user.click(screen.getByRole('switch', { name: 'Näytä referenssit' }));
-    await user.type(screen.getByLabelText('Hinta'), '1 500');
+    await user.type(screen.getByLabelText('Arvioitu hinta'), '1 500');
     await user.selectOptions(screen.getByLabelText('Lähde'), 'Sähköposti');
     await user.click(screen.getByRole('button', { name: 'Luo tarjous' }));
 
@@ -81,7 +81,7 @@ describe('offer page (UC-029, UC-031)', () => {
     expect(within(preview()).queryByRole('region', { name: 'Kokoonpano' })).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'Kokoonpano' })).not.toBeInTheDocument();
     expect(preview().textContent).not.toMatch(/9\s?876/);
-    expect(screen.getByRole('textbox', { name: 'Hinta' })).toHaveDisplayValue(/^9\s?876,00$/);
+    expect(screen.getByRole('textbox', { name: 'Arvioitu hinta' })).toHaveDisplayValue(/^9\s?876,00$/);
     expect(screen.getByRole('group', { name: 'Tarjouksen toiminnot' })).toBeInTheDocument();
     expect(within(preview()).getByRole('link', { name: /Kuuntele settilistaa Spotifyssä/ })).toHaveAttribute(
       'href',
@@ -148,6 +148,7 @@ describe('offer page (UC-029, UC-031)', () => {
     const dialog = screen.getByRole('dialog', { name: 'Muuta keikaksi' });
     expect(await within(dialog).findByText('Tarkista, että tiedot ovat oikein.')).toBeInTheDocument();
     await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Kokoonpano' }), 'Template A');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Hinta (alv 0 %)' }), '1500');
     await user.click(within(dialog).getByRole('button', { name: 'Muuta keikaksi' }));
     expect(await screen.findByText(/Keikka luotu\./)).toBeInTheDocument();
     const eventLink = await screen.findByRole('link', { name: 'Keikka: Event 1' });

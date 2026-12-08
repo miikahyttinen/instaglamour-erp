@@ -510,6 +510,11 @@ offer's link is not found there either.
   Source / event type / disposition are `InlineSelect`s. Linked event column (key `linkedEvent`): "Convert to event" (confirm
   dialog `ConvertDialog`, BR-105 fields) or the "Keikka →" link. Row actions: copy public link
   (fetches the offer for `sharePath`), delete (confirm). Deleted view with Restore.
+- **Estimated price** (owner 2026-12-08): the offer's `priceCents` is labelled "Arvioitu hinta /
+  Estimated price" everywhere (list column, offer page, new offer, client page offers, history).
+  `event-draft` returns `priceCents: null` (type `EventDraft`); the convert dialog's Hinta starts
+  empty and is required, with the offer's estimate as the field hint "Arvio: 1 000,00 €" (hidden
+  when the offer has none).
 - **New offer** (`NewOfferPage`): `ClientSelect` with "New client…", seller = me. No lineup / performers
   field (offers have no lineup, owner 2026-12-08; it is chosen in `ConvertDialog` / new gig). "What's included" is only sent when filled, so the server applies the setting
   default. There is no Spotify field: the link is fixed in the backend (contract 2026-10-15), and

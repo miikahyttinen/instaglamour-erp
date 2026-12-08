@@ -20,6 +20,7 @@ import type {
   CostLineUpdate,
   DevLoginRequest,
   EventCreate,
+  EventDraft,
   InvoiceListRow,
   InvoiceRowCreate,
   InvoiceRowUpdate,
@@ -291,7 +292,7 @@ export const offersApi = {
   regenerateLink: (id: Id) =>
     apiRequest<OfferDetail>(`/offers/${id}/regenerate-link`, { method: 'POST' }),
   /** BR-105 prefilled values for the convert form (UC-031). */
-  eventDraft: (id: Id) => apiRequest<EventCreate>(`/offers/${id}/event-draft`),
+  eventDraft: (id: Id) => apiRequest<EventDraft>(`/offers/${id}/event-draft`),
   /** With `body`: the event is created from the (edited) form; without: BR-105 defaults. */
   convert: (id: Id, body?: EventCreate) =>
     apiRequest<OfferConvertResponse>(`/offers/${id}/convert`, { method: 'POST', body }),

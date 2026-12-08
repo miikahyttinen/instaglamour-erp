@@ -4,7 +4,7 @@ import { eventsApi, myOffersApi, offersApi, publicOffersApi } from '../api/endpo
 import { addMockClient, TEST_YEAR } from '../test/eventFixtures';
 import { addMockOffer } from '../test/offerFixtures';
 import { signInMock } from '../test/renderApp';
-import type { OfferCreate, OfferUpdate } from '../api/types';
+import type { EventCreate, OfferCreate, OfferUpdate } from '../api/types';
 import { db } from './data';
 import { DEMO_OFFER_TOKEN } from './offerSeed';
 import { MOCK_SPOTIFY_URL } from './offerStore';
@@ -170,7 +170,8 @@ describe('offers mock (contract → Offers, BR-102…BR-106)', () => {
       lineupName: null,
       lineupTemplateId: null,
       clientId,
-      priceCents: 50000,
+      // The offer price is only an estimate (owner 2026-12-08): never prefilled.
+      priceCents: null,
       sellerId: db.partners[1]!.id,
       producerId: db.partners[1]!.id,
     });
@@ -188,7 +189,10 @@ describe('offers mock (contract → Offers, BR-102…BR-106)', () => {
   it('convert with a body creates the event from the body and validates it like POST /api/events', async () => {
     const offer = addMockOffer({ clientId, priceCents: 50000, disposition: 'WON' });
     const draft = await offersApi.eventDraft(offer.id);
-    await expectApiError(offersApi.convert(offer.id, { ...draft, venue: ' ' }), 400, 'VALIDATION_ERROR');
+    await expectApiError(offersApi.convert(offer.id, { ...draft, venue: ' ', priceCents: 1000 }), 400, 'VALIDATION_ERROR');
+    // The draft has no price (owner 2026-12-08): sent as is → 400 priceCents REQUIRED.
+    const noPrice = await expectApiError(offersApi.convert(offer.id, { ...draft, lineupName: 'Edited' } as EventCreate), 400, 'VALIDATION_ERROR');
+    expect(noPrice.fields).toEqual({ priceCents: 'REQUIRED' });
     expect((await offersApi.get(offer.id)).eventId).toBeNull();
     const { offer: converted, event } = await offersApi.convert(offer.id, {
       ...draft,

@@ -622,6 +622,12 @@ export interface EventCreate {
   clientId?: Id | null;
 }
 
+/**
+ * `GET /api/offers/{id}/event-draft` (2026-12-08): an EventCreate prefilled per BR-105, except
+ * `priceCents` is always null — the offer's price is only an estimate; the partner types the price.
+ */
+export type EventDraft = Omit<EventCreate, 'priceCents'> & { priceCents: Cents | null };
+
 export interface EventUpdate {
   lineupName?: string;
   venue?: string;
