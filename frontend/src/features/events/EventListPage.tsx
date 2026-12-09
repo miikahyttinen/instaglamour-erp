@@ -31,7 +31,14 @@ import { apiErrorMessage, eventDisplayStatus, invoiceStateLabel } from '../../i1
 import { useLang } from '../../i18n/useLang';
 import { formatDate, formatDateRange, formatMoney, formatPercent } from '../../lib/format';
 import { HotDayFlameOf } from '../hotDays/HotDayFlame';
-import { useHotDaysOfYear } from '../hotDays/queries';
+import { useHotDayRowMenu } from '../hotDays/useHotDayRowMenu';
+import {
+  useHotDayMarkMutation,
+  useHotDayMarksOfYear,
+  useHotDaysOfYear,
+  type HotDayInfo,
+  type HotDayMarkAction,
+} from '../hotDays/queries';
 import { useRoleName } from '../../reference/roleNames';
 import { useReference } from '../../reference/useReference';
 import { EventStatusTag, InvoiceStateTag } from './EventStatusTag';
@@ -116,6 +123,9 @@ export function EventListPage() {
   const list = useEventList(query);
   // Hot days (≥ 3 sold gigs on a date): one request per selected year, shared by both views.
   const hotDays = useHotDaysOfYear(year);
+  // Manual marks (contract "Manual hot-day marks"): the row menu's items; set / removed from the menu.
+  const hotDayMarks = useHotDayMarksOfYear(year);
+  const markHotDay = useHotDayMarkMutation();
   const applyEvent = useApplyEvent();
   const restore = useMutation({
     mutationFn: (id: string) => eventsApi.restore(id),
@@ -225,6 +235,11 @@ export function EventListPage() {
           </Button>
         </Notice>
       )}
+      {!deletedView && markHotDay.isError && (
+        <Notice tone="danger" role="alert">
+          {t('hotDays.menu.error')}
+        </Notice>
+      )}
       {list.data &&
         (list.data.events.length === 0 ? (
           <div className="event-empty">
@@ -250,6 +265,8 @@ export function EventListPage() {
             partners={reference?.partners}
             lang={lang}
             hotDays={hotDays}
+            hotDayMarks={hotDayMarks}
+            onHotDayMark={(date, action) => markHotDay.mutate({ date, action })}
             tableState={tableState}
             paging={paging}
             onPartnerSave={savePartner}
@@ -407,8 +424,13 @@ interface EventTableProps {
   events: EventSummary[];
   partners: Partner[] | undefined;
   lang: 'fi' | 'en';
-  /** Hot start dates of the year → gig count (contract "Hot days count gigs, not offers"). */
-  hotDays: ReadonlyMap<string, number>;
+  /** Hot start dates of the year → gig count and source (contracts "Hot days count gigs, not
+   *  offers", "Manual hot-day marks"). */
+  hotDays: ReadonlyMap<string, HotDayInfo>;
+  /** Manual marks of the year: date → hot. */
+  hotDayMarks: ReadonlyMap<string, boolean>;
+  /** A choice in the row menu (right-click / long-press / Context-Menu key) for a start date. */
+  onHotDayMark: (date: string, action: HotDayMarkAction) => void;
   tableState: ExcelTableState;
   paging: Paging;
   /** Seller / producer picked in a row (PATCH; rejects with the API error). */
@@ -438,8 +460,19 @@ function TableDateRange({ start, end, lang }: { start: string; end: string | nul
  * seller, staffing · 3 producer, budgeted, actual costs; TASK-192: no balance column, it is on the gig page). Phones (< 600 px): one compact
  * row per event (line 1: lineup, status tag … invoicing tag, total at the right edge; line 2: date, venue, client, staffing, margin values without a label) + the "Suodattimet" sheet.
  */
-function EventTable({ events, partners, lang, hotDays, tableState, paging, onPartnerSave }: EventTableProps) {
+function EventTable({
+  events,
+  partners,
+  lang,
+  hotDays,
+  hotDayMarks,
+  onHotDayMark,
+  tableState,
+  paging,
+  onPartnerSave,
+}: EventTableProps) {
   const { t } = useTranslation();
+  const hotDayMenu = useHotDayRowMenu();
   const clientNames = useMemo(
     () => new Map(events.filter((g) => g.clientId).map((g) => [g.clientId!, g.clientName ?? '–'])),
     [events],
@@ -635,7 +668,7 @@ function EventTable({ events, partners, lang, hotDays, tableState, paging, onPar
     <div className="event-rows-wrap">
       <ExcelTable
         {...state}
-        className="event-table"
+        className="event-table hot-day-rows"
         caption={t('events.listLabel')}
         columns={columns}
         rows={events}
@@ -643,9 +676,18 @@ function EventTable({ events, partners, lang, hotDays, tableState, paging, onPar
         tieBreak={eventTieBreak}
         paging={paging}
         emptyFiltered={t('events.emptyColumnFiltered')}
-        rowClassName={(g) => `status-${eventDisplayStatus(g).toLowerCase()}`}
+        // `is-hot-day`: the hot row tint (left accent bar, hotDays.css) on effectively hot start dates.
+        rowClassName={(g) =>
+          `status-${eventDisplayStatus(g).toLowerCase()}${hotDays.has(g.startDate) ? ' is-hot-day' : ''}`
+        }
         rowHref={(g) => `/gigs/${g.id}`}
+        rowProps={(g) => hotDayMenu.rowProps(g.startDate)}
       />
+      {hotDayMenu.menu({
+        hot: (date) => hotDays.has(date),
+        marked: (date) => hotDayMarks.has(date),
+        onSelect: onHotDayMark,
+      })}
     </div>
   );
 }
@@ -657,7 +699,7 @@ function DeletedList({
   pending,
 }: {
   events: EventSummary[];
-  hotDays: ReadonlyMap<string, number>;
+  hotDays: ReadonlyMap<string, HotDayInfo>;
   onRestore: (id: string) => void;
   pending: boolean;
 }) {

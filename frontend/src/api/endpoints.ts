@@ -48,7 +48,10 @@ import type {
   OfferStats,
   HotDay,
   HotDayKind,
+  HotDayMark,
+  HotDayMarkUpdate,
   HotDayQuery,
+  IsoDate,
   HotOfferDay,
   OfferUpdate,
   Reference,
@@ -307,9 +310,16 @@ export const offersApi = {
   stats: (year?: number) => apiRequest<OfferStats>('/offers/stats', { query: { year } }),
 };
 
-// ---------- Hot days (contract "Hot days count gigs, not offers", 2026-12-09) ----------
+// ---------- Hot days (contracts "Hot days count gigs, not offers" and "Manual hot-day marks", 2026-12-09) ----------
 
 export const hotDaysApi = {
+  /** Manual marks in the inclusive range (same range rules as the hot days). */
+  marks: (query: HotDayQuery) => apiRequest<HotDayMark[]>('/hot-days/marks', { query: { ...query } }),
+  /** Marks `date` hot (`true`) or not hot (`false`); overrides the automatic rules (upsert). */
+  setMark: (date: IsoDate, hot: boolean) =>
+    apiRequest<HotDayMark>(`/hot-days/${date}`, { method: 'PUT', body: { hot } satisfies HotDayMarkUpdate }),
+  /** Removes the mark: `date` is automatic again (204, also when there was none). */
+  clearMark: (date: IsoDate) => apiRequest<void>(`/hot-days/${date}`, { method: 'DELETE' }),
   /** `kind=events`: dates with ≥ 3 non-deleted SOLD gigs in the inclusive range, ascending (partners only). */
   events: (query: HotDayQuery) =>
     apiRequest<HotDay[]>('/hot-days', { query: { ...query, kind: 'events' satisfies HotDayKind } }),

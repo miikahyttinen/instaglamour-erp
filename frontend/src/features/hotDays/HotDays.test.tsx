@@ -244,7 +244,7 @@ describe('hot days', () => {
           const from = new URL(request.url).searchParams.get('from');
           if (from === OTHER) return HttpResponse.json({ error: { code: 'INTERNAL', message: 'x' } }, { status: 500 });
           await delay(150);
-          return HttpResponse.json([{ date: HOT, eventCount: 3 }]);
+          return HttpResponse.json([{ date: HOT, eventCount: 3, source: 'AUTO' }]);
         }),
       );
       renderApp('/gigs/new');

@@ -35,7 +35,7 @@ describe('hot days mock', () => {
     gigs(day('03-03'), 3);
     gigs(day('03-04'), 2);
     offers(day('03-04'), 3);
-    const expected = [{ date: day('03-03'), eventCount: 3 }];
+    const expected = [{ date: day('03-03'), eventCount: 3, source: 'AUTO' }];
     expect(await hotDaysApi.events({ from: day('03-01'), to: day('03-31') })).toEqual(expected);
     // No kind = events.
     const res = await fetch(`/api/hot-days?from=${day('03-01')}&to=${day('03-31')}`);
@@ -53,10 +53,10 @@ describe('hot days mock', () => {
     // Past sold gigs (played) count too.
     gigs('2020-04-04', 3);
     expect(await hotDaysApi.events({ from: day('04-01'), to: day('04-30') })).toEqual([
-      { date: day('04-07'), eventCount: 3 },
+      { date: day('04-07'), eventCount: 3, source: 'AUTO' },
     ]);
     expect(await hotDaysApi.events({ from: '2020-04-04', to: '2020-04-04' })).toEqual([
-      { date: '2020-04-04', eventCount: 3 },
+      { date: '2020-04-04', eventCount: 3, source: 'AUTO' },
     ]);
   });
 
@@ -65,8 +65,8 @@ describe('hot days mock', () => {
     gigs(day('05-01'), 3);
     gigs(day('06-01'), 3);
     expect(await hotDaysApi.events({ from: day('05-01'), to: day('05-31') })).toEqual([
-      { date: day('05-01'), eventCount: 3 },
-      { date: day('05-31'), eventCount: 4 },
+      { date: day('05-01'), eventCount: 3, source: 'AUTO' },
+      { date: day('05-31'), eventCount: 4, source: 'AUTO' },
     ]);
   });
 
@@ -79,8 +79,8 @@ describe('hot days mock', () => {
     gigs(day('04-06'), 3);
     offers(day('04-30'), 4);
     expect(await hotDaysApi.offers({ from: day('04-01'), to: day('04-30') })).toEqual([
-      { date: day('04-04'), offerCount: 3 },
-      { date: day('04-30'), offerCount: 4 },
+      { date: day('04-04'), offerCount: 3, source: 'AUTO' },
+      { date: day('04-30'), offerCount: 4, source: 'AUTO' },
     ]);
   });
 
@@ -111,5 +111,67 @@ describe('hot days mock', () => {
     signInMock(ACCOUNTANT_EMAIL);
     const error = await hotDaysApi.events({ from: day('01-01'), to: day('12-31') }).catch((e: unknown) => e);
     expect((error as ApiError).status).toBe(403);
+  });
+
+  describe('manual marks (contract "Manual hot-day marks")', () => {
+    const year = { from: day('01-01'), to: day('12-31') };
+
+    it('hot=true lists a date below the threshold (MANUAL, real count) for gigs only; marks list it', async () => {
+      gigs(day('07-01'), 1);
+      const me = signInMock();
+      const mark = await hotDaysApi.setMark(day('07-01'), true);
+      expect(mark).toEqual({ date: day('07-01'), hot: true, setBy: me.id, setAt: expect.any(String) as string });
+      expect(await hotDaysApi.events(year)).toEqual([{ date: day('07-01'), eventCount: 1, source: 'MANUAL' }]);
+      // The offer rule ("hot offer date") ignores marks.
+      expect(await hotDaysApi.offers(year)).toEqual([]);
+      expect(await hotDaysApi.marks(year)).toEqual([mark]);
+      // Outside the range: not listed.
+      expect(await hotDaysApi.marks({ from: day('07-02'), to: day('07-31') })).toEqual([]);
+    });
+
+    it('a hot=true mark on an automatically hot date turns its source to MANUAL', async () => {
+      gigs(day('07-03'), 3);
+      await hotDaysApi.setMark(day('07-03'), true);
+      expect(await hotDaysApi.events(year)).toEqual([{ date: day('07-03'), eventCount: 3, source: 'MANUAL' }]);
+    });
+
+    it('hot=false hides a gig date above the threshold (offers stay AUTO); upsert; DELETE → automatic again (idempotent)', async () => {
+      gigs(day('08-08'), 4);
+      offers(day('08-08'), 3);
+      await hotDaysApi.setMark(day('08-08'), true);
+      await hotDaysApi.setMark(day('08-08'), false);
+      expect(await hotDaysApi.events(year)).toEqual([]);
+      expect(await hotDaysApi.offers(year)).toEqual([{ date: day('08-08'), offerCount: 3, source: 'AUTO' }]);
+      expect(await hotDaysApi.marks(year)).toEqual([expect.objectContaining({ date: day('08-08'), hot: false })]);
+
+      await expect(hotDaysApi.clearMark(day('08-08'))).resolves.toBeUndefined();
+      await expect(hotDaysApi.clearMark(day('08-08'))).resolves.toBeUndefined();
+      expect(await hotDaysApi.events(year)).toEqual([{ date: day('08-08'), eventCount: 4, source: 'AUTO' }]);
+      expect(await hotDaysApi.marks(year)).toEqual([]);
+    });
+
+    it('validates the date, hot and the marks range', async () => {
+      expect(await fieldsOf(hotDaysApi.setMark('2030-02-30', true))).toEqual({ date: 'INVALID_VALUE' });
+      const put = (body: unknown) =>
+        fetch(`/api/hot-days/${day('03-03')}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      expect(((await (await put({})).json()) as { error: { fields: unknown } }).error.fields).toEqual({ hot: 'REQUIRED' });
+      expect(((await (await put({ hot: 'yes' })).json()) as { error: { fields: unknown } }).error.fields).toEqual({
+        hot: 'INVALID_VALUE',
+      });
+      expect(await fieldsOf(hotDaysApi.marks({ from: day('03-02'), to: day('03-01') }))).toEqual({ to: 'INVALID_VALUE' });
+      expect(await fieldsOf(hotDaysApi.marks({ from: '', to: day('03-01') }))).toEqual({ from: 'REQUIRED' });
+    });
+
+    it('accountants get 403 on PUT, DELETE and marks', async () => {
+      signInMock(ACCOUNTANT_EMAIL);
+      for (const call of [
+        hotDaysApi.setMark(day('03-03'), true),
+        hotDaysApi.clearMark(day('03-03')),
+        hotDaysApi.marks(year),
+      ]) {
+        const error = await call.catch((e: unknown) => e);
+        expect((error as ApiError).status).toBe(403);
+      }
+    });
   });
 });
