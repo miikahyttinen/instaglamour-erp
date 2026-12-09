@@ -6,7 +6,8 @@ import { api, expect, expectNoHorizontalScroll, isMobile, signIn, tagOf, test } 
 // or long-press (phones) on a Keikat row opens a menu for the gig's start date: "Merkitse kuumaksi
 // 🔥" (not hot), "Merkitse ei-kuumaksi" (hot), "Palauta automaattiseksi" (marked). A mark overrides
 // the automatic rule (≥ 3 sold gigs); the 🔥 says "Kuuma päivä (merkitty)" for a mark. Marks are
-// global per date, so each project writes to its own year (M 2065, D 2066) and resets its marks.
+// global per date, so each project writes to its own year (M 2065, D 2066), picks fresh dates and
+// resets its marks.
 
 const yearOf = (tag: string) => (tag === 'M' ? 2065 : 2066);
 
@@ -47,8 +48,12 @@ test('Keikat: mark hot / not hot / reset from the row menu (right-click on deskt
   const mobile = isMobile(testInfo);
   await signIn(page, undefined, { selectedYear: year });
   const s = `${tag}${suffix()}`;
-  const one = `${year}-03-10`;
-  const three = `${year}-03-11`;
+  // Fresh dates per run (gigs pile up on a reused database): day d and d + 1 of a random month.
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const month = pad(1 + Math.floor(Math.random() * 12));
+  const d = 1 + Math.floor(Math.random() * 27);
+  const one = `${year}-${month}-${pad(d)}`;
+  const three = `${year}-${month}-${pad(d + 1)}`;
   // A rerun starts from automatic.
   await api(page).delete(`/hot-days/${one}`);
   await api(page).delete(`/hot-days/${three}`);

@@ -18,7 +18,14 @@ interface MenuState {
 /** Row props that open the menu: right-click, long-press, Context-Menu key / Shift+F10. */
 export type HotDayRowProps = Pick<
   HTMLAttributes<HTMLElement>,
-  'onContextMenu' | 'onTouchStart' | 'onTouchMove' | 'onTouchEnd' | 'onTouchCancel' | 'onClickCapture' | 'onKeyDown'
+  | 'onContextMenu'
+  | 'onTouchStart'
+  | 'onTouchMove'
+  | 'onTouchEnd'
+  | 'onTouchCancel'
+  | 'onPointerDown'
+  | 'onClickCapture'
+  | 'onKeyDown'
 >;
 
 /** The row's own link (focus returns there), else the row. */
@@ -123,6 +130,10 @@ export function useHotDayRowMenu() {
       onTouchCancel: () => {
         cancelPress();
         press.current.fired = false;
+      },
+      // A new press on the row: its click is its own again (only the long-press's click is cancelled).
+      onPointerDown: () => {
+        suppressClickAt.current = 0;
       },
       onClickCapture: (e: MouseEvent<HTMLElement>) => {
         // Every click right after the long-press (the touch's own; the row's and its link's).
