@@ -60,7 +60,9 @@ test('Keikat: 🔥 when 3 sold gigs start on a date; cancelled gigs and offers d
   }
 
   const requests = trackHotDayRequests(page);
-  await page.goto('/gigs');
+  // Every status (F-008 marker): the default Tila filter hides cancelled gigs. After the uncancel
+  // the plain Keikat link (default filter) is used; the gig is sold by then.
+  await page.goto('/gigs?f.allStatuses=1');
   const hotRow = eventTable(page).getByRole('row').filter({ hasText: `Venue Hot ${s} 1` });
   const cancelledRow = eventTable(page).getByRole('row').filter({ hasText: `Venue Hot ${s} 3` });
   const coldRow = eventTable(page).getByRole('row').filter({ hasText: `Venue Cold ${s}` });
