@@ -929,12 +929,25 @@ export interface OfferConvertResponse {
   event: EventDetail;
 }
 
-/** Hot days (contract "Hot days"): a date with at least 3 non-deleted offers (any status). */
+/**
+ * Hot days (contract "Hot days count gigs, not offers", 2026-12-09), `kind=events` (default): a
+ * date on which at least 3 non-deleted SOLD gigs start.
+ */
 export interface HotDay {
+  date: IsoDate;
+  /** Non-deleted SOLD gigs starting on this date (≥ 3). */
+  eventCount: number;
+}
+
+/** `GET /api/hot-days?kind=offers` (new-offer form only): a date with ≥ 3 non-deleted offers (any status). */
+export interface HotOfferDay {
   date: IsoDate;
   /** Non-deleted offers with this event date (≥ 3). */
   offerCount: number;
 }
+
+/** What `GET /api/hot-days` counts; default `events`. */
+export type HotDayKind = 'events' | 'offers';
 
 /** `GET /api/hot-days`: inclusive range, both required, `from ≤ to`, at most 400 days. */
 export interface HotDayQuery {

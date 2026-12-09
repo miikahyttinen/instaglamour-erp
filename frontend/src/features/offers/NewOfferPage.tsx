@@ -155,7 +155,7 @@ export function NewOfferPage() {
             {(p) => (
               <>
                 <input {...p} type="date" value={form.eventDate} onChange={(e) => set('eventDate', e.target.value)} />
-                <HotDayBadge date={form.eventDate} />
+                <HotDayBadge date={form.eventDate} kind="offers" />
               </>
             )}
           </Field>

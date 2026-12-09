@@ -197,7 +197,7 @@ export function NewEventPage() {
                     value={form.startDate}
                     onChange={(e) => set('startDate', e.target.value)}
                   />
-                  <HotDayBadge date={form.startDate} />
+                  <HotDayBadge date={form.startDate} kind="events" />
                 </>
               )}
             </Field>
