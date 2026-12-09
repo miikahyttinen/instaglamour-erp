@@ -6,8 +6,9 @@
  *   events count (cancelled and deleted do not), by `startDate`; a multi-day gig counts on its start date only.
  * - `offers`: a date with at least HOT_DAY_MIN_OFFERS offers on it. Every non-deleted offer counts, whatever
  *   its status (open, won, lost, expired), by `eventDate`.
- * A manual mark (`hot_day_mark`) overrides the automatic rule of either kind for its date: `hot = true` lists
+ * A manual mark (`hot_day_mark`) overrides the gig rule (`events`) only for its date: `hot = true` lists
  * the date (source MANUAL, with its real count, even 0); `hot = false` hides it. Unmarked dates: source AUTO.
+ * The offer rule ignores marks entirely (always source AUTO; owner 2026-12-09).
  * Dates are calendar dates: no time zone math.
  */
 import type { Db } from '../db.js';
@@ -105,23 +106,20 @@ export async function findEventHotDays(db: Db, from: string, to: string): Promis
   }));
 }
 
-/** Offer hot days in the inclusive range [from, to] (`YYYY-MM-DD`), ascending. Same two queries as for gigs. */
+/**
+ * Offer hot days ("hot offer dates") in the inclusive range [from, to] (`YYYY-MM-DD`), ascending. Manual marks
+ * never apply here (owner 2026-12-09, contract f6d2e6a): the plain automatic rule, always `source: AUTO`.
+ * One grouped query.
+ */
 export async function findOfferHotDays(db: Db, from: string, to: string): Promise<OfferHotDay[]> {
-  const [groups, marks] = await Promise.all([
-    db.offer.groupBy({
-      by: ['eventDate'],
-      where: { deletedAt: null, eventDate: rangeWhere(from, to) },
-      _count: { _all: true },
-      orderBy: { eventDate: 'asc' },
-    }),
-    findHotDayMarks(db, from, to),
-  ]);
-  const counts = new Map(groups.map((g) => [isoFromDate(g.eventDate), g._count._all]));
-  return effectiveHotDays(counts, marks, HOT_DAY_MIN_OFFERS).map(({ date, count, source }) => ({
-    date,
-    offerCount: count,
-    source,
-  }));
+  const groups = await db.offer.groupBy({
+    by: ['eventDate'],
+    where: { deletedAt: null, eventDate: rangeWhere(from, to) },
+    _count: { _all: true },
+    having: { eventDate: { _count: { gte: HOT_DAY_MIN_OFFERS } } },
+    orderBy: { eventDate: 'asc' },
+  });
+  return groups.map((g) => ({ date: isoFromDate(g.eventDate), offerCount: g._count._all, source: 'AUTO' as const }));
 }
 
 /** Upsert the mark for one date (last writer wins); records the caller and the time. */

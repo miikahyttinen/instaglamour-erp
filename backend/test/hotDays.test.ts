@@ -309,11 +309,8 @@ describe('findEventHotDays', () => {
 });
 
 describe('findOfferHotDays', () => {
-  it('runs one grouped count (non-deleted, inclusive range, ascending, no HAVING) and one marks query', async () => {
-    const groupBy = vi.fn().mockResolvedValue([
-      { eventDate: new Date('2027-05-01T00:00:00.000Z'), _count: { _all: 3 } },
-      { eventDate: new Date('2027-05-02T00:00:00.000Z'), _count: { _all: 1 } },
-    ]);
+  it('runs one grouped query (non-deleted, inclusive range, having count ≥ 3, ascending); never reads marks', async () => {
+    const groupBy = vi.fn().mockResolvedValue([{ eventDate: new Date('2027-05-01T00:00:00.000Z'), _count: { _all: 3 } }]);
     const findMany = vi.fn().mockResolvedValue([]);
     const db = { offer: { groupBy }, hotDayMark: { findMany } } as unknown as Db;
     expect(await findOfferHotDays(db, '2027-01-01', '2027-12-31')).toEqual([
@@ -325,10 +322,10 @@ describe('findOfferHotDays', () => {
       by: ['eventDate'],
       where: { deletedAt: null, eventDate: range },
       _count: { _all: true },
+      having: { eventDate: { _count: { gte: HOT_DAY_MIN_OFFERS } } },
       orderBy: { eventDate: 'asc' },
     });
-    expect(findMany).toHaveBeenCalledTimes(1);
-    expect(findMany).toHaveBeenCalledWith({ where: { date: range }, orderBy: { date: 'asc' } });
+    expect(findMany).not.toHaveBeenCalled();
   });
 });
 

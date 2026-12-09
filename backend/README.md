@@ -262,13 +262,15 @@ Validation: `from`/`to` missing or empty → `REQUIRED`, not a real `YYYY-MM-DD`
 
 ### Manual hot-day marks (TASK-071 2026-12-09)
 Table `hot_day_mark` (date PK, `hot`, `set_by` → partner, `set_at`; migration `20261209120000_hot_day_mark`).
-A mark overrides the automatic rule of **both** kinds for its date; marks are shared by all partners.
+A mark overrides the **gig** rule (`kind=events`) only, for its date; marks are shared by all partners.
+The offer rule (`kind=offers`, "hot offer date") ignores marks entirely: one grouped query with `HAVING`,
+every item `source: "AUTO"` (owner 2026-12-09, TASK-071 follow-up).
 - `PUT /api/hot-days/{date}` `{ hot }` → 200 `{ date, hot, setBy, setAt }` (upsert; `setBy` = caller, last
   writer wins). Invalid date → `date: INVALID_VALUE`; `hot` missing/null → `REQUIRED`, not a boolean →
   `INVALID_VALUE` (reported together).
 - `DELETE /api/hot-days/{date}` → 204, idempotent (no mark is fine). Invalid date → `date: INVALID_VALUE`.
 - `GET /api/hot-days/marks?from&to` → marks in the range, ascending (same range validation).
-- `GET /api/hot-days` items carry `source`: mark `hot=true` → listed with `MANUAL` and the real count (may be
+- `GET /api/hot-days?kind=events` items carry `source`: mark `hot=true` → listed with `MANUAL` and the real count (may be
   below 3, even 0); mark `hot=false` → omitted; no mark → the automatic rule, `AUTO`. Two queries: the grouped
   count for the whole range (no `HAVING`, at most ~400 groups, filtered in code) and one marks query.
 - `emptyDatabase` (seed `--reset`, tests) deletes the marks before the partners (`set_by` is `RESTRICT`).
