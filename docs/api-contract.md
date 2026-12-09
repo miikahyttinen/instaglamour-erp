@@ -892,7 +892,18 @@ Partners can mark any date hot or not hot by hand; a mark **overrides** the auto
 - After a change, gig hot days (`kind=events`) and marks refetch. On the new-gig form / convert dialog a marked date's badge reads "Merkitty kuumaksi / Marked hot" instead of the count. `DELETE` with an invalid date → 400 `date: INVALID_VALUE`.
 - **Hot row tint (owner 2026-12-09):** every Keikat row whose start date is effectively hot (AUTO or MANUAL) gets a slim **orange accent on its left edge** (≈ 3 px bar or a soft left-side gradient tint, pastel, readable in light and dark theme), in addition to the 🔥. Desktop table rows and phone rows; not the deleted view. No width change.
 
+## Special hot offer dates: juhannus and itsenäisyyspäivän aatto (owner request 2026-12-09)
+No API change — a pure calendar rule in the frontend (no year limit; tested for 2027–2076).
+- **Juhannusperjantai** = the Friday between 19 and 25 June; **Juhannuslauantai** = the following Saturday.
+- **Itsenäisyyspäivän aatto** = 5 December, **only when 6 December falls on Monday–Friday**.
+- **New-offer form only:** when the event date is one of these, the hot-offer badge is shown even with fewer than 3 offers:
+  - Juhannus: **"🔥🥂 Juhannusperjantai"** / **"🔥🥂 Juhannuslauantai"** (EN "🔥🥂 Midsummer Friday" / "🔥🥂 Midsummer Saturday").
+  - **"🔥🇫🇮 Itsenäisyyspäivän aatto"** (EN "🔥🇫🇮 Independence Day Eve").
+  - If the date also has ≥ 3 offers, the offer count is shown after the name ("· 3 tarjousta").
+- Not shown on the Keikat list, gig forms or Tarjoukset; manual marks unaffected.
+
 ## Change log
+- 2026-12-09 – Special hot offer dates (juhannusperjantai/-lauantai, itsenäisyyspäivän aatto) on the new-offer form (PM, UI only)
 - 2026-12-09 – Manual hot-day marks (override): PUT/DELETE /api/hot-days/{date}, GET /api/hot-days/marks, source AUTO|MANUAL; right-click / long-press menu on Keikat rows (PM)
 - 2026-12-09 – Hot days count ≥ 3 sold gigs (not offers); hot-days returns eventCount; no 🔥 on Tarjoukset (PM)
 - 2026-12-08 – Hot days (≥ 3 offers on a date): GET /api/hot-days; 🔥 in the Keikat list and on offer/gig forms (PM)
