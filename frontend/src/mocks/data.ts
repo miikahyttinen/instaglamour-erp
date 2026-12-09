@@ -7,6 +7,7 @@ import { seedEventState } from './eventSeed';
 import { emptyEventState, type EventState } from './eventStore';
 import { seedHours, type HoursState } from './hoursStore';
 import { seedMusicianRoles } from './musicianRoleSeed';
+import { resetHotDayMarkStore } from './hotDayMarkStore';
 import { resetImportStore } from './importStore';
 import { seedOffers } from './offerSeed';
 import { resetParameterStore } from './parameterStore';
@@ -223,5 +224,6 @@ export function resetMockDb(): void {
   db.freelancer = seedFreelancerAndPurchaseOrders(db.events, db.partners, db.reference);
   resetImportStore();
   resetParameterStore();
+  resetHotDayMarkStore();
   setMockSession(null);
 }

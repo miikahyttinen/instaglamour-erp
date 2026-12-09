@@ -935,15 +935,37 @@ export interface OfferConvertResponse {
  */
 export interface HotDay {
   date: IsoDate;
-  /** Non-deleted SOLD gigs starting on this date (≥ 3). */
+  /** Non-deleted SOLD gigs starting on this date (≥ 3 when AUTO; the real count, maybe less, when MANUAL). */
   eventCount: number;
+  source: HotDaySource;
 }
 
 /** `GET /api/hot-days?kind=offers` (new-offer form only): a date with ≥ 3 non-deleted offers (any status). */
 export interface HotOfferDay {
   date: IsoDate;
-  /** Non-deleted offers with this event date (≥ 3). */
+  /** Non-deleted offers with this event date (≥ 3 when AUTO; the real count when MANUAL). */
   offerCount: number;
+  source: HotDaySource;
+}
+
+/**
+ * Why a date is hot (contract "Manual hot-day marks", 2026-12-09): `AUTO` = the automatic rule of
+ * the requested kind, `MANUAL` = a partner marked it hot (overrides the rule).
+ */
+export type HotDaySource = 'AUTO' | 'MANUAL';
+
+/** A partner's manual mark: `hot = true` forces hot, `false` forces not hot; no mark = automatic. */
+export interface HotDayMark {
+  date: IsoDate;
+  hot: boolean;
+  /** Partner id. */
+  setBy: Id;
+  setAt: IsoTimestamp;
+}
+
+/** `PUT /api/hot-days/{date}` (upsert). */
+export interface HotDayMarkUpdate {
+  hot: boolean;
 }
 
 /** What `GET /api/hot-days` counts; default `events`. */
