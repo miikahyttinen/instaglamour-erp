@@ -125,8 +125,8 @@ export function useHotDayRowMenu() {
         press.current.fired = false;
       },
       onClickCapture: (e: MouseEvent<HTMLElement>) => {
+        // Every click right after the long-press (the touch's own; the row's and its link's).
         if (Date.now() - suppressClickAt.current > CLICK_AFTER_PRESS_MS) return;
-        suppressClickAt.current = 0;
         e.preventDefault();
         e.stopPropagation();
       },

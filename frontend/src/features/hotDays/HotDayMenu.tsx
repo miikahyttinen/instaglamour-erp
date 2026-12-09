@@ -65,11 +65,12 @@ export function HotDayMenu({ date, x, y, hot, marked, onSelect, onClose }: HotDa
   }, [date, x, y]);
 
   useEffect(() => {
+    const inside = (e: Event) => e.target instanceof Node && Boolean(ref.current?.contains(e.target));
     const onDown = (e: Event) => {
-      if (!ref.current?.contains(e.target as Node)) onClose(false);
+      if (!inside(e)) onClose(false);
     };
     const onScroll = (e: Event) => {
-      if (!ref.current?.contains(e.target as Node)) onClose(false);
+      if (!inside(e)) onClose(false);
     };
     const onResize = () => onClose(false);
     document.addEventListener('pointerdown', onDown, true);
