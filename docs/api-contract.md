@@ -867,8 +867,10 @@ A date is a **hot day** when at least **3 offers** have that event date. Counted
 
 ## Hot days count gigs, not offers (owner request 2026-12-09) — replaces the offer rule
 A date is a **hot day** when at least **3 gigs** start on it: **non-deleted `SOLD`** events by `startDate` (cancelled and deleted do not count). **Offers no longer count at all.** Constant `HOT_DAY_MIN_EVENTS = 3` (replaces `HOT_DAY_MIN_OFFERS`).
-- `GET /api/hot-days?from&to` → 200 `[{ date, eventCount }]` (**`offerCount` is replaced by `eventCount`**). Same parameters, validation and access rules as before.
-- **UI:** 🔥 in the **Keikat list** only (tooltip/label "Kuuma päivä: N keikkaa / Hot day: N gigs"). The **Tarjoukset list shows no 🔥** (TASK-218 marker removed). Forms (new offer, new gig, convert dialog) keep the "Kuuma päivä 🔥" badge, now with "N keikkaa / N gigs" and the gig rule; on the new-gig form and convert dialog the count is of existing gigs (the one being created is not included). Hot-day data refreshes after gig changes (create, move, cancel, uncancel, delete, restore, offer convert) instead of offer changes.
+- `GET /api/hot-days?from&to&kind=events|offers` (`kind` optional, default `events`; other value → 400 `kind: INVALID_VALUE`). Same `from`/`to` validation and access rules as before.
+  - `kind=events` → 200 `[{ date, eventCount }]`: dates with ≥ 3 non-deleted SOLD gigs (by `startDate`).
+  - `kind=offers` → 200 `[{ date, offerCount }]`: dates with ≥ 3 non-deleted offers of any status (by `eventDate`) — the 2026-12-08 offer rule, kept **only for the new-offer form** (owner 2026-12-09). Constants `HOT_DAY_MIN_EVENTS = 3`, `HOT_DAY_MIN_OFFERS = 3`.
+- **UI:** 🔥 in the **Keikat list** only (tooltip/label "Kuuma päivä: N keikkaa / Hot day: N gigs"). The **Tarjoukset list shows no 🔥** (TASK-218 marker removed). Forms keep the "Kuuma päivä 🔥" badge: the **new-gig form and convert dialog** use the gig rule (`kind=events`, "N keikkaa / N gigs", existing gigs only); the **new-offer form** uses the offer rule (`kind=offers`, "N tarjousta / N offers", existing offers only). Hot-day data refreshes after gig changes (create, move, cancel, uncancel, delete, restore, offer convert) instead of offer changes.
 
 ## Change log
 - 2026-12-09 – Hot days count ≥ 3 sold gigs (not offers); hot-days returns eventCount; no 🔥 on Tarjoukset (PM)
