@@ -278,6 +278,89 @@ describe('hot days', () => {
     });
   });
 
+  describe('special hot offer dates (TASK-221)', () => {
+    // TEST_YEAR 2030: juhannus 21.6. / 22.6.; 6.12. is a Friday → 5.12. special. 2031: 6.12. Saturday.
+    const FRI = `${TEST_YEAR}-06-21`;
+    const SAT = `${TEST_YEAR}-06-22`;
+    const EVE = `${TEST_YEAR}-12-05`;
+    const NOT_EVE = `${TEST_YEAR + 1}-12-05`;
+    /** The special tag whose full text (emoji + name) is `text`. */
+    const specialTag = (text: string) =>
+      screen.queryByText((_, el) => !!el?.classList.contains('hot-day-special') && el.textContent === text);
+    const anySpecial = () => document.querySelector('.hot-day-special');
+
+    it('juhannus and itsenäisyyspäivän aatto show their own badge even below 3 offers; "· N tarjousta" with ≥ 3; plain dates unchanged', async () => {
+      offersOn(FRI, 1);
+      offersOn(SAT, 3);
+      offersOn(HOT, 3);
+      renderApp('/offers/new');
+      const date = await screen.findByLabelText('Tapahtumapäivä');
+
+      // 1 offer on juhannusperjantai: the special badge, no count, no "Kuuma päivä 🔥".
+      fireEvent.change(date, { target: { value: FRI } });
+      const fri = specialTag('🔥🥂 Juhannusperjantai');
+      expect(fri).toBeInTheDocument();
+      expect(fri!.closest('.field')).toBe(date.closest('.field'));
+      // Emoji hidden from screen readers; the name is the text.
+      expect(fri!.querySelector('[aria-hidden="true"]')).toHaveTextContent('🔥🥂');
+      expect(within(fri!).getByText('Juhannusperjantai')).toBeInTheDocument();
+      await waitFor(() => expect(requests.seen).toContain(`offers:${FRI}..${FRI}`));
+      await act(() => delay(50));
+      expect(screen.queryByText(/tarjousta/)).toBeNull();
+      expect(screen.queryByText('Kuuma päivä 🔥')).toBeNull();
+
+      // 3 offers on juhannuslauantai: name + "· 3 tarjousta".
+      fireEvent.change(date, { target: { value: SAT } });
+      expect(specialTag('🔥🥂 Juhannuslauantai')).toBeInTheDocument();
+      expect(await screen.findByText('· 3 tarjousta')).toBeInTheDocument();
+      expect(screen.queryByText('Kuuma päivä 🔥')).toBeNull();
+
+      // 5.12. when 6.12. is Mon–Fri; no offers at all.
+      fireEvent.change(date, { target: { value: EVE } });
+      expect(specialTag('🔥🇫🇮 Itsenäisyyspäivän aatto')).toBeInTheDocument();
+      expect(screen.queryByText(/tarjousta/)).toBeNull();
+
+      // 5.12. when 6.12. is a Saturday: a plain date.
+      fireEvent.change(date, { target: { value: NOT_EVE } });
+      expect(anySpecial()).toBeNull();
+      await waitFor(() => expect(requests.seen).toContain(`offers:${NOT_EVE}..${NOT_EVE}`));
+      await act(() => delay(50));
+      expect(screen.queryByText('Kuuma päivä 🔥')).toBeNull();
+
+      // A plain date with 3 offers: the existing badge, unchanged.
+      fireEvent.change(date, { target: { value: HOT } });
+      expect(await screen.findByText('Kuuma päivä 🔥')).toBeInTheDocument();
+      expect(screen.getByText('3 tarjousta')).toBeInTheDocument();
+      expect(anySpecial()).toBeNull();
+    });
+
+    it('English names and count', async () => {
+      signInMock('partner.b@example.com').selectedYear = TEST_YEAR;
+      offersOn(EVE, 4);
+      renderApp('/offers/new');
+      const date = await screen.findByLabelText('Event date');
+      fireEvent.change(date, { target: { value: FRI } });
+      expect(specialTag('🔥🥂 Midsummer Friday')).toBeInTheDocument();
+      fireEvent.change(date, { target: { value: SAT } });
+      expect(specialTag('🔥🥂 Midsummer Saturday')).toBeInTheDocument();
+      fireEvent.change(date, { target: { value: EVE } });
+      expect(specialTag('🔥🇫🇮 Independence Day Eve')).toBeInTheDocument();
+      expect(await screen.findByText('· 4 offers')).toBeInTheDocument();
+    });
+
+    it('the gig forms ignore them (gig rule only)', async () => {
+      offersOn(FRI, 3);
+      renderApp('/gigs/new');
+      const date = await screen.findByLabelText('Alkupäivä');
+      fireEvent.change(date, { target: { value: FRI } });
+      await waitFor(() => expect(requests.seen).toEqual([`events:${FRI}..${FRI}`]));
+      await act(() => delay(50));
+      expect(anySpecial()).toBeNull();
+      expect(screen.queryByText(/Juhannus/)).toBeNull();
+      expect(screen.queryByText('Kuuma päivä 🔥')).toBeNull();
+    });
+  });
+
   it('skips incomplete dates from a date input', () => {
     expect(isFullDate('')).toBe(false);
     expect(isFullDate('0002-06-13')).toBe(false);

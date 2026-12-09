@@ -1,7 +1,7 @@
 // Hot days (contracts "Hot days count gigs, not offers" and "Manual hot-day marks", 2026-12-09):
 // the 🔥 in the Keikat list, its right-click / long-press menu, and the badge next to the date on
-// the new-gig form, the convert dialog (gigs) and the new-offer form (offers). Spread into fi.ts /
-// en.ts. EN must have exactly the same keys as FI.
+// the new-gig form, the convert dialog (gigs) and the new-offer form (offers, plus the special
+// dates of TASK-221). Spread into fi.ts / en.ts. EN must have exactly the same keys as FI.
 
 export const fi = {
   hotDays: {
@@ -16,6 +16,15 @@ export const fi = {
     offers: '{{count}} tarjousta',
     /** Badge text (instead of the count) for a date marked hot by hand. */
     badgeMarked: 'Merkitty kuumaksi',
+    /** New-offer form: special hot offer dates (TASK-221). The name is the badge's text; the emoji
+     *  in front come from specialOfferDays.ts. */
+    special: {
+      MIDSUMMER_FRIDAY: 'Juhannusperjantai',
+      MIDSUMMER_SATURDAY: 'Juhannuslauantai',
+      INDEPENDENCE_EVE: 'Itsenäisyyspäivän aatto',
+    },
+    /** Offer count after a special date's name, when the date also has ≥ 3 offers. */
+    specialOffers: '· {{count}} tarjousta',
     menu: {
       /** Accessible name and visible title of the row menu. */
       label: 'Päivä {{date}}',
@@ -35,6 +44,12 @@ export const en: typeof fi = {
     events: '{{count}} gigs',
     offers: '{{count}} offers',
     badgeMarked: 'Marked hot',
+    special: {
+      MIDSUMMER_FRIDAY: 'Midsummer Friday',
+      MIDSUMMER_SATURDAY: 'Midsummer Saturday',
+      INDEPENDENCE_EVE: 'Independence Day Eve',
+    },
+    specialOffers: '· {{count}} offers',
     menu: {
       label: 'Date {{date}}',
       markHot: 'Mark hot 🔥',
