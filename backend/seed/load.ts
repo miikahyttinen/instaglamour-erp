@@ -161,6 +161,7 @@ export async function emptyDatabase(tx: Tx): Promise<void> {
   await tx.lineupLine.deleteMany();
   await tx.lineupTemplate.deleteMany();
   await tx.setting.deleteMany();
+  await tx.hotDayMark.deleteMany();
   await tx.partner.deleteMany();
   await tx.person.deleteMany();
   // TASK-066: nothing uses a role any more; back to the roles the migration created.

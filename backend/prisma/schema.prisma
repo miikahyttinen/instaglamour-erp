@@ -222,6 +222,7 @@ model Partner {
   purchaseOrderEvents     PurchaseOrderEvent[]
   importRuns              ImportRun[]
   updatedSettings         Setting[]            @relation("SettingUpdatedBy")
+  hotDayMarks             HotDayMark[]
 
   @@map("partner")
 }
@@ -807,4 +808,17 @@ model ImportRun {
 
   @@index([at])
   @@map("import_run")
+}
+
+/// TASK-071 (api-contract "Manual hot-day marks", 2026-12-09): a partner's manual override of the
+/// automatic hot-day rules for one calendar date. hot = true forces hot, false forces not hot; no row = automatic.
+model HotDayMark {
+  date    DateTime @id @db.Date
+  hot     Boolean
+  setById String   @map("set_by") @db.Uuid
+  setAt   DateTime @default(now()) @map("set_at")
+
+  setBy Partner @relation(fields: [setById], references: [id], onDelete: Restrict)
+
+  @@map("hot_day_mark")
 }
