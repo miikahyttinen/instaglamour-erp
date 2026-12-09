@@ -5,7 +5,7 @@ import { TABLET_QUERY, useMediaQuery } from '../lib/useMediaQuery';
 import { Button } from './Button';
 import { ColumnFilterPanel, ColumnFilterPopover } from './ColumnFilter';
 import { Dialog } from './Dialog';
-import { LinkedRow } from './LinkedRow';
+import { LinkedRow, type ExtraRowProps } from './LinkedRow';
 import { Pager } from './Pager';
 import { pageSlice, scrollToTable, type Paging } from './pagination';
 import {
@@ -33,6 +33,8 @@ export interface ExcelTableProps<T> extends ExcelTableState {
   /** Whole-row click (TASK-207): a click on a row outside its links / controls opens this path
    *  (Ctrl/Cmd / middle click: new tab). The row's own link stays the keyboard way in. */
   rowHref?: (row: T) => string | undefined;
+  /** Extra handlers on a body row (e.g. the Keikat list's right-click / long-press menu). */
+  rowProps?: (row: T) => ExtraRowProps | undefined;
   /** Footer `<tr>`s, given the visible (filtered) rows, e.g. totals. `data-label` on each `<td>`. */
   footer?: (visibleRows: readonly T[]) => ReactNode;
   /** Shown when `rows` is empty (default: the empty table). */
@@ -75,7 +77,7 @@ function cellClass<T>(col: ExcelColumn<T>): string | undefined {
  * `useLocalTableState()`). See frontend/README.md → "ExcelTable".
  */
 export function ExcelTable<T>(props: ExcelTableProps<T>) {
-  const { columns, rows, rowKey, caption, tieBreak, rowClassName, rowHref, footer, empty, emptyFiltered, paging, className } = props;
+  const { columns, rows, rowKey, caption, tieBreak, rowClassName, rowHref, rowProps, footer, empty, emptyFiltered, paging, className } = props;
   const { sort, onSortChange, filters, onFiltersChange } = props;
   const { t } = useTranslation();
   const wide = useMediaQuery(TABLET_QUERY);
@@ -199,12 +201,13 @@ export function ExcelTable<T>(props: ExcelTableProps<T>) {
                   </td>
                 ));
                 const href = rowHref?.(row);
+                const extra = rowProps?.(row);
                 return href ? (
-                  <LinkedRow key={rowKey(row)} href={href} className={rowClassName?.(row)}>
+                  <LinkedRow key={rowKey(row)} href={href} className={rowClassName?.(row)} extra={extra}>
                     {cells}
                   </LinkedRow>
                 ) : (
-                  <tr key={rowKey(row)} className={rowClassName?.(row)}>
+                  <tr key={rowKey(row)} {...extra} className={rowClassName?.(row)}>
                     {cells}
                   </tr>
                 );
