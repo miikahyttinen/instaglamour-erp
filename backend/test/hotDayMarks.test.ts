@@ -213,20 +213,34 @@ describe('GET /api/hot-days with marks', () => {
     ]);
   });
 
-  it('kind=offers: marks apply too (hot below threshold, not-hot above), counts are offers', async () => {
+  it('kind=offers ignores marks: hot mark below the threshold and not-hot mark above have no effect; all AUTO', async () => {
     await offers('2027-06-12', 2);
     await offers('2027-06-13', 3);
     await offers('2027-06-14', 3);
-    await gigs('2027-06-12', 3);
     await mark('2027-06-12', true);
     await mark('2027-06-13', false);
-    expect(await hotDays('?from=2027-06-01&to=2027-06-30&kind=offers')).toEqual([
-      { date: '2027-06-12', offerCount: 2, source: 'MANUAL' },
+    await mark('2027-06-20', true); // no offers at all
+    const expected = [
+      { date: '2027-06-13', offerCount: 3, source: 'AUTO' },
       { date: '2027-06-14', offerCount: 3, source: 'AUTO' },
-    ]);
-    // The same marks apply to the gig rule.
+    ];
+    expect(await hotDays('?from=2027-06-01&to=2027-06-30&kind=offers')).toEqual(expected);
+    // Same result after the marks are removed.
+    for (const date of ['2027-06-12', '2027-06-13', '2027-06-20']) expect((await del(date)).statusCode).toBe(204);
+    expect(await hotDays('?from=2027-06-01&to=2027-06-30&kind=offers')).toEqual(expected);
+  });
+
+  it('the same marks apply to kind=events but not to kind=offers', async () => {
+    await offers('2027-06-12', 3);
+    await gigs('2027-06-12', 3);
+    await gigs('2027-06-13', 1);
+    await mark('2027-06-12', false);
+    await mark('2027-06-13', true);
     expect(await hotDays('?from=2027-06-01&to=2027-06-30')).toEqual([
-      { date: '2027-06-12', eventCount: 3, source: 'MANUAL' },
+      { date: '2027-06-13', eventCount: 1, source: 'MANUAL' },
+    ]);
+    expect(await hotDays('?from=2027-06-01&to=2027-06-30&kind=offers')).toEqual([
+      { date: '2027-06-12', offerCount: 3, source: 'AUTO' },
     ]);
   });
 
