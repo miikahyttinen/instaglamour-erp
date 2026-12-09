@@ -878,8 +878,9 @@ Partners can mark any date hot or not hot by hand; a mark **overrides** the auto
 **Model:** `hot_day_mark { date (PK, calendar date), hot: boolean, set_by → Partner, set_at }`. `hot = true` forces hot, `hot = false` forces not hot; no row = automatic.
 
 **API (partners only; accountants 403)**
+- **Marks apply to gig hot days only (`kind=events`). The offer rule (`kind=offers`, new-offer form) is a separate concept — "hot offer date" — and is never affected by marks; its items are always `source: "AUTO"` (owner 2026-12-09).**
 - `GET /api/hot-days?from&to&kind=events|offers` (unchanged parameters) → items gain `source: "AUTO" | "MANUAL"`:
-  - Effective rule per date: mark `hot=true` → hot (`source: MANUAL`, listed even below the threshold); mark `hot=false` → not hot (not listed, even above the threshold); no mark → the automatic rule of the requested `kind` (`source: AUTO`).
+  - Effective rule per date (`kind=events`): mark `hot=true` → hot (`source: MANUAL`, listed even below the threshold); mark `hot=false` → not hot (not listed, even above the threshold); no mark → the automatic rule of the requested `kind` (`source: AUTO`).
   - The count field (`eventCount` / `offerCount`) is always the real count for that date (may be < 3 for MANUAL).
 - **`PUT /api/hot-days/{date}`** `{ hot: boolean }` → 200 `HotDayMark = { date, hot, setBy, setAt }` (upsert). Invalid date → 400 `date: INVALID_VALUE`; missing/invalid `hot` → 400 `hot: REQUIRED / INVALID_VALUE`.
 - **`DELETE /api/hot-days/{date}`** → 204 (back to automatic; idempotent — 204 even if no mark).
@@ -887,7 +888,7 @@ Partners can mark any date hot or not hot by hand; a mark **overrides** the auto
 
 **UI**
 - **Gesture (Keikat list):** **right-click** on a gig row (desktop) or **long-press** (~500 ms, phone/touch) opens a small context menu for that gig's start date. Items: "Merkitse kuumaksi 🔥 / Mark hot" (when not hot), "Merkitse ei-kuumaksi / Mark not hot" (when hot), "Palauta automaattiseksi / Reset to automatic" (only when the date has a mark). One click applies (PUT / DELETE) and closes the menu; Esc / click outside closes. The browser's own context menu is suppressed only on gig rows. A long-press never also opens the gig (cancels the row click). Keyboard: the Context-Menu key or Shift+F10 on a focused row link opens the same menu.
-- 🔥 tooltip shows the source: "Kuuma päivä: N keikkaa" (AUTO) / "Kuuma päivä (merkitty) / Hot day (marked)" (MANUAL). The forms' "Kuuma päivä 🔥" badge follows the same effective rule (the new-offer form with `kind=offers`).
+- 🔥 tooltip shows the source: "Kuuma päivä: N keikkaa" (AUTO) / "Kuuma päivä (merkitty) / Hot day (marked)" (MANUAL). The new-gig form and convert dialog badge follows the effective gig rule (marks included); the new-offer form's badge stays the automatic offer rule (no marks).
 - After a change, hot-day data (both kinds) and marks refetch.
 - **Hot row tint (owner 2026-12-09):** every Keikat row whose start date is effectively hot (AUTO or MANUAL) gets a slim **orange accent on its left edge** (≈ 3 px bar or a soft left-side gradient tint, pastel, readable in light and dark theme), in addition to the 🔥. Desktop table rows and phone rows; not the deleted view. No width change.
 
