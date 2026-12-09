@@ -260,6 +260,19 @@ Validation: `from`/`to` missing or empty → `REQUIRED`, not a real `YYYY-MM-DD`
 `from > to` or `to - from > 400` days → `to: INVALID_VALUE`; `kind` empty, repeated or unknown →
 `kind: INVALID_VALUE`. Not on the accountant allowlist (403).
 
+### Manual hot-day marks (TASK-071 2026-12-09)
+Table `hot_day_mark` (date PK, `hot`, `set_by` → partner, `set_at`; migration `20261209120000_hot_day_mark`).
+A mark overrides the automatic rule of **both** kinds for its date; marks are shared by all partners.
+- `PUT /api/hot-days/{date}` `{ hot }` → 200 `{ date, hot, setBy, setAt }` (upsert; `setBy` = caller, last
+  writer wins). Invalid date → `date: INVALID_VALUE`; `hot` missing/null → `REQUIRED`, not a boolean →
+  `INVALID_VALUE` (reported together).
+- `DELETE /api/hot-days/{date}` → 204, idempotent (no mark is fine). Invalid date → `date: INVALID_VALUE`.
+- `GET /api/hot-days/marks?from&to` → marks in the range, ascending (same range validation).
+- `GET /api/hot-days` items carry `source`: mark `hot=true` → listed with `MANUAL` and the real count (may be
+  below 3, even 0); mark `hot=false` → omitted; no mark → the automatic rule, `AUTO`. Two queries: the grouped
+  count for the whole range (no `HAVING`, at most ~400 groups, filtered in code) and one marks query.
+- `emptyDatabase` (seed `--reset`, tests) deletes the marks before the partners (`set_by` is `RESTRICT`).
+
 ## Invoice rows (TASK-046, Invoicing v3 TASK-049)
 
 Replace the TASK-045 event invoice status and prepayment (and, before that, the TASK-044 ready flag).
@@ -319,7 +332,7 @@ src/auth/          Google OAuth + sessions
 src/domain/        shared enums (CostType, TechnicalSetup…), dates, default cost lines,
                    event economics / year event sums (eventEconomics.ts), load-in switch (loadIn.ts)
 src/events/         event data access (history, double-booking check, year events), input schemas, serializers
-src/hotDays/       hot days for GET /api/hot-days: gig rule (kind=events) and offer rule (kind=offers)
+src/hotDays/       hot days (gig rule kind=events, offer rule kind=offers) + manual marks (TASK-071)
 src/hours/         hour entries + loadHoursTotals (single source for /api/hours/totals and the year page)
 src/import/        data import checks (domain, no photos) + ImportRun DTO (routes/import.ts, UC-035)
 src/clients/       client lookup + name-uniqueness check (routes/clients.ts; soft delete, BR-100/101)

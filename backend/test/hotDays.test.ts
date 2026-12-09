@@ -5,7 +5,13 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '../src/db.js';
 import type { OfferDisposition } from '../src/generated/prisma/client.js';
-import { findEventHotDays, findOfferHotDays, HOT_DAY_MIN_EVENTS, HOT_DAY_MIN_OFFERS } from '../src/hotDays/hotDays.js';
+import {
+  effectiveHotDays,
+  findEventHotDays,
+  findOfferHotDays,
+  HOT_DAY_MIN_EVENTS,
+  HOT_DAY_MIN_OFFERS,
+} from '../src/hotDays/hotDays.js';
 import { newShareToken } from '../src/offers/shareToken.js';
 import { call, createEvent, startSession, type Json, type Session } from './eventFixtures.js';
 import { closeTestDb, login, resetDb, testApp, testDb } from './helpers.js';
@@ -74,8 +80,8 @@ describe('GET /api/hot-days', () => {
       await gigs('2027-08-07', 3);
       await gigs('2027-05-01', 4);
       const expected = [
-        { date: '2027-05-01', eventCount: 4 },
-        { date: '2027-08-07', eventCount: 3 },
+        { date: '2027-05-01', eventCount: 4, source: 'AUTO' },
+        { date: '2027-08-07', eventCount: 3, source: 'AUTO' },
       ];
       const res = await hotDays('?from=2027-01-01&to=2027-12-31');
       expect(res.statusCode).toBe(200);
@@ -86,7 +92,7 @@ describe('GET /api/hot-days', () => {
     it('a cancelled gig is not counted (uncancel counts it again)', async () => {
       await gigs('2027-06-12', 2);
       const third = await gig('2027-06-12');
-      expect(await json('?from=2027-06-12&to=2027-06-12')).toEqual([{ date: '2027-06-12', eventCount: 3 }]);
+      expect(await json('?from=2027-06-12&to=2027-06-12')).toEqual([{ date: '2027-06-12', eventCount: 3, source: 'AUTO' }]);
       expect(
         (
           await call(s, 'POST', `/api/events/${third.id}/cancel`, {
@@ -102,7 +108,7 @@ describe('GET /api/hot-days', () => {
           })
         ).statusCode,
       ).toBe(200);
-      expect(await json('?from=2027-06-12&to=2027-06-12')).toEqual([{ date: '2027-06-12', eventCount: 3 }]);
+      expect(await json('?from=2027-06-12&to=2027-06-12')).toEqual([{ date: '2027-06-12', eventCount: 3, source: 'AUTO' }]);
     });
 
     it('a deleted gig is not counted (restore counts it again)', async () => {
@@ -117,7 +123,7 @@ describe('GET /api/hot-days', () => {
       ).toBe(204);
       expect(await json('?from=2027-06-12&to=2027-06-12')).toEqual([]);
       expect((await call(s, 'POST', `/api/events/${third.id}/restore`)).statusCode).toBe(200);
-      expect(await json('?from=2027-06-12&to=2027-06-12')).toEqual([{ date: '2027-06-12', eventCount: 3 }]);
+      expect(await json('?from=2027-06-12&to=2027-06-12')).toEqual([{ date: '2027-06-12', eventCount: 3, source: 'AUTO' }]);
     });
 
     it('offers on the date do not count', async () => {
@@ -130,7 +136,7 @@ describe('GET /api/hot-days', () => {
       await gigs('2027-07-02', 2);
       await gig('2027-07-01', '2027-07-03');
       await gigs('2027-07-01', 2);
-      expect(await json('?from=2027-06-01&to=2027-07-31')).toEqual([{ date: '2027-07-01', eventCount: 3 }]);
+      expect(await json('?from=2027-06-01&to=2027-07-31')).toEqual([{ date: '2027-07-01', eventCount: 3, source: 'AUTO' }]);
     });
 
     it('range is inclusive at both ends; dates just outside are excluded', async () => {
@@ -139,17 +145,17 @@ describe('GET /api/hot-days', () => {
       await gigs('2027-04-30', 3);
       await gigs('2027-05-01', 3);
       expect(await json('?from=2027-04-01&to=2027-04-30')).toEqual([
-        { date: '2027-04-01', eventCount: 3 },
-        { date: '2027-04-30', eventCount: 3 },
+        { date: '2027-04-01', eventCount: 3, source: 'AUTO' },
+        { date: '2027-04-30', eventCount: 3, source: 'AUTO' },
       ]);
-      expect(await json('?from=2027-04-01&to=2027-04-01')).toEqual([{ date: '2027-04-01', eventCount: 3 }]);
+      expect(await json('?from=2027-04-01&to=2027-04-01')).toEqual([{ date: '2027-04-01', eventCount: 3, source: 'AUTO' }]);
     });
 
     it('a span of exactly 400 days is allowed', async () => {
       await gigs('2028-02-05', 3); // 2027-01-01 + 400 days
       const res = await hotDays('?from=2027-01-01&to=2028-02-05');
       expect(res.statusCode).toBe(200);
-      expect(res.json()).toEqual([{ date: '2028-02-05', eventCount: 3 }]);
+      expect(res.json()).toEqual([{ date: '2028-02-05', eventCount: 3, source: 'AUTO' }]);
     });
   });
 
@@ -165,8 +171,8 @@ describe('GET /api/hot-days', () => {
       await offers('2027-08-07', 3);
       await offers('2027-05-01', 4);
       expect(await json('?from=2027-01-01&to=2027-12-31&kind=offers')).toEqual([
-        { date: '2027-05-01', offerCount: 4 },
-        { date: '2027-08-07', offerCount: 3 },
+        { date: '2027-05-01', offerCount: 4, source: 'AUTO' },
+        { date: '2027-08-07', offerCount: 3, source: 'AUTO' },
       ]);
     });
 
@@ -175,7 +181,7 @@ describe('GET /api/hot-days', () => {
       await offer('2027-06-12', { deleted: true });
       expect(await json('?from=2027-06-12&to=2027-06-12&kind=offers')).toEqual([]);
       await offer('2027-06-12');
-      expect(await json('?from=2027-06-12&to=2027-06-12&kind=offers')).toEqual([{ date: '2027-06-12', offerCount: 3 }]);
+      expect(await json('?from=2027-06-12&to=2027-06-12&kind=offers')).toEqual([{ date: '2027-06-12', offerCount: 3, source: 'AUTO' }]);
     });
 
     it('counts offers of any status: lost, won, cancelled, no response', async () => {
@@ -184,12 +190,12 @@ describe('GET /api/hot-days', () => {
       await offer('2027-03-20', { disposition: 'CANCELLED' });
       await offer('2027-03-20', { disposition: 'NO_RESPONSE' });
       await offer('2027-03-20', { disposition: 'LOST_COMPETITOR' });
-      expect(await json('?from=2027-03-20&to=2027-03-20&kind=offers')).toEqual([{ date: '2027-03-20', offerCount: 5 }]);
+      expect(await json('?from=2027-03-20&to=2027-03-20&kind=offers')).toEqual([{ date: '2027-03-20', offerCount: 5, source: 'AUTO' }]);
     });
 
     it('counts expired offers (open, event date in the past)', async () => {
       await offers('2020-02-14', 3);
-      expect(await json('?from=2020-02-14&to=2020-02-14&kind=offers')).toEqual([{ date: '2020-02-14', offerCount: 3 }]);
+      expect(await json('?from=2020-02-14&to=2020-02-14&kind=offers')).toEqual([{ date: '2020-02-14', offerCount: 3, source: 'AUTO' }]);
     });
 
     it('gigs do not count', async () => {
@@ -204,13 +210,13 @@ describe('GET /api/hot-days', () => {
       await offers('2027-04-30', 3);
       await offers('2027-05-01', 3);
       expect(await json('?from=2027-04-01&to=2027-04-30&kind=offers')).toEqual([
-        { date: '2027-04-01', offerCount: 3 },
-        { date: '2027-04-30', offerCount: 3 },
+        { date: '2027-04-01', offerCount: 3, source: 'AUTO' },
+        { date: '2027-04-30', offerCount: 3, source: 'AUTO' },
       ]);
       await offers('2028-02-05', 3); // 2027-01-01 + 400 days
       const res = await hotDays('?from=2027-01-01&to=2028-02-05&kind=offers');
       expect(res.statusCode).toBe(200);
-      expect(res.json()).toContainEqual({ date: '2028-02-05', offerCount: 3 });
+      expect(res.json()).toContainEqual({ date: '2028-02-05', offerCount: 3, source: 'AUTO' });
     });
   });
 
@@ -279,56 +285,85 @@ describe('GET /api/hot-days', () => {
 });
 
 describe('findEventHotDays', () => {
-  it('runs one grouped query (non-deleted SOLD, inclusive range, having count ≥ 3, ascending)', async () => {
+  it('runs one grouped count (non-deleted SOLD, inclusive range, ascending, no HAVING) and one marks query', async () => {
     const groupBy = vi.fn().mockResolvedValue([
-      {
-        startDate: new Date('2027-05-01T00:00:00.000Z'),
-        _count: { _all: 3 },
-      },
+      { startDate: new Date('2027-05-01T00:00:00.000Z'), _count: { _all: 3 } },
+      { startDate: new Date('2027-05-02T00:00:00.000Z'), _count: { _all: 2 } },
     ]);
-    const db = { event: { groupBy } } as unknown as Db;
-    expect(await findEventHotDays(db, '2027-01-01', '2027-12-31')).toEqual([{ date: '2027-05-01', eventCount: 3 }]);
+    const findMany = vi.fn().mockResolvedValue([]);
+    const db = { event: { groupBy }, hotDayMark: { findMany } } as unknown as Db;
+    expect(await findEventHotDays(db, '2027-01-01', '2027-12-31')).toEqual([
+      { date: '2027-05-01', eventCount: 3, source: 'AUTO' },
+    ]);
+    const range = { gte: new Date('2027-01-01T00:00:00.000Z'), lte: new Date('2027-12-31T00:00:00.000Z') };
     expect(groupBy).toHaveBeenCalledTimes(1);
     expect(groupBy).toHaveBeenCalledWith({
       by: ['startDate'],
-      where: {
-        deletedAt: null,
-        status: 'SOLD',
-        startDate: {
-          gte: new Date('2027-01-01T00:00:00.000Z'),
-          lte: new Date('2027-12-31T00:00:00.000Z'),
-        },
-      },
+      where: { deletedAt: null, status: 'SOLD', startDate: range },
       _count: { _all: true },
-      having: { startDate: { _count: { gte: HOT_DAY_MIN_EVENTS } } },
       orderBy: { startDate: 'asc' },
     });
+    expect(findMany).toHaveBeenCalledTimes(1);
+    expect(findMany).toHaveBeenCalledWith({ where: { date: range }, orderBy: { date: 'asc' } });
   });
 });
 
 describe('findOfferHotDays', () => {
-  it('runs one grouped query (non-deleted, inclusive range, having count ≥ 3, ascending)', async () => {
+  it('runs one grouped count (non-deleted, inclusive range, ascending, no HAVING) and one marks query', async () => {
     const groupBy = vi.fn().mockResolvedValue([
-      {
-        eventDate: new Date('2027-05-01T00:00:00.000Z'),
-        _count: { _all: 3 },
-      },
+      { eventDate: new Date('2027-05-01T00:00:00.000Z'), _count: { _all: 3 } },
+      { eventDate: new Date('2027-05-02T00:00:00.000Z'), _count: { _all: 1 } },
     ]);
-    const db = { offer: { groupBy } } as unknown as Db;
-    expect(await findOfferHotDays(db, '2027-01-01', '2027-12-31')).toEqual([{ date: '2027-05-01', offerCount: 3 }]);
+    const findMany = vi.fn().mockResolvedValue([]);
+    const db = { offer: { groupBy }, hotDayMark: { findMany } } as unknown as Db;
+    expect(await findOfferHotDays(db, '2027-01-01', '2027-12-31')).toEqual([
+      { date: '2027-05-01', offerCount: 3, source: 'AUTO' },
+    ]);
+    const range = { gte: new Date('2027-01-01T00:00:00.000Z'), lte: new Date('2027-12-31T00:00:00.000Z') };
     expect(groupBy).toHaveBeenCalledTimes(1);
     expect(groupBy).toHaveBeenCalledWith({
       by: ['eventDate'],
-      where: {
-        deletedAt: null,
-        eventDate: {
-          gte: new Date('2027-01-01T00:00:00.000Z'),
-          lte: new Date('2027-12-31T00:00:00.000Z'),
-        },
-      },
+      where: { deletedAt: null, eventDate: range },
       _count: { _all: true },
-      having: { eventDate: { _count: { gte: HOT_DAY_MIN_OFFERS } } },
       orderBy: { eventDate: 'asc' },
     });
+    expect(findMany).toHaveBeenCalledTimes(1);
+    expect(findMany).toHaveBeenCalledWith({ where: { date: range }, orderBy: { date: 'asc' } });
+  });
+});
+
+describe('effectiveHotDays', () => {
+  const counts = new Map([
+    ['2027-01-03', 5],
+    ['2027-01-01', 3],
+    ['2027-01-02', 2],
+    ['2027-01-04', 4],
+  ]);
+  it('no marks: dates at or above the threshold, AUTO, ascending', () => {
+    expect(effectiveHotDays(counts, [], 3)).toEqual([
+      { date: '2027-01-01', count: 3, source: 'AUTO' },
+      { date: '2027-01-03', count: 5, source: 'AUTO' },
+      { date: '2027-01-04', count: 4, source: 'AUTO' },
+    ]);
+  });
+  it('hot mark lists a date below the threshold or with no count (0); not-hot mark hides one above', () => {
+    expect(
+      effectiveHotDays(
+        counts,
+        [
+          { date: '2027-01-02', hot: true },
+          { date: '2027-01-03', hot: false },
+          { date: '2027-01-09', hot: true },
+          { date: '2027-01-04', hot: true },
+          { date: '2027-01-10', hot: false },
+        ],
+        3,
+      ),
+    ).toEqual([
+      { date: '2027-01-01', count: 3, source: 'AUTO' },
+      { date: '2027-01-02', count: 2, source: 'MANUAL' },
+      { date: '2027-01-04', count: 4, source: 'MANUAL' },
+      { date: '2027-01-09', count: 0, source: 'MANUAL' },
+    ]);
   });
 });

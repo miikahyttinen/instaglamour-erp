@@ -1,7 +1,7 @@
 # TASK-071: Manual hot-day marks (override)
 
 - **owner:** backend
-- **status:** todo
+- **status:** done
 - **spec:** docs/api-contract.md "Manual hot-day marks (owner request 2026-12-09)"
 - **depends on:** none
 
