@@ -13,9 +13,9 @@ import './hotDays.css';
  * is always rendered (empty = no height), so a screen reader hears the badge when the date changes.
  *
  * `offers` only (TASK-221): a special hot offer date (juhannusperjantai / -lauantai,
- * itsenäisyyspäivän aatto) always shows its own tag, e.g. "🔥🥂 Juhannusperjantai" (the emoji are
- * hidden from screen readers, the name is the text), followed by "· N tarjousta" when the date also
- * has ≥ 3 offers.
+ * itsenäisyyspäivän aatto) always shows its own tag, e.g. "Juhannusperjantai 🔥🥂" (the emoji after
+ * the name are hidden from screen readers, the name is the text), followed by "· N tarjousta" when
+ * the date also has ≥ 3 offers.
  */
 export function HotDayBadge({ date, kind }: { date: string; kind: HotDayKind }) {
   const { t } = useTranslation();
@@ -25,9 +25,9 @@ export function HotDayBadge({ date, kind }: { date: string; kind: HotDayKind }) 
     return (
       <div className="hot-day-badge" aria-live="polite">
         <StatusTag tone="warn" className="hot-day-special">
-          <span aria-hidden="true">{SPECIAL_OFFER_DAY_EMOJI[special]}</span>{' '}
-          <span>{t(`hotDays.special.${special}`)}</span>
-        </StatusTag>
+          <span>{t(`hotDays.special.${special}`)}</span>{' '}
+          <span aria-hidden="true">{SPECIAL_OFFER_DAY_EMOJI[special]}</span>
+        </StatusTag>{' '}
         {hot !== null && <span className="hot-day-count">{t('hotDays.specialOffers', { count: hot.count })}</span>}
       </div>
     );

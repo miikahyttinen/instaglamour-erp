@@ -284,7 +284,7 @@ describe('hot days', () => {
     const SAT = `${TEST_YEAR}-06-22`;
     const EVE = `${TEST_YEAR}-12-05`;
     const NOT_EVE = `${TEST_YEAR + 1}-12-05`;
-    /** The special tag whose full text (emoji + name) is `text`. */
+    /** The special tag whose full text (name + emoji) is `text`. */
     const specialTag = (text: string) =>
       screen.queryByText((_, el) => !!el?.classList.contains('hot-day-special') && el.textContent === text);
     const anySpecial = () => document.querySelector('.hot-day-special');
@@ -298,7 +298,7 @@ describe('hot days', () => {
 
       // 1 offer on juhannusperjantai: the special badge, no count, no "Kuuma päivä 🔥".
       fireEvent.change(date, { target: { value: FRI } });
-      const fri = specialTag('🔥🥂 Juhannusperjantai');
+      const fri = specialTag('Juhannusperjantai 🔥🥂');
       expect(fri).toBeInTheDocument();
       expect(fri!.closest('.field')).toBe(date.closest('.field'));
       // Emoji hidden from screen readers; the name is the text.
@@ -309,15 +309,17 @@ describe('hot days', () => {
       expect(screen.queryByText(/tarjousta/)).toBeNull();
       expect(screen.queryByText('Kuuma päivä 🔥')).toBeNull();
 
-      // 3 offers on juhannuslauantai: name + "· 3 tarjousta".
+      // 3 offers on juhannuslauantai: name + emoji, then "· 3 tarjousta".
       fireEvent.change(date, { target: { value: SAT } });
-      expect(specialTag('🔥🥂 Juhannuslauantai')).toBeInTheDocument();
+      const sat = specialTag('Juhannuslauantai 🔥🥂');
+      expect(sat).toBeInTheDocument();
       expect(await screen.findByText('· 3 tarjousta')).toBeInTheDocument();
+      expect(sat!.parentElement).toHaveTextContent('Juhannuslauantai 🔥🥂 · 3 tarjousta');
       expect(screen.queryByText('Kuuma päivä 🔥')).toBeNull();
 
       // 5.12. when 6.12. is Mon–Fri; no offers at all.
       fireEvent.change(date, { target: { value: EVE } });
-      expect(specialTag('🔥🇫🇮 Itsenäisyyspäivän aatto')).toBeInTheDocument();
+      expect(specialTag('Itsenäisyyspäivän aatto 🔥🇫🇮')).toBeInTheDocument();
       expect(screen.queryByText(/tarjousta/)).toBeNull();
 
       // 5.12. when 6.12. is a Saturday: a plain date.
@@ -340,11 +342,11 @@ describe('hot days', () => {
       renderApp('/offers/new');
       const date = await screen.findByLabelText('Event date');
       fireEvent.change(date, { target: { value: FRI } });
-      expect(specialTag('🔥🥂 Midsummer Friday')).toBeInTheDocument();
+      expect(specialTag('Midsummer Friday 🔥🥂')).toBeInTheDocument();
       fireEvent.change(date, { target: { value: SAT } });
-      expect(specialTag('🔥🥂 Midsummer Saturday')).toBeInTheDocument();
+      expect(specialTag('Midsummer Saturday 🔥🥂')).toBeInTheDocument();
       fireEvent.change(date, { target: { value: EVE } });
-      expect(specialTag('🔥🇫🇮 Independence Day Eve')).toBeInTheDocument();
+      expect(specialTag('Independence Day Eve 🔥🇫🇮')).toBeInTheDocument();
       expect(await screen.findByText('· 4 offers')).toBeInTheDocument();
     });
 

@@ -4,7 +4,7 @@
 
 export type SpecialOfferDay = 'MIDSUMMER_FRIDAY' | 'MIDSUMMER_SATURDAY' | 'INDEPENDENCE_EVE';
 
-/** Emoji in front of each special day's name (same in FI and EN; hidden from screen readers). */
+/** Emoji after each special day's name (same in FI and EN; hidden from screen readers). */
 export const SPECIAL_OFFER_DAY_EMOJI: Record<SpecialOfferDay, string> = {
   MIDSUMMER_FRIDAY: '🔥🥂',
   MIDSUMMER_SATURDAY: '🔥🥂',

@@ -17,7 +17,7 @@ export const fi = {
     /** Badge text (instead of the count) for a date marked hot by hand. */
     badgeMarked: 'Merkitty kuumaksi',
     /** New-offer form: special hot offer dates (TASK-221). The name is the badge's text; the emoji
-     *  in front come from specialOfferDays.ts. */
+     *  after it come from specialOfferDays.ts. */
     special: {
       MIDSUMMER_FRIDAY: 'Juhannusperjantai',
       MIDSUMMER_SATURDAY: 'Juhannuslauantai',
