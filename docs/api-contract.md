@@ -853,7 +853,7 @@ The lineup is chosen only when converting an offer to a gig or creating a gig (l
 - `GET /api/offers/{id}/event-draft` returns **`priceCents: null`** (no longer prefilled from the offer). All other prefilled fields unchanged. `POST /api/offers/{id}/convert` with a body requires `priceCents` like `POST /api/events` (missing → 400 `priceCents: REQUIRED`). Convert without a body (BR-105 defaults, unused by the UI) unchanged.
 - UI: offer forms/pages/lists label the field "Arvioitu hinta / Estimated price" (offer list column header and KPI texts that say "hinta" about offers follow). The convert dialog's **Hinta** field starts **empty and is required**; the offer's estimate is shown next to it as a hint ("Arvio: 1 000 €" style, formatted money; hidden if the offer has no estimate). The new-gig form is unchanged (price required).
 
-## Hot days (owner request 2026-12-08)
+## Hot days (owner request 2026-12-08) — superseded 2026-12-09 by "Hot days count gigs, not offers"
 A date is a **hot day** when at least **3 offers** have that event date. Counted: every **non-deleted** offer, any status (open, won, lost, expired). Gigs do not count. Threshold is a code constant (`HOT_DAY_MIN_OFFERS = 3`).
 
 - **`GET /api/hot-days?from=YYYY-MM-DD&to=YYYY-MM-DD`** → 200 `[{ date, offerCount }]` — only hot dates in the inclusive range, ascending. `from`/`to` required, valid dates, `from ≤ to`, range ≤ 400 days → else 400 `VALIDATION_ERROR` (`from`/`to`: `REQUIRED` / `INVALID_VALUE`). Partners only (accountants 403 via the allowlist).
@@ -865,7 +865,13 @@ A date is a **hot day** when at least **3 offers** have that event date. Counted
 - **Tarjoukset list (2026-12-08):** the same 🔥 + tooltip after **Tapahtumapäivä** of every offer whose event date is a hot day (desktop table, phone rows, deleted view). Data: `GET /api/hot-days` once per distinct event-date year among the listed offers (cached per year, shared with Keikat); refreshed when offers change.
 - **Forms:** when the chosen date is already a hot day, show a badge **"Kuuma päivä 🔥 / Hot day 🔥"** with "N tarjousta / N offers" next to the date field — on the new-offer form (event date), the new-gig form (start date) and the offer convert dialog (start date). Uses `GET /api/hot-days?from=<date>&to=<date>`; nothing shown while loading, on error, or when not hot. The count is of existing offers (the one being created is not included).
 
+## Hot days count gigs, not offers (owner request 2026-12-09) — replaces the offer rule
+A date is a **hot day** when at least **3 gigs** start on it: **non-deleted `SOLD`** events by `startDate` (cancelled and deleted do not count). **Offers no longer count at all.** Constant `HOT_DAY_MIN_EVENTS = 3` (replaces `HOT_DAY_MIN_OFFERS`).
+- `GET /api/hot-days?from&to` → 200 `[{ date, eventCount }]` (**`offerCount` is replaced by `eventCount`**). Same parameters, validation and access rules as before.
+- **UI:** 🔥 in the **Keikat list** only (tooltip/label "Kuuma päivä: N keikkaa / Hot day: N gigs"). The **Tarjoukset list shows no 🔥** (TASK-218 marker removed). Forms (new offer, new gig, convert dialog) keep the "Kuuma päivä 🔥" badge, now with "N keikkaa / N gigs" and the gig rule; on the new-gig form and convert dialog the count is of existing gigs (the one being created is not included). Hot-day data refreshes after gig changes (create, move, cancel, uncancel, delete, restore, offer convert) instead of offer changes.
+
 ## Change log
+- 2026-12-09 – Hot days count ≥ 3 sold gigs (not offers); hot-days returns eventCount; no 🔥 on Tarjoukset (PM)
 - 2026-12-08 – Hot days (≥ 3 offers on a date): GET /api/hot-days; 🔥 in the Keikat list and on offer/gig forms (PM)
 - 2026-12-08 – Offer price = estimated price; event-draft priceCents null; convert dialog price empty + required (PM)
 - 2026-12-08 – Offers have no lineup: dropped from OfferDetail/PublicOffer, ignored on POST/PATCH (PM)
