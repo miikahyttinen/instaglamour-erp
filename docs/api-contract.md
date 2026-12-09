@@ -897,8 +897,8 @@ No API change — a pure calendar rule in the frontend (no year limit; tested fo
 - **Juhannusperjantai** = the Friday between 19 and 25 June; **Juhannuslauantai** = the following Saturday.
 - **Itsenäisyyspäivän aatto** = 5 December, **only when 6 December falls on Monday–Friday**.
 - **New-offer form only:** when the event date is one of these, the hot-offer badge is shown even with fewer than 3 offers:
-  - Juhannus: **"🔥🥂 Juhannusperjantai"** / **"🔥🥂 Juhannuslauantai"** (EN "🔥🥂 Midsummer Friday" / "🔥🥂 Midsummer Saturday").
-  - **"🔥🇫🇮 Itsenäisyyspäivän aatto"** (EN "🔥🇫🇮 Independence Day Eve").
+  - Juhannus: **"Juhannusperjantai 🔥🥂"** / **"Juhannuslauantai 🔥🥂"** (EN "Midsummer Friday 🔥🥂" / "Midsummer Saturday 🔥🥂").
+  - **"Itsenäisyyspäivän aatto 🔥🇫🇮"** (EN "Independence Day Eve 🔥🇫🇮").
   - If the date also has ≥ 3 offers, the offer count is shown after the name ("· 3 tarjousta").
 - Not shown on the Keikat list, gig forms or Tarjoukset; manual marks unaffected.
 
