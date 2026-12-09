@@ -889,6 +889,7 @@ Partners can mark any date hot or not hot by hand; a mark **overrides** the auto
 - **Gesture (Keikat list):** **right-click** on a gig row (desktop) or **long-press** (~500 ms, phone/touch) opens a small context menu for that gig's start date. Items: "Merkitse kuumaksi 🔥 / Mark hot" (when not hot), "Merkitse ei-kuumaksi / Mark not hot" (when hot), "Palauta automaattiseksi / Reset to automatic" (only when the date has a mark). One click applies (PUT / DELETE) and closes the menu; Esc / click outside closes. The browser's own context menu is suppressed only on gig rows. A long-press never also opens the gig (cancels the row click). Keyboard: the Context-Menu key or Shift+F10 on a focused row link opens the same menu.
 - 🔥 tooltip shows the source: "Kuuma päivä: N keikkaa" (AUTO) / "Kuuma päivä (merkitty) / Hot day (marked)" (MANUAL). The forms' "Kuuma päivä 🔥" badge follows the same effective rule (the new-offer form with `kind=offers`).
 - After a change, hot-day data (both kinds) and marks refetch.
+- **Hot row tint (owner 2026-12-09):** every Keikat row whose start date is effectively hot (AUTO or MANUAL) gets a slim **orange accent on its left edge** (≈ 3 px bar or a soft left-side gradient tint, pastel, readable in light and dark theme), in addition to the 🔥. Desktop table rows and phone rows; not the deleted view. No width change.
 
 ## Change log
 - 2026-12-09 – Manual hot-day marks (override): PUT/DELETE /api/hot-days/{date}, GET /api/hot-days/marks, source AUTO|MANUAL; right-click / long-press menu on Keikat rows (PM)
