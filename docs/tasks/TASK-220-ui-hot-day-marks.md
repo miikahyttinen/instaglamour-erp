@@ -1,7 +1,7 @@
 # TASK-220: Right-click / long-press to mark a day hot
 
 - **owner:** ui
-- **status:** todo
+- **status:** done
 - **spec:** docs/api-contract.md "Manual hot-day marks (owner request 2026-12-09)"
 - **depends on:** none (MSW mocks; real API via TASK-071)
 
