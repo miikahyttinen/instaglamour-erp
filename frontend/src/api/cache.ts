@@ -23,9 +23,13 @@ export const rootKeys = {
   clients: ['clients'],
   /** Offer lists, offer pages and offer history: ['offers', …] (UC-028). */
   offers: ['offers'],
-  /** Hot days (≥ 3 offers on a date): ['hot-days', from, to] (Keikat list: the selected year;
-   *  forms: one date). Refetched after every offer change (offer count per date). */
-  hotDays: ['hot-days'],
+  /** Hot days by gigs (≥ 3 sold gigs on a date): ['hot-days', 'events', from, to] (Keikat list:
+   *  the selected year; new-gig form and convert dialog: one date). Refetched after every event
+   *  change (affectedLists.events), which includes offer convert. */
+  hotEventDays: ['hot-days', 'events'],
+  /** Hot days by offers (≥ 3 offers on a date): ['hot-days', 'offers', date, date] (new-offer
+   *  form only). Refetched after every offer change (refreshAfterOfferChange). */
+  hotOfferDays: ['hot-days', 'offers'],
   /** Purchase order lists, pages, history and the log: ['purchase-orders', …] (UC-034). */
   purchaseOrders: ['purchase-orders'],
   /** Hour entries and totals: ['hours', …]. */
@@ -59,6 +63,8 @@ const affectedLists: Record<YearDataChange, readonly QueryKey[]> = {
     rootKeys.lineups,
     // Role usage counts (cost lines per role).
     rootKeys.musicianRoles,
+    // Hot days by gigs (create, move, cancel, uncancel, delete, restore, convert).
+    rootKeys.hotEventDays,
   ],
   hours: [rootKeys.hours],
   budget: [rootKeys.budget],

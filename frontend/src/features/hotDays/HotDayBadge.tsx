@@ -1,23 +1,26 @@
 import { useTranslation } from 'react-i18next';
+import type { HotDayKind } from '../../api/types';
 import { StatusTag } from '../../components/StatusTag';
-import { useHotDay } from './queries';
+import { useHotDayCount } from './queries';
 import './hotDays.css';
 
 /**
- * "Kuuma päivä 🔥" + "N tarjousta" next to a date field (new offer, new gig, convert dialog)
- * when the chosen date already is a hot day. Nothing while loading, on error or when not hot.
- * The live region is always rendered (empty = no height), so a screen reader hears the badge
- * when the date changes.
+ * "Kuuma päivä 🔥" next to a date field when the chosen date already is a hot day. `kind`:
+ * `events` (new gig, convert dialog: "N keikkaa") or `offers` (new offer: "N tarjousta").
+ * Nothing while loading, on error or when not hot. The live region is always rendered (empty =
+ * no height), so a screen reader hears the badge when the date changes.
  */
-export function HotDayBadge({ date }: { date: string }) {
+export function HotDayBadge({ date, kind }: { date: string; kind: HotDayKind }) {
   const { t } = useTranslation();
-  const hot = useHotDay(date);
+  const count = useHotDayCount(date, kind);
   return (
     <div className="hot-day-badge" aria-live="polite">
-      {hot && (
+      {count !== null && (
         <>
           <StatusTag tone="warn">{t('hotDays.badge')}</StatusTag>
-          <span className="hot-day-count">{t('hotDays.offers', { count: hot.offerCount })}</span>
+          <span className="hot-day-count">
+            {kind === 'events' ? t('hotDays.events', { count }) : t('hotDays.offers', { count })}
+          </span>
         </>
       )}
     </div>

@@ -114,7 +114,7 @@ export function EventListPage() {
     ? { year, status: 'ALL', deleted: true, q: q || undefined }
     : { year, status: 'ALL', q: q || undefined };
   const list = useEventList(query);
-  // Hot days (≥ 3 offers on a date): one request per selected year, shared by both views.
+  // Hot days (≥ 3 sold gigs on a date): one request per selected year, shared by both views.
   const hotDays = useHotDaysOfYear(year);
   const applyEvent = useApplyEvent();
   const restore = useMutation({
@@ -407,7 +407,7 @@ interface EventTableProps {
   events: EventSummary[];
   partners: Partner[] | undefined;
   lang: 'fi' | 'en';
-  /** Hot start dates of the year → offer count (contract "Hot days"). */
+  /** Hot start dates of the year → gig count (contract "Hot days count gigs, not offers"). */
   hotDays: ReadonlyMap<string, number>;
   tableState: ExcelTableState;
   paging: Paging;

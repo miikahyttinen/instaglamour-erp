@@ -1,51 +1,34 @@
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { rootKeys } from '../../api/cache';
 import { hotDaysApi } from '../../api/endpoints';
-import type { HotDay, IsoDate } from '../../api/types';
+import type { HotDayKind, IsoDate } from '../../api/types';
 
-// Hot days (contract "Hot days", owner request 2026-12-08): a date with ≥ 3 non-deleted offers.
-// Every query starts with ['hot-days'] (rootKeys.hotDays); offer changes invalidate the root
-// (refreshAfterOfferChange).
+// Hot days (contract "Hot days count gigs, not offers", 2026-12-09).
+// - kind=events: a date with ≥ 3 non-deleted SOLD gigs (Keikat list, new-gig form, convert dialog).
+//   Queries under rootKeys.hotEventDays; gig changes and convert invalidate it (invalidateYearData).
+// - kind=offers: a date with ≥ 3 non-deleted offers (new-offer form only). Queries under
+//   rootKeys.hotOfferDays; offer changes invalidate it (refreshAfterOfferChange).
 export const hotDayKeys = {
-  all: rootKeys.hotDays,
-  range: (from: IsoDate, to: IsoDate) => [...rootKeys.hotDays, from, to] as const,
+  root: (kind: HotDayKind) => (kind === 'events' ? rootKeys.hotEventDays : rootKeys.hotOfferDays),
+  range: (kind: HotDayKind, from: IsoDate, to: IsoDate) => [...hotDayKeys.root(kind), from, to] as const,
 };
 
-/** Query of one year's hot dates (Jan 1 – Dec 31); the same key for every list (shared cache). */
-function yearQuery(year: number) {
+/** Hot dates of `kind` in the inclusive range → count per date (gigs or offers). */
+async function fetchCounts(kind: HotDayKind, from: IsoDate, to: IsoDate): Promise<[IsoDate, number][]> {
+  if (kind === 'events') return (await hotDaysApi.events({ from, to })).map((d) => [d.date, d.eventCount]);
+  return (await hotDaysApi.offers({ from, to })).map((d) => [d.date, d.offerCount]);
+}
+
+/** Keikat list: the year's (Jan 1 – Dec 31) hot gig dates → gig count per date. One request. */
+export function useHotDaysOfYear(year: number): Map<IsoDate, number> {
   const from = `${year}-01-01`;
   const to = `${year}-12-31`;
-  return { queryKey: hotDayKeys.range(from, to), queryFn: () => hotDaysApi.list({ from, to }) };
-}
-
-/** Hot dates of a year (Jan 1 – Dec 31) → offer count per date. One request per year. */
-export function useHotDaysOfYear(year: number): Map<IsoDate, number> {
-  const { data } = useQuery(yearQuery(year));
-  return useMemo(() => new Map((data ?? []).map((d) => [d.date, d.offerCount])), [data]);
-}
-
-/**
- * Hot dates of every year of `dates` (Tarjoukset list: the offers' event dates) → offer count per
- * date. One request per distinct year, the same cache entries as `useHotDaysOfYear`. A year that
- * is loading or failed adds nothing.
- */
-export function useHotDaysOfDates(dates: readonly string[]): Map<IsoDate, number> {
-  const years = useMemo(
-    () => [...new Set(dates.filter(isFullDate).map((d) => Number(d.slice(0, 4))))].sort((a, b) => a - b),
-    [dates],
-  );
-  return useQueries({
-    queries: years.map(yearQuery),
-    combine: mergeYears,
+  const { data } = useQuery({
+    queryKey: hotDayKeys.range('events', from, to),
+    queryFn: () => fetchCounts('events', from, to),
   });
-}
-
-/** Module-level (stable) so useQueries memoises the combined map between renders. */
-function mergeYears(results: { data?: HotDay[] }[]): Map<IsoDate, number> {
-  const map = new Map<IsoDate, number>();
-  for (const r of results) for (const d of r.data ?? []) map.set(d.date, d.offerCount);
-  return map;
+  return useMemo(() => new Map(data ?? []), [data]);
 }
 
 /** A complete date from a date input (partial years while typing, e.g. "0002-…", are skipped). */
@@ -54,16 +37,16 @@ export function isFullDate(value: string): boolean {
 }
 
 /**
- * The hot day of one date (`from = to = date`), or null while loading, on error, when the date is
- * empty / incomplete, or when the date is not hot.
+ * The count (gigs or offers, by `kind`) when `date` is a hot day (`from = to = date`); null while
+ * loading, on error, when the date is empty / incomplete, or when the date is not hot.
  */
-export function useHotDay(date: string): HotDay | null {
+export function useHotDayCount(date: string, kind: HotDayKind): number | null {
   const enabled = isFullDate(date);
   const { data } = useQuery({
-    queryKey: hotDayKeys.range(date, date),
-    queryFn: () => hotDaysApi.list({ from: date, to: date }),
+    queryKey: hotDayKeys.range(kind, date, date),
+    queryFn: () => fetchCounts(kind, date, date),
     enabled,
   });
   if (!enabled || !data) return null;
-  return data.find((d) => d.date === date) ?? null;
+  return data.find(([d]) => d === date)?.[1] ?? null;
 }

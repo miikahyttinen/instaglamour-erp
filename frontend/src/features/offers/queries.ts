@@ -41,8 +41,9 @@ export function useOfferHistory(id: Id) {
 
 /**
  * After any offer mutation: lists (summary), KPI stats, the page, its history, the client pages
- * the offers section of My gigs (follow-up done, disposition, seller…) and the hot days (a new,
- * deleted, restored or re-dated offer changes the offer count of a date).
+ * the offers section of My gigs (follow-up done, disposition, seller…) and the offer hot days of
+ * the new-offer form (a new, deleted, restored or re-dated offer changes the offer count of a
+ * date). Gig hot days are not tied to offers; convert refreshes them via invalidateYearData.
  */
 export function refreshAfterOfferChange(queryClient: QueryClient, offer: OfferDetail | null, id: Id) {
   if (offer) queryClient.setQueryData(offerKeys.detail(id), offer);
@@ -53,7 +54,7 @@ export function refreshAfterOfferChange(queryClient: QueryClient, offer: OfferDe
     queryClient.invalidateQueries({ queryKey: offerKeys.history(id) }),
     queryClient.invalidateQueries({ queryKey: rootKeys.clients }),
     queryClient.invalidateQueries({ queryKey: rootKeys.myOffers }),
-    queryClient.invalidateQueries({ queryKey: rootKeys.hotDays }),
+    queryClient.invalidateQueries({ queryKey: rootKeys.hotOfferDays }),
   ]).then(() => undefined);
 }
 

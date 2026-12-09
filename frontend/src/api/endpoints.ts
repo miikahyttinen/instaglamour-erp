@@ -47,7 +47,9 @@ import type {
   OfferListResponse,
   OfferStats,
   HotDay,
+  HotDayKind,
   HotDayQuery,
+  HotOfferDay,
   OfferUpdate,
   Reference,
   ReferenceCreate,
@@ -305,11 +307,15 @@ export const offersApi = {
   stats: (year?: number) => apiRequest<OfferStats>('/offers/stats', { query: { year } }),
 };
 
-// ---------- Hot days (contract "Hot days", owner request 2026-12-08) ----------
+// ---------- Hot days (contract "Hot days count gigs, not offers", 2026-12-09) ----------
 
 export const hotDaysApi = {
-  /** Only the hot dates in the inclusive range, ascending (partners only). */
-  list: (query: HotDayQuery) => apiRequest<HotDay[]>('/hot-days', { query: { ...query } }),
+  /** `kind=events`: dates with ≥ 3 non-deleted SOLD gigs in the inclusive range, ascending (partners only). */
+  events: (query: HotDayQuery) =>
+    apiRequest<HotDay[]>('/hot-days', { query: { ...query, kind: 'events' satisfies HotDayKind } }),
+  /** `kind=offers` (new-offer form only): dates with ≥ 3 non-deleted offers, ascending. */
+  offers: (query: HotDayQuery) =>
+    apiRequest<HotOfferDay[]>('/hot-days', { query: { ...query, kind: 'offers' satisfies HotDayKind } }),
 };
 
 // ---------- Tasks ----------

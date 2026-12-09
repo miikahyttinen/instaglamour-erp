@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next';
 import './hotDays.css';
 
 /**
- * 🔥 after a date that is a hot day (Keikat and Tarjoukset lists). Tooltip and accessible name "Kuuma päivä:
- * N tarjousta". In the table (≥ 600 px) it takes no width of its own, so the date column does
+ * 🔥 after a gig's start date that is a hot day (Keikat list only; ≥ 3 sold gigs). Tooltip and
+ * accessible name "Kuuma päivä: N keikkaa". In the table (≥ 600 px) it takes no width of its own, so the date column does
  * not get wider (hotDays.css).
  */
 export function HotDayFlame({ count }: { count: number }) {
@@ -18,7 +18,7 @@ export function HotDayFlame({ count }: { count: number }) {
   );
 }
 
-/** 🔥 after `date` when it is in `hotDays` (date → offer count); nothing otherwise. */
+/** 🔥 after `date` when it is in `hotDays` (date → gig count); nothing otherwise. */
 export function HotDayFlameOf({ date, hotDays }: { date: string; hotDays: ReadonlyMap<string, number> }) {
   const count = hotDays.get(date);
   return count === undefined ? null : <HotDayFlame count={count} />;
