@@ -1,7 +1,7 @@
 # TASK-070: Hot days count gigs instead of offers
 
 - **owner:** backend
-- **status:** todo
+- **status:** done
 - **spec:** docs/api-contract.md "Hot days count gigs, not offers (owner request 2026-12-09)"
 - **depends on:** none
 

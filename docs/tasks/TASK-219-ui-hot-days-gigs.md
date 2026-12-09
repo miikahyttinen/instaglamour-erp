@@ -1,7 +1,7 @@
 # TASK-219: Hot days by gigs; remove 🔥 from Tarjoukset
 
 - **owner:** ui
-- **status:** todo
+- **status:** done
 - **spec:** docs/api-contract.md "Hot days count gigs, not offers (owner request 2026-12-09)"
 - **depends on:** none (MSW mocks; real API via TASK-070)
 
