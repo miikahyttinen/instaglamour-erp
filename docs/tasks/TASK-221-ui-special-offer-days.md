@@ -1,7 +1,7 @@
 # TASK-221: Juhannus and itsenäisyyspäivän aatto as hot offer dates
 
 - **owner:** ui
-- **status:** todo
+- **status:** done
 - **spec:** docs/api-contract.md "Special hot offer dates: juhannus and itsenäisyyspäivän aatto (owner request 2026-12-09)"
 - **depends on:** none (no API change)
 
