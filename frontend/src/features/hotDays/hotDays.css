@@ -32,6 +32,11 @@
 .hot-day-badge:empty {
   margin-top: 0;
 }
+/* Special hot offer date tag (TASK-221): emoji and name are separate flex items, so the gap is the
+   space between them (the space in the text is not rendered inside the inline-flex tag). */
+.hot-day-special {
+  gap: 0.4em;
+}
 .hot-day-count {
   font-size: var(--fs-small);
   color: var(--text-muted);
