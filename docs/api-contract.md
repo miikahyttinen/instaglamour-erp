@@ -872,7 +872,26 @@ A date is a **hot day** when at least **3 gigs** start on it: **non-deleted `SOL
   - `kind=offers` → 200 `[{ date, offerCount }]`: dates with ≥ 3 non-deleted offers of any status (by `eventDate`) — the 2026-12-08 offer rule, kept **only for the new-offer form** (owner 2026-12-09). Constants `HOT_DAY_MIN_EVENTS = 3`, `HOT_DAY_MIN_OFFERS = 3`.
 - **UI:** 🔥 in the **Keikat list** only (tooltip/label "Kuuma päivä: N keikkaa / Hot day: N gigs"). The **Tarjoukset list shows no 🔥** (TASK-218 marker removed). Forms keep the "Kuuma päivä 🔥" badge: the **new-gig form and convert dialog** use the gig rule (`kind=events`, "N keikkaa / N gigs", existing gigs only); the **new-offer form** uses the offer rule (`kind=offers`, "N tarjousta / N offers", existing offers only). Hot-day data refreshes after gig changes (create, move, cancel, uncancel, delete, restore, offer convert) instead of offer changes.
 
+## Manual hot-day marks (owner request 2026-12-09)
+Partners can mark any date hot or not hot by hand; a mark **overrides** the automatic rules for that date. Marks are shared (all partners see them).
+
+**Model:** `hot_day_mark { date (PK, calendar date), hot: boolean, set_by → Partner, set_at }`. `hot = true` forces hot, `hot = false` forces not hot; no row = automatic.
+
+**API (partners only; accountants 403)**
+- `GET /api/hot-days?from&to&kind=events|offers` (unchanged parameters) → items gain `source: "AUTO" | "MANUAL"`:
+  - Effective rule per date: mark `hot=true` → hot (`source: MANUAL`, listed even below the threshold); mark `hot=false` → not hot (not listed, even above the threshold); no mark → the automatic rule of the requested `kind` (`source: AUTO`).
+  - The count field (`eventCount` / `offerCount`) is always the real count for that date (may be < 3 for MANUAL).
+- **`PUT /api/hot-days/{date}`** `{ hot: boolean }` → 200 `HotDayMark = { date, hot, setBy, setAt }` (upsert). Invalid date → 400 `date: INVALID_VALUE`; missing/invalid `hot` → 400 `hot: REQUIRED / INVALID_VALUE`.
+- **`DELETE /api/hot-days/{date}`** → 204 (back to automatic; idempotent — 204 even if no mark).
+- **`GET /api/hot-days/marks?from&to`** → 200 `[HotDayMark]` (same range validation) — lets the UI show "marked" vs automatic in menus.
+
+**UI**
+- **Gesture (Keikat list):** **right-click** on a gig row (desktop) or **long-press** (~500 ms, phone/touch) opens a small context menu for that gig's start date. Items: "Merkitse kuumaksi 🔥 / Mark hot" (when not hot), "Merkitse ei-kuumaksi / Mark not hot" (when hot), "Palauta automaattiseksi / Reset to automatic" (only when the date has a mark). One click applies (PUT / DELETE) and closes the menu; Esc / click outside closes. The browser's own context menu is suppressed only on gig rows. A long-press never also opens the gig (cancels the row click). Keyboard: the Context-Menu key or Shift+F10 on a focused row link opens the same menu.
+- 🔥 tooltip shows the source: "Kuuma päivä: N keikkaa" (AUTO) / "Kuuma päivä (merkitty) / Hot day (marked)" (MANUAL). The forms' "Kuuma päivä 🔥" badge follows the same effective rule (the new-offer form with `kind=offers`).
+- After a change, hot-day data (both kinds) and marks refetch.
+
 ## Change log
+- 2026-12-09 – Manual hot-day marks (override): PUT/DELETE /api/hot-days/{date}, GET /api/hot-days/marks, source AUTO|MANUAL; right-click / long-press menu on Keikat rows (PM)
 - 2026-12-09 – Hot days count ≥ 3 sold gigs (not offers); hot-days returns eventCount; no 🔥 on Tarjoukset (PM)
 - 2026-12-08 – Hot days (≥ 3 offers on a date): GET /api/hot-days; 🔥 in the Keikat list and on offer/gig forms (PM)
 - 2026-12-08 – Offer price = estimated price; event-draft priceCents null; convert dialog price empty + required (PM)
