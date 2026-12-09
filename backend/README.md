@@ -246,12 +246,19 @@ like any unknown key (no error, nothing stored or changed, no history entry). Th
 is **kept with its data** (no migration): only seed/import still writes it (`offers[].lineup` stays
 valid in seed files), and the API never reads or exposes it.
 
-## Hot days (TASK-069, 2026-12-08)
-`GET /api/hot-days?from&to` (routes/hotDays.ts, offers/hotDays.ts): dates in the inclusive range with at
-least `HOT_DAY_MIN_OFFERS` (3) non-deleted offers of any status, ascending, as `[{ date, offerCount }]`.
-One grouped query (`GROUP BY event_date HAVING count >= 3`, uses the `offer(event_date)` index); gigs do
-not count. Validation: `from`/`to` missing or empty → `REQUIRED`, not a real `YYYY-MM-DD` → `INVALID_VALUE`;
-`from > to` or `to - from > 400` days → `to: INVALID_VALUE`. Not on the accountant allowlist (403).
+## Hot days (TASK-069, TASK-070 2026-12-09)
+`GET /api/hot-days?from&to&kind` (routes/hotDays.ts, hotDays/hotDays.ts): hot dates in the inclusive range,
+ascending. `kind` is optional: `events` (default) or `offers`.
+- `kind=events` → `[{ date, eventCount }]`: dates on which at least `HOT_DAY_MIN_EVENTS` (3) non-deleted
+  `SOLD` gigs start (cancelled and deleted gigs don't count; a multi-day gig counts on its start date only;
+  offers don't count). One grouped query on `event.start_date` (uses the `event(start_date)` index).
+- `kind=offers` → `[{ date, offerCount }]`: dates with at least `HOT_DAY_MIN_OFFERS` (3) non-deleted offers
+  of any status (the TASK-069 rule, used only by the new-offer form). One grouped query on `offer.event_date`
+  (uses the `offer(event_date)` index); gigs don't count.
+
+Validation: `from`/`to` missing or empty → `REQUIRED`, not a real `YYYY-MM-DD` → `INVALID_VALUE`;
+`from > to` or `to - from > 400` days → `to: INVALID_VALUE`; `kind` empty, repeated or unknown →
+`kind: INVALID_VALUE`. Not on the accountant allowlist (403).
 
 ## Invoice rows (TASK-046, Invoicing v3 TASK-049)
 
@@ -312,6 +319,7 @@ src/auth/          Google OAuth + sessions
 src/domain/        shared enums (CostType, TechnicalSetup…), dates, default cost lines,
                    event economics / year event sums (eventEconomics.ts), load-in switch (loadIn.ts)
 src/events/         event data access (history, double-booking check, year events), input schemas, serializers
+src/hotDays/       hot days for GET /api/hot-days: gig rule (kind=events) and offer rule (kind=offers)
 src/hours/         hour entries + loadHoursTotals (single source for /api/hours/totals and the year page)
 src/import/        data import checks (domain, no photos) + ImportRun DTO (routes/import.ts, UC-035)
 src/clients/       client lookup + name-uniqueness check (routes/clients.ts; soft delete, BR-100/101)
