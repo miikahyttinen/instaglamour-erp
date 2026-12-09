@@ -116,13 +116,14 @@ describe('hot days mock', () => {
   describe('manual marks (contract "Manual hot-day marks")', () => {
     const year = { from: day('01-01'), to: day('12-31') };
 
-    it('hot=true lists a date below the threshold (MANUAL, real count) for both kinds; marks list it', async () => {
+    it('hot=true lists a date below the threshold (MANUAL, real count) for gigs only; marks list it', async () => {
       gigs(day('07-01'), 1);
       const me = signInMock();
       const mark = await hotDaysApi.setMark(day('07-01'), true);
       expect(mark).toEqual({ date: day('07-01'), hot: true, setBy: me.id, setAt: expect.any(String) as string });
       expect(await hotDaysApi.events(year)).toEqual([{ date: day('07-01'), eventCount: 1, source: 'MANUAL' }]);
-      expect(await hotDaysApi.offers(year)).toEqual([{ date: day('07-01'), offerCount: 0, source: 'MANUAL' }]);
+      // The offer rule ("hot offer date") ignores marks.
+      expect(await hotDaysApi.offers(year)).toEqual([]);
       expect(await hotDaysApi.marks(year)).toEqual([mark]);
       // Outside the range: not listed.
       expect(await hotDaysApi.marks({ from: day('07-02'), to: day('07-31') })).toEqual([]);
@@ -134,13 +135,13 @@ describe('hot days mock', () => {
       expect(await hotDaysApi.events(year)).toEqual([{ date: day('07-03'), eventCount: 3, source: 'MANUAL' }]);
     });
 
-    it('hot=false hides a date above the threshold (both kinds); upsert; DELETE → automatic again (idempotent)', async () => {
+    it('hot=false hides a gig date above the threshold (offers stay AUTO); upsert; DELETE → automatic again (idempotent)', async () => {
       gigs(day('08-08'), 4);
       offers(day('08-08'), 3);
       await hotDaysApi.setMark(day('08-08'), true);
       await hotDaysApi.setMark(day('08-08'), false);
       expect(await hotDaysApi.events(year)).toEqual([]);
-      expect(await hotDaysApi.offers(year)).toEqual([]);
+      expect(await hotDaysApi.offers(year)).toEqual([{ date: day('08-08'), offerCount: 3, source: 'AUTO' }]);
       expect(await hotDaysApi.marks(year)).toEqual([expect.objectContaining({ date: day('08-08'), hot: false })]);
 
       await expect(hotDaysApi.clearMark(day('08-08'))).resolves.toBeUndefined();

@@ -5,10 +5,10 @@ import { useHotDay } from './queries';
 import './hotDays.css';
 
 /**
- * "Kuuma päivä 🔥" next to a date field when the chosen date already is a hot day (the effective
- * rule: a manual mark overrides the automatic one). `kind`: `events` (new gig, convert dialog:
- * "N keikkaa") or `offers` (new offer: "N tarjousta"); a date marked hot by hand says "Merkitty
- * kuumaksi" instead of the count. Nothing while loading, on error or when not hot. The live region
+ * "Kuuma päivä 🔥" next to a date field when the chosen date already is a hot day. `kind`: `events`
+ * (new gig, convert dialog: the effective gig rule, "N keikkaa"; a date marked hot by hand says
+ * "Merkitty kuumaksi" instead) or `offers` (new offer: the automatic "hot offer date" rule, "N
+ * tarjousta"; marks never apply). Nothing while loading, on error or when not hot. The live region
  * is always rendered (empty = no height), so a screen reader hears the badge when the date changes.
  */
 export function HotDayBadge({ date, kind }: { date: string; kind: HotDayKind }) {

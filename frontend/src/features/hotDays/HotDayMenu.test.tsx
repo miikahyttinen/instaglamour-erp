@@ -6,8 +6,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DESKTOP_QUERY, TABLET_QUERY, WIDE_QUERY } from '../../lib/useMediaQuery';
 import { hotDayMarks } from '../../mocks/hotDayMarkStore';
 import { server } from '../../mocks/server';
-import { addMockEvent, TEST_YEAR } from '../../test/eventFixtures';
+import { addMockClient, addMockEvent, TEST_YEAR } from '../../test/eventFixtures';
 import { installMatchMedia } from '../../test/matchMedia';
+import { addMockOffer } from '../../test/offerFixtures';
 import { renderApp, signInMock } from '../../test/renderApp';
 import { hotDayMenuItems, LONG_PRESS_MS, placeMenu } from './hotDayMenuLogic';
 
@@ -96,10 +97,11 @@ describe('hot-day menu on the Keikat list', () => {
       expect(row('Venue Cold')).toHaveClass('is-hot-day');
       expect(hotDayMarks.get(COLD)).toMatchObject({ hot: true });
       expect(requests.seen).toContain('PUT /api/hot-days/2030-06-13');
-      // Both kinds' hot days and the marks are refetched.
+      // The gig hot days and the marks are refetched (the offer rule is not affected by marks).
       await waitFor(() =>
         expect(requests.seen.filter((r) => r.startsWith('GET /api/hot-days/marks'))).toHaveLength(2),
       );
+      expect(requests.seen.filter((r) => r === 'GET /api/hot-days?kind=events')).toHaveLength(2);
 
       // Now hot and marked: "Merkitse ei-kuumaksi" + "Palauta automaattiseksi".
       fireEvent.contextMenu(row('Venue Cold'), { clientX: 120, clientY: 200 });
@@ -268,6 +270,22 @@ describe('hot-day menu on the Keikat list', () => {
       expect(screen.getByText('Merkitty kuumaksi')).toBeInTheDocument();
       fireEvent.change(date, { target: { value: HOT } });
       await waitFor(() => expect(requests.seen.filter((r) => r === 'GET /api/hot-days?kind=events')).toHaveLength(2));
+      await act(() => delay(50));
+      expect(screen.queryByText('Kuuma päivä 🔥')).toBeNull();
+    });
+
+    it('new offer: the "hot offer date" ignores marks (automatic offer rule only)', async () => {
+      const clientId = addMockClient('Client X').id;
+      for (let i = 1; i <= 3; i++) addMockOffer({ clientId, eventDate: HOT, eventName: `Event ${i}` });
+      hotDayMarks.set(COLD, { date: COLD, hot: true, setBy: 'x', setAt: '2030-01-01T00:00:00Z' });
+      hotDayMarks.set(HOT, { date: HOT, hot: false, setBy: 'x', setAt: '2030-01-01T00:00:00Z' });
+      renderApp('/offers/new');
+      const date = await screen.findByLabelText('Tapahtumapäivä');
+      fireEvent.change(date, { target: { value: HOT } });
+      expect(await screen.findByText('Kuuma päivä 🔥')).toBeInTheDocument();
+      expect(screen.getByText('3 tarjousta')).toBeInTheDocument();
+      fireEvent.change(date, { target: { value: COLD } });
+      await waitFor(() => expect(requests.seen.filter((r) => r === 'GET /api/hot-days?kind=offers')).toHaveLength(2));
       await act(() => delay(50));
       expect(screen.queryByText('Kuuma päivä 🔥')).toBeNull();
     });

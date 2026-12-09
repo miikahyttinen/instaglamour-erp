@@ -9,9 +9,9 @@ import type { HotDayKind, HotDaySource, IsoDate } from '../../api/types';
 //   Queries under rootKeys.hotEventDays; gig changes and convert invalidate it (invalidateYearData).
 // - kind=offers: a date with ≥ 3 non-deleted offers (new-offer form only). Queries under
 //   rootKeys.hotOfferDays; offer changes invalidate it (refreshAfterOfferChange).
-// - A manual mark overrides both rules (the server applies it; items carry `source`). Marks are
-//   queried under rootKeys.hotDayMarks; setting / removing one refetches everything under
-//   rootKeys.hotDays (both kinds and the marks).
+// - A manual mark overrides the gig rule only (the server applies it; items carry `source`); the
+//   offer rule ("hot offer date") is never affected. Marks are queried under rootKeys.hotDayMarks;
+//   setting / removing one refetches the gig hot days and the marks (owner 2026-12-09).
 export const hotDayKeys = {
   root: (kind: HotDayKind) => (kind === 'events' ? rootKeys.hotEventDays : rootKeys.hotOfferDays),
   range: (kind: HotDayKind, from: IsoDate, to: IsoDate) => [...hotDayKeys.root(kind), from, to] as const,
@@ -57,7 +57,7 @@ export function useHotDayMarksOfYear(year: number): Map<IsoDate, boolean> {
 /** What the hot-day menu does to a date: mark hot, mark not hot, or back to automatic. */
 export type HotDayMarkAction = 'hot' | 'notHot' | 'reset';
 
-/** Sets (PUT) or removes (DELETE) a date's mark, then refetches the hot days (both kinds) and marks. */
+/** Sets (PUT) or removes (DELETE) a date's mark, then refetches the gig hot days and the marks. */
 export function useHotDayMarkMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -65,7 +65,11 @@ export function useHotDayMarkMutation() {
       if (action === 'reset') await hotDaysApi.clearMark(date);
       else await hotDaysApi.setMark(date, action === 'hot');
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: rootKeys.hotDays }),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: rootKeys.hotEventDays }),
+        queryClient.invalidateQueries({ queryKey: rootKeys.hotDayMarks }),
+      ]),
   });
 }
 

@@ -3,8 +3,9 @@
 // kind=events (default): non-deleted SOLD gigs grouped by start date, ≥ HOT_DAY_MIN_EVENTS.
 // kind=offers (new-offer form only): every non-deleted offer, any status, grouped by its event
 // date, ≥ HOT_DAY_MIN_OFFERS.
-// A manual mark overrides both rules: hot=true → listed (source MANUAL, real count, maybe < 3),
-// hot=false → never listed. No mark → the automatic rule (source AUTO).
+// A manual mark overrides the gig rule only (kind=events): hot=true → listed (source MANUAL, real
+// count, maybe < 3), hot=false → never listed; no mark → automatic (source AUTO). The offer rule
+// ("hot offer date") is never affected by marks: always AUTO (owner 2026-12-09).
 import { http, HttpResponse } from 'msw';
 import type { FieldCode } from '../api/enums';
 import type { HotDay, HotDayKind, HotDayMark, HotDaySource, HotOfferDay } from '../api/types';
@@ -29,10 +30,16 @@ function isCalendarDate(v: string): boolean {
 }
 
 /**
- * Effective hot dates in [from, to] → [date, real count, source], ascending: marked hot (MANUAL),
- * else at least `min` occurrences and not marked not hot (AUTO).
+ * Hot dates in [from, to] → [date, real count, source], ascending. With `marks`: marked hot
+ * (MANUAL), else at least `min` occurrences and not marked not hot (AUTO). Without: at least `min`.
  */
-function hotDates(dates: Iterable<string>, from: string, to: string, min: number): [string, number, HotDaySource][] {
+function hotDates(
+  dates: Iterable<string>,
+  from: string,
+  to: string,
+  min: number,
+  marks: ReadonlyMap<string, HotDayMark> = new Map(),
+): [string, number, HotDaySource][] {
   const counts = new Map<string, number>();
   for (const date of dates) {
     if (date < from || date > to) continue;
@@ -40,22 +47,21 @@ function hotDates(dates: Iterable<string>, from: string, to: string, min: number
   }
   const result: [string, number, HotDaySource][] = [];
   for (const [date, n] of counts) {
-    const mark = hotDayMarks.get(date);
-    if (!mark && n >= min) result.push([date, n, 'AUTO']);
+    if (!marks.has(date) && n >= min) result.push([date, n, 'AUTO']);
   }
-  for (const mark of hotDayMarks.values()) {
+  for (const mark of marks.values()) {
     if (mark.hot && mark.date >= from && mark.date <= to) result.push([mark.date, counts.get(mark.date) ?? 0, 'MANUAL']);
   }
   return result.sort(([a], [b]) => a.localeCompare(b));
 }
 
-/** kind=events: effective hot dates by non-deleted SOLD gigs (by start date) in the inclusive range. */
+/** kind=events: effective hot dates (marks applied) by non-deleted SOLD gigs (by start date) in the inclusive range. */
 export function hotDaysIn(from: string, to: string): HotDay[] {
   const starts = db.events.events.filter((e) => e.deletedAt === null && e.status === 'SOLD').map((e) => e.startDate);
-  return hotDates(starts, from, to, HOT_DAY_MIN_EVENTS).map(([date, eventCount, source]) => ({ date, eventCount, source }));
+  return hotDates(starts, from, to, HOT_DAY_MIN_EVENTS, hotDayMarks).map(([date, eventCount, source]) => ({ date, eventCount, source }));
 }
 
-/** kind=offers: effective hot dates by non-deleted offers (any status, by event date) in the inclusive range. */
+/** kind=offers ("hot offer date"): ≥ 3 non-deleted offers (any status, by event date) in the inclusive range; marks never apply. */
 export function hotOfferDaysIn(from: string, to: string): HotOfferDay[] {
   const dates = db.offers.offers.filter((o) => o.deletedAt === null).map((o) => o.eventDate);
   return hotDates(dates, from, to, HOT_DAY_MIN_OFFERS).map(([date, offerCount, source]) => ({ date, offerCount, source }));

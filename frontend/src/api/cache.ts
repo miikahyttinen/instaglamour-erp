@@ -32,8 +32,6 @@ export const rootKeys = {
   hotOfferDays: ['hot-days', 'offers'],
   /** Manual hot-day marks: ['hot-days', 'marks', from, to] (Keikat list menu: the selected year). */
   hotDayMarks: ['hot-days', 'marks'],
-  /** Everything hot-day (both kinds and the marks): refetched after a mark is set or removed. */
-  hotDays: ['hot-days'],
   /** Purchase order lists, pages, history and the log: ['purchase-orders', …] (UC-034). */
   purchaseOrders: ['purchase-orders'],
   /** Hour entries and totals: ['hours', …]. */
