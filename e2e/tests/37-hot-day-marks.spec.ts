@@ -13,6 +13,18 @@ const yearOf = (tag: string) => (tag === 'M' ? 2065 : 2066);
 /** The cell of `row` that holds `text` exactly (a plain, non-interactive cell). */
 const cellWith = (row: Locator, text: string) => row.getByRole('cell').filter({ hasText: new RegExp(`^${text}$`) });
 
+/**
+ * The hot row tint (contract "Hot row tint"): the inset left bar of a row — on the row itself for
+ * phone rows (< 600 px), on its first cell in the table. '' when there is none.
+ */
+async function accentOf(row: Locator): Promise<string> {
+  return row.evaluate((tr) => {
+    const el = window.innerWidth < 600 ? tr : (tr.querySelector('td') as HTMLElement);
+    const shadow = getComputedStyle(el).boxShadow;
+    return shadow === 'none' ? '' : shadow;
+  });
+}
+
 /** A held touch (~800 ms) at the middle of `target` (CDP touch events: Playwright has no long-press). */
 async function longPress(page: Page, target: Locator): Promise<void> {
   await target.scrollIntoViewIfNeeded();
@@ -50,6 +62,13 @@ test('Keikat: mark hot / not hot / reset from the row menu (right-click on deskt
   const threeFlame = threeRow.getByRole('img', { name: /^Kuuma päivä: \d+ keikkaa$/ });
   await expect(threeFlame).toBeVisible();
   await expect(oneRow.getByRole('img', { name: /^Kuuma päivä/ })).toHaveCount(0);
+  // Hot row tint: a 3 px inset bar on hot rows only.
+  await expect(threeRow).toHaveClass(/\bis-hot-day\b/);
+  expect(await accentOf(threeRow)).toMatch(/inset/);
+  expect(await accentOf(threeRow)).toMatch(/3px 0px 0px/);
+  await expect(oneRow).not.toHaveClass(/\bis-hot-day\b/);
+  expect(await accentOf(oneRow)).toBe('');
+  const widthBefore = (await oneRow.boundingBox())!.width;
 
   const menu = page.getByRole('menu');
   /** Opens the row menu the way the device does; the URL stays on the list. */
@@ -78,6 +97,10 @@ test('Keikat: mark hot / not hot / reset from the row menu (right-click on deskt
   const marked = oneRow.getByRole('img', { name: 'Kuuma päivä (merkitty)' });
   await expect(marked).toBeVisible();
   await expect(marked).toHaveAttribute('title', 'Kuuma päivä (merkitty)');
+  // The tint follows straight away; the row is not wider.
+  await expect(oneRow).toHaveClass(/\bis-hot-day\b/);
+  expect(await accentOf(oneRow)).toMatch(/inset/);
+  expect((await oneRow.boundingBox())!.width).toBeCloseTo(widthBefore, 0);
   expect(await api(page).get(`/hot-days/marks?from=${one}&to=${one}`)).toEqual([
     expect.objectContaining({ date: one, hot: true }),
   ]);
@@ -89,6 +112,7 @@ test('Keikat: mark hot / not hot / reset from the row menu (right-click on deskt
   await menu.getByRole('menuitem', { name: 'Merkitse ei-kuumaksi' }).click();
   await expect(menu).toBeHidden();
   await expect(threeRow.getByRole('img', { name: /^Kuuma päivä/ })).toHaveCount(0);
+  await expect(threeRow).not.toHaveClass(/\bis-hot-day\b/);
   await expect(
     eventTable(page).getByRole('row').filter({ hasText: `Venue Three ${s} 3` }).getByRole('img', { name: /^Kuuma päivä/ }),
   ).toHaveCount(0);

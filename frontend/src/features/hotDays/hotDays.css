@@ -81,6 +81,20 @@
   outline-offset: -2px;
 }
 
+/* Hot row tint (contract "Hot row tint"): a Keikat row whose start date is hot (automatic or
+   marked) gets a 3 px pastel orange bar on its left edge. An inset shadow, so no width changes.
+   Table rows (≥ 600 px): on the first cell; phone rows (< 600 px, flex rows): on the row. */
+@media (min-width: 600px) {
+  .hot-day-rows tbody tr.is-hot-day > td:first-child {
+    box-shadow: inset 3px 0 0 var(--hot-day-accent);
+  }
+}
+@media (max-width: 599px) {
+  .hot-day-rows tbody tr.is-hot-day {
+    box-shadow: inset 3px 0 0 var(--hot-day-accent);
+  }
+}
+
 /* Touch screens: a long-press on a gig row opens the menu, so it selects no text and shows no
    link callout. */
 @media (hover: none) {

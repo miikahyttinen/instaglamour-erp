@@ -77,6 +77,9 @@ describe('hot-day menu on the Keikat list', () => {
     it('right-click on a 1-gig date → "Merkitse kuumaksi 🔥" → PUT hot=true → 🔥 (merkitty); reset → automatic again', async () => {
       const { row, user } = await openList();
       expect(within(row('Venue Cold')).queryByRole('img')).toBeNull();
+      // Hot row tint: only rows on a hot start date.
+      expect(row('Venue Hot 1')).toHaveClass('is-hot-day');
+      expect(row('Venue Cold')).not.toHaveClass('is-hot-day');
 
       // The browser menu is suppressed on the row.
       expect(fireEvent.contextMenu(row('Venue Cold'), { clientX: 120, clientY: 200 })).toBe(false);
@@ -90,6 +93,7 @@ describe('hot-day menu on the Keikat list', () => {
       expect(menu()).toBeNull();
       const flame = await within(row('Venue Cold')).findByRole('img', { name: 'Kuuma päivä (merkitty)' });
       expect(flame).toHaveAttribute('title', 'Kuuma päivä (merkitty)');
+      expect(row('Venue Cold')).toHaveClass('is-hot-day');
       expect(hotDayMarks.get(COLD)).toMatchObject({ hot: true });
       expect(requests.seen).toContain('PUT /api/hot-days/2030-06-13');
       // Both kinds' hot days and the marks are refetched.
@@ -104,6 +108,7 @@ describe('hot-day menu on the Keikat list', () => {
       await user.click(screen.getByRole('menuitem', { name: 'Palauta automaattiseksi' }));
       expect(requests.seen).toContain('DELETE /api/hot-days/2030-06-13');
       await waitFor(() => expect(within(row('Venue Cold')).queryByRole('img')).toBeNull());
+      expect(row('Venue Cold')).not.toHaveClass('is-hot-day');
       expect(hotDayMarks.has(COLD)).toBe(false);
     });
 
@@ -113,6 +118,7 @@ describe('hot-day menu on the Keikat list', () => {
       expect(items()).toEqual(['Merkitse ei-kuumaksi']);
       await user.click(screen.getByRole('menuitem', { name: 'Merkitse ei-kuumaksi' }));
       await waitFor(() => expect(flames()).toHaveLength(0));
+      expect(row('Venue Hot 1')).not.toHaveClass('is-hot-day');
       expect(hotDayMarks.get(HOT)).toMatchObject({ hot: false });
 
       fireEvent.contextMenu(row('Venue Hot 1'), { clientX: 10, clientY: 10 });
@@ -193,7 +199,7 @@ describe('hot-day menu on the Keikat list', () => {
     });
 
     it('the browser menu is kept outside gig rows and in the deleted view', async () => {
-      const deleted = addMockEvent({ startDate: COLD, venue: 'Venue Deleted' });
+      const deleted = addMockEvent({ startDate: HOT, venue: 'Venue Deleted' });
       deleted.deletedAt = new Date().toISOString();
       const { user } = await openList();
       expect(fireEvent.contextMenu(screen.getByRole('heading', { level: 1 }))).toBe(true);
@@ -201,6 +207,10 @@ describe('hot-day menu on the Keikat list', () => {
       await user.click(screen.getByRole('button', { name: 'Poistetut' }));
       const list = await screen.findByRole('list', { name: 'Poistetut' });
       const item = within(list).getByText(/Venue Deleted/).closest('li')!;
+      // The deleted view has no hot row tint (its 🔥 stays).
+      expect(within(item).getByRole('img', { name: 'Kuuma päivä: 3 keikkaa' })).toBeInTheDocument();
+      expect(item).not.toHaveClass('is-hot-day');
+      expect(document.querySelectorAll('.is-hot-day')).toHaveLength(0);
       expect(fireEvent.contextMenu(item)).toBe(true);
       expect(menu()).toBeNull();
     });
@@ -219,6 +229,9 @@ describe('hot-day menu on the Keikat list', () => {
       await act(() => delay(LONG_PRESS_MS + 100));
       const m = await screen.findByRole('menu', { name: 'Päivä 13.6.2030' });
       expect(m.parentElement).toHaveStyle({ left: '100px', top: '300px' });
+      // Phone rows get the hot row tint too.
+      expect(row('Venue Hot 1')).toHaveClass('is-hot-day');
+      expect(row('Venue Cold')).not.toHaveClass('is-hot-day');
       // The touch ends: its click is cancelled (row and link), so the list stays.
       expect(touch(cell, 'touchEnd')).toBe(false);
       fireEvent.click(link('Venue Cold'));

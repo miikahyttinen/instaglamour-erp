@@ -676,7 +676,10 @@ function EventTable({
         tieBreak={eventTieBreak}
         paging={paging}
         emptyFiltered={t('events.emptyColumnFiltered')}
-        rowClassName={(g) => `status-${eventDisplayStatus(g).toLowerCase()}`}
+        // `is-hot-day`: the hot row tint (left accent bar, hotDays.css) on effectively hot start dates.
+        rowClassName={(g) =>
+          `status-${eventDisplayStatus(g).toLowerCase()}${hotDays.has(g.startDate) ? ' is-hot-day' : ''}`
+        }
         rowHref={(g) => `/gigs/${g.id}`}
         rowProps={(g) => hotDayMenu.rowProps(g.startDate)}
       />
