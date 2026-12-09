@@ -135,7 +135,17 @@ describe('hot-day menu on the Keikat list', () => {
 
       fireEvent.contextMenu(row('Venue Cold'), { clientX: 10, clientY: 10 });
       expect(menu()).not.toBeNull();
+      // A late scroll event without a move (e.g. of the scroll into view before the click) keeps it.
       fireEvent.scroll(window);
+      expect(menu()).not.toBeNull();
+      // A real page scroll closes it.
+      const scrollY = Object.getOwnPropertyDescriptor(window, 'scrollY');
+      Object.defineProperty(window, 'scrollY', { value: 120, configurable: true });
+      try {
+        fireEvent.scroll(window);
+      } finally {
+        if (scrollY) Object.defineProperty(window, 'scrollY', scrollY);
+      }
       expect(menu()).toBeNull();
       expect(requests.seen.some((r) => r.startsWith('PUT') || r.startsWith('DELETE'))).toBe(false);
     });

@@ -15,6 +15,7 @@ const cellWith = (row: Locator, text: string) => row.getByRole('cell').filter({ 
 
 /** A held touch (~800 ms) at the middle of `target` (CDP touch events: Playwright has no long-press). */
 async function longPress(page: Page, target: Locator): Promise<void> {
+  await target.scrollIntoViewIfNeeded();
   const box = await target.boundingBox();
   expect(box, 'long-press target on screen').not.toBeNull();
   const x = box!.x + box!.width / 2;

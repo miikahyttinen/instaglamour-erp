@@ -27,6 +27,8 @@ export interface HotDayMenuProps {
   /** The date has a manual mark. */
   marked: boolean;
   onSelect: (action: HotDayMarkAction) => void;
+  /** The row element it was opened from: scrolling the page or a box around it closes the menu. */
+  anchor: HTMLElement | null;
   /** `returnFocus`: Esc / Tab / a choice (focus back on the opener); not for an outside click or scroll. */
   onClose: (returnFocus: boolean) => void;
 }
@@ -36,7 +38,7 @@ export interface HotDayMenuProps {
  * Focus moves to the first item; ↑ / ↓ / Home / End move between items; Enter / Space / click
  * choose; Esc, Tab, a click outside, scrolling or resizing close it.
  */
-export function HotDayMenu({ date, x, y, hot, marked, onSelect, onClose }: HotDayMenuProps) {
+export function HotDayMenu({ date, x, y, hot, marked, onSelect, anchor, onClose }: HotDayMenuProps) {
   const { t } = useTranslation();
   const lang = useLang();
   const ref = useRef<HTMLDivElement>(null);
@@ -69,10 +71,25 @@ export function HotDayMenu({ date, x, y, hot, marked, onSelect, onClose }: HotDa
     const onDown = (e: Event) => {
       if (!inside(e)) onClose(false);
     };
+    // Scroll positions when the menu opened: the page and every box around the anchor. Only a real
+    // move closes the menu (a late `scroll` event of an earlier scroll, e.g. scrolling the row into
+    // view before the click, does not).
+    const position = (t: EventTarget): [number, number] =>
+      t instanceof Element ? [t.scrollLeft, t.scrollTop] : [window.scrollX, window.scrollY];
+    const start = new Map<EventTarget, [number, number]>([[window, position(window)]]);
+    for (let el = anchor?.parentElement; el; el = el.parentElement) start.set(el, position(el));
     const onScroll = (e: Event) => {
-      if (!inside(e)) onClose(false);
+      // The document (or its root element) scrolling is the page.
+      const target = e.target instanceof Element && e.target !== document.documentElement ? e.target : window;
+      const before = start.get(target);
+      if (!before) return;
+      const now = position(target);
+      if (now[0] !== before[0] || now[1] !== before[1]) onClose(false);
     };
-    const onResize = () => onClose(false);
+    const size = [window.innerWidth, window.innerHeight];
+    const onResize = () => {
+      if (window.innerWidth !== size[0] || window.innerHeight !== size[1]) onClose(false);
+    };
     document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('mousedown', onDown, true);
     document.addEventListener('touchstart', onDown, true);
@@ -85,7 +102,7 @@ export function HotDayMenu({ date, x, y, hot, marked, onSelect, onClose }: HotDa
       window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('resize', onResize);
     };
-  }, [onClose]);
+  }, [anchor, onClose]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const all = [...(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
@@ -114,7 +131,8 @@ export function HotDayMenu({ date, x, y, hot, marked, onSelect, onClose }: HotDa
     <div
       ref={ref}
       className="hot-day-menu"
-      style={pos ?? { left: x, top: y, visibility: 'hidden' }}
+      // Unplaced: at the pointer (visible, so it can take focus); placed before the first paint.
+      style={pos ?? { left: x, top: y }}
       onKeyDown={onKeyDown}
       // The browser's own menu stays closed on the menu, too (e.g. the Menu key's keyup).
       onContextMenu={(e) => {

@@ -149,6 +149,7 @@ export function useHotDayRowMenu() {
         hot={props.hot(open.date)}
         marked={props.marked(open.date)}
         onSelect={(action) => props.onSelect(open.date, action)}
+        anchor={open.opener}
         onClose={close}
       />
     );
